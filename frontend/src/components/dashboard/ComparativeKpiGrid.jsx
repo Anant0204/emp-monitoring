@@ -7,8 +7,23 @@ import {
     TrendingUp,
     Activity,
     Zap,
-    MoreHorizontal
+    MoreHorizontal,
+    BarChart3,
+    LayoutGrid
 } from 'lucide-react';
+import {
+    ResponsiveContainer,
+    PieChart,
+    Pie,
+    Cell,
+    BarChart,
+    Bar,
+    XAxis,
+    YAxis,
+    CartesianGrid,
+    Tooltip,
+    LabelList
+} from 'recharts';
 import { useAuthStore } from '../../store/authStore';
 import { useSessionTimer } from '../../hooks/useLiveTime';
 import { formatSecondsToHMS } from '../../utils/timeFormat';
@@ -76,14 +91,7 @@ const FormattedDisplayValue = ({ value }) => {
     );
 };
 
-const KpiCard = ({
-    title,
-    displayValue,
-    delta,
-    inverse = false,
-    liveTick = false,
-    icon: Icon
-}) => {
+const resolveDeltaMeta = (delta, inverse = false) => {
     const activeDelta = delta?.percent !== undefined
         ? delta
         : { percent: 0, percentFormatted: '0%', diffHoursFormatted: '', direction: 'up' };
@@ -92,12 +100,35 @@ const KpiCard = ({
     const isPositive = inverse ? !isUp : isUp;
     const isZero = activeDelta.percent === 0 && (!activeDelta.percentFormatted || activeDelta.percentFormatted === '0%' || activeDelta.percentFormatted === '+0%');
 
-    let deltaBadgeClass = 'bg-[#EEE8DD]/70 dark:bg-[#30382B] text-[#777367] dark:text-[#B8B3A7]';
+    let deltaBadgeClass = 'bg-[#E2DBD0]/80 dark:bg-[#30382B] text-[#777367] dark:text-[#B8B3A7]';
     if (!isZero) {
         deltaBadgeClass = isPositive
-            ? 'bg-[#5E7D64]/10 dark:bg-[#5E7D64]/20 text-[#5E7D64] dark:text-[#A4C2A8]'
-            : 'bg-[#A84B4B]/10 dark:bg-[#A84B4B]/20 text-[#A84B4B] dark:text-[#E8A5A5]';
+            ? 'bg-[#5E7D64]/15 dark:bg-[#5E7D64]/25 text-[#5E7D64] dark:text-[#A4C2A8]'
+            : 'bg-[#A84B4B]/15 dark:bg-[#A84B4B]/25 text-[#A84B4B] dark:text-[#E8A5A5]';
     }
+
+    return { activeDelta, isUp, deltaBadgeClass };
+};
+
+const DeltaBadge = ({ delta, inverse = false }) => {
+    const { activeDelta, isUp, deltaBadgeClass } = resolveDeltaMeta(delta, inverse);
+    return (
+        <span className={`inline-flex items-center gap-0.5 font-bold px-1.5 py-0.5 rounded text-[10px] tabular-nums shrink-0 ${deltaBadgeClass}`}>
+            <span className="text-[9px]">{isUp ? '▲' : '▼'}</span>
+            <span>{activeDelta.percentFormatted || `${activeDelta.percent}%`}</span>
+        </span>
+    );
+};
+
+const KpiCard = ({
+    title,
+    displayValue,
+    delta,
+    inverse = false,
+    liveTick = false,
+    icon: Icon
+}) => {
+    const { activeDelta, isUp, deltaBadgeClass } = resolveDeltaMeta(delta, inverse);
 
     return (
         <div className="group bg-[#EEE8DD] dark:bg-[#252B20] rounded-xl sm:rounded-2xl border border-[#D6CDBC] dark:border-[#384232] p-3 sm:p-4 shadow-warm-xs hover:border-[#B9955B]/60 dark:hover:border-[#B9955B]/50 transition-all duration-200 flex flex-col justify-between">
@@ -473,76 +504,448 @@ export function ComparativeKpiGrid({
 
     // Live tick pulsing dot: ONLY on when actual staff members are active or idle!
     // When all employees are on break or offline: ALL TICK INDICATORS ARE OFF (false)!
+    const [viewMode, setViewMode] = useState(() => {
+        try {
+            return localStorage.getItem('kpi_view_mode') || 'graphs';
+        } catch {
+            return 'graphs';
+        }
+    });
+
+    const handleToggleView = (nextMode) => {
+        setViewMode(nextMode);
+        try {
+            localStorage.setItem('kpi_view_mode', nextMode);
+        } catch {
+            // Safe ignore
+        }
+    };
+
     const tickWork = isToday && (staffCounts.activeCount > 0 || staffCounts.idleCount > 0);
     const tickActive = isToday && staffCounts.activeCount > 0;
     const tickIdle = isToday && staffCounts.idleCount > 0;
     const tickProductive = isToday && staffCounts.activeCount > 0;
     const tickUnproductive = isToday && staffCounts.idleCount > 0;
 
+    const utilizationNumeric = useMemo(() => {
+        const parsed = parseInt(String(effectiveProductivity).replace('%', ''), 10);
+        return Number.isNaN(parsed) ? 0 : Math.max(0, Math.min(100, parsed));
+    }, [effectiveProductivity]);
+
+    const workSplitData = useMemo(() => {
+        const items = [
+            { name: 'Active', seconds: curActive, formatted: effectiveActiveTime, color: '#5E7D64' },
+            { name: 'Idle', seconds: curIdle, formatted: effectiveIdleTime, color: '#C98A3C' },
+            { name: 'Manual', seconds: curManual, formatted: effectiveManualTime, color: '#B9955B' }
+        ].filter((d) => d.seconds > 0);
+        return items.length > 0 ? items : [{ name: 'No Activity', seconds: 1, formatted: '00:00', color: '#D6CDBC', isPlaceholder: true }];
+    }, [curActive, curIdle, curManual, effectiveActiveTime, effectiveIdleTime, effectiveManualTime]);
+
+    const productivitySplitData = useMemo(() => {
+        const items = [
+            { name: 'Productive', seconds: curProductive, formatted: effectiveProductiveTime, color: '#5E7D64' },
+            { name: 'Neutral', seconds: curNeutral, formatted: effectiveNeutralTime, color: '#D3B98D' },
+            { name: 'Unproductive', seconds: curUnproductive, formatted: effectiveUnproductiveTime, color: '#A84B4B' }
+        ].filter((d) => d.seconds > 0);
+        return items.length > 0 ? items : [{ name: 'No Data', seconds: 1, formatted: '00:00', color: '#D6CDBC', isPlaceholder: true }];
+    }, [curProductive, curNeutral, curUnproductive, effectiveProductiveTime, effectiveNeutralTime, effectiveUnproductiveTime]);
+
+    const gaugeData = useMemo(() => {
+        const fillColor = utilizationNumeric >= 75 ? '#5E7D64' : utilizationNumeric >= 40 ? '#B9955B' : utilizationNumeric > 0 ? '#A84B4B' : '#D6CDBC';
+        return [
+            { name: 'Utilization', value: utilizationNumeric, color: fillColor },
+            { name: 'Remaining', value: Math.max(0, 100 - utilizationNumeric), color: '#E2DBD0' }
+        ];
+    }, [utilizationNumeric]);
+
+    const metricsBarData = useMemo(() => [
+        { name: 'Work Time', minutes: Number((curWork / 60).toFixed(1)), formatted: effectiveWorkTime, color: '#30382B', delta: d.workTime?.percentFormatted || '0%' },
+        { name: 'Active Time', minutes: Number((curActive / 60).toFixed(1)), formatted: effectiveActiveTime, color: '#5E7D64', delta: d.activeTime?.percentFormatted || '0%' },
+        { name: 'Idle Time', minutes: Number((curIdle / 60).toFixed(1)), formatted: effectiveIdleTime, color: '#C98A3C', delta: d.idleTime?.percentFormatted || '0%' },
+        { name: 'Manual Time', minutes: Number((curManual / 60).toFixed(1)), formatted: effectiveManualTime, color: '#B9955B', delta: d.manualTime?.percentFormatted || '0%' },
+        { name: 'Productive', minutes: Number((curProductive / 60).toFixed(1)), formatted: effectiveProductiveTime, color: '#4B7F52', delta: d.productiveTime?.percentFormatted || '0%' },
+        { name: 'Unproductive', minutes: Number((curUnproductive / 60).toFixed(1)), formatted: effectiveUnproductiveTime, color: '#A84B4B', delta: d.unproductiveTime?.percentFormatted || '0%' },
+        { name: 'Neutral', minutes: Number((curNeutral / 60).toFixed(1)), formatted: effectiveNeutralTime, color: '#D3B98D', delta: d.neutralTime?.percentFormatted || '0%' },
+    ], [
+        curWork, curActive, curIdle, curManual, curProductive, curUnproductive, curNeutral,
+        effectiveWorkTime, effectiveActiveTime, effectiveIdleTime, effectiveManualTime,
+        effectiveProductiveTime, effectiveUnproductiveTime, effectiveNeutralTime, d
+    ]);
+
+    const metricLabel = role?.toUpperCase() === 'ADMIN' ? 'Utilization' : 'Productivity';
+
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5 mb-6 sm:mb-8">
-            <KpiCard
-                title="Work Time"
-                displayValue={effectiveWorkTime}
-                delta={d.workTime}
-                liveTick={tickWork}
-                icon={Briefcase}
-            />
+        <div className="mb-6 sm:mb-8 space-y-3">
+            {/* Compact Header Bar + View Mode Switcher */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#777367] dark:text-[#B8B3A7]">
+                        Time &amp; Productivity Summary
+                    </span>
+                    {tickWork && (
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                            <span className="relative flex h-1.5 w-1.5">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+                            </span>
+                            Live
+                        </span>
+                    )}
+                </div>
 
-            <KpiCard
-                title="Active Time"
-                displayValue={effectiveActiveTime}
-                delta={d.activeTime}
-                liveTick={tickActive}
-                icon={Monitor}
-            />
+                <div className="inline-flex items-center p-0.5 bg-[#EEE8DD] dark:bg-[#252B20] rounded-xl border border-[#D6CDBC] dark:border-[#384232]">
+                    <button
+                        type="button"
+                        onClick={() => handleToggleView('graphs')}
+                        className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                            viewMode === 'graphs'
+                                ? 'bg-[#30382B] text-white dark:bg-[#B9955B] dark:text-[#1E2419] shadow-xs'
+                                : 'text-[#777367] dark:text-[#B8B3A7] hover:text-[#29291F] dark:hover:text-white'
+                        }`}
+                    >
+                        <BarChart3 size={12} />
+                        <span>Graphs</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => handleToggleView('cards')}
+                        className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                            viewMode === 'cards'
+                                ? 'bg-[#30382B] text-white dark:bg-[#B9955B] dark:text-[#1E2419] shadow-xs'
+                                : 'text-[#777367] dark:text-[#B8B3A7] hover:text-[#29291F] dark:hover:text-white'
+                        }`}
+                    >
+                        <LayoutGrid size={12} />
+                        <span>Cards</span>
+                    </button>
+                </div>
+            </div>
 
-            <KpiCard
-                title="Idle Time"
-                displayValue={effectiveIdleTime}
-                delta={d.idleTime}
-                inverse={true}
-                liveTick={tickIdle}
-                icon={MonitorOff}
-            />
+            {viewMode === 'cards' ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
+                    <KpiCard
+                        title="Work Time"
+                        displayValue={effectiveWorkTime}
+                        delta={d.workTime}
+                        liveTick={tickWork}
+                        icon={Briefcase}
+                    />
+                    <KpiCard
+                        title="Active Time"
+                        displayValue={effectiveActiveTime}
+                        delta={d.activeTime}
+                        liveTick={tickActive}
+                        icon={Monitor}
+                    />
+                    <KpiCard
+                        title="Idle Time"
+                        displayValue={effectiveIdleTime}
+                        delta={d.idleTime}
+                        inverse={true}
+                        liveTick={tickIdle}
+                        icon={MonitorOff}
+                    />
+                    <KpiCard
+                        title="Manual Time"
+                        displayValue={effectiveManualTime}
+                        delta={d.manualTime}
+                        icon={Clock}
+                    />
+                    <KpiCard
+                        title="Productive Time"
+                        displayValue={effectiveProductiveTime}
+                        delta={d.productiveTime}
+                        liveTick={tickProductive}
+                        icon={TrendingUp}
+                    />
+                    <KpiCard
+                        title="Unproductive Time"
+                        displayValue={effectiveUnproductiveTime}
+                        delta={d.unproductiveTime}
+                        inverse={true}
+                        liveTick={tickUnproductive}
+                        icon={Zap}
+                    />
+                    <KpiCard
+                        title="Neutral Time"
+                        displayValue={effectiveNeutralTime}
+                        delta={d.neutralTime}
+                        icon={MoreHorizontal}
+                    />
+                    <KpiCard
+                        title={metricLabel}
+                        displayValue={effectiveProductivity}
+                        delta={d.utilization || d.productivity}
+                        icon={role?.toUpperCase() === 'ADMIN' ? Activity : TrendingUp}
+                    />
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    {/* 1. Work Activity Split Donut */}
+                    <div className="lg:col-span-4 bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] p-4 sm:p-5 shadow-warm-xs flex flex-col justify-between">
+                        <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#D6CDBC]/70 dark:border-[#384232]">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                                <Briefcase size={14} className="text-[#B9955B] shrink-0" />
+                                <h3 className="font-serif text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] truncate">
+                                    Work Time Split
+                                </h3>
+                            </div>
+                            <DeltaBadge delta={d.workTime} />
+                        </div>
 
-            <KpiCard
-                title="Manual Time"
-                displayValue={effectiveManualTime}
-                delta={d.manualTime}
-                icon={Clock}
-            />
+                        <div className="relative h-40 w-full my-2">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                    <Pie
+                                        data={workSplitData}
+                                        dataKey="seconds"
+                                        nameKey="name"
+                                        cx="50%"
+                                        cy="50%"
+                                        innerRadius={48}
+                                        outerRadius={66}
+                                        paddingAngle={workSplitData.length > 1 ? 2 : 0}
+                                        stroke="none"
+                                        isAnimationActive={false}
+                                    >
+                                        {workSplitData.map((entry) => (
+                                            <Cell key={entry.name} fill={entry.color} />
+                                        ))}
+                                    </Pie>
+                                    <Tooltip
+                                        formatter={(_, name, item) => [item?.payload?.isPlaceholder ? '00h 00m 00s' : item?.payload?.formatted, name]}
+                                        contentStyle={{ backgroundColor: '#252B20', borderColor: '#384232', borderRadius: '10px', fontSize: '11px', color: '#F5F1E9' }}
+                                    />
+                                </PieChart>
+                            </ResponsiveContainer>
+                            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">
+                                    Work Time
+                                </span>
+                                <span className="text-sm font-mono font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums">
+                                    {effectiveWorkTime}
+                                </span>
+                            </div>
+                        </div>
 
-            <KpiCard
-                title="Productive Time"
-                displayValue={effectiveProductiveTime}
-                delta={d.productiveTime}
-                liveTick={tickProductive}
-                icon={TrendingUp}
-            />
+                        <div className="grid grid-cols-3 gap-1.5 pt-2.5 border-t border-[#D6CDBC]/70 dark:border-[#384232] text-[10px]">
+                            <div className="bg-[#F5F1E9]/80 dark:bg-[#1E2419]/70 rounded-lg px-2 py-1.5">
+                                <span className="flex items-center gap-1 font-bold text-[#5E7D64]">
+                                    <span className="w-2 h-2 rounded-full bg-[#5E7D64]" /> Active
+                                </span>
+                                <div className="font-mono font-bold text-[#29291F] dark:text-[#F5F1E9] mt-0.5 truncate">{effectiveActiveTime}</div>
+                            </div>
+                            <div className="bg-[#F5F1E9]/80 dark:bg-[#1E2419]/70 rounded-lg px-2 py-1.5">
+                                <span className="flex items-center gap-1 font-bold text-[#C98A3C]">
+                                    <span className="w-2 h-2 rounded-full bg-[#C98A3C]" /> Idle
+                                </span>
+                                <div className="font-mono font-bold text-[#29291F] dark:text-[#F5F1E9] mt-0.5 truncate">{effectiveIdleTime}</div>
+                            </div>
+                            <div className="bg-[#F5F1E9]/80 dark:bg-[#1E2419]/70 rounded-lg px-2 py-1.5">
+                                <span className="flex items-center gap-1 font-bold text-[#B9955B]">
+                                    <span className="w-2 h-2 rounded-full bg-[#B9955B]" /> Manual
+                                </span>
+                                <div className="font-mono font-bold text-[#29291F] dark:text-[#F5F1E9] mt-0.5 truncate">{effectiveManualTime}</div>
+                            </div>
+                        </div>
+                    </div>
 
-            <KpiCard
-                title="Unproductive Time"
-                displayValue={effectiveUnproductiveTime}
-                delta={d.unproductiveTime}
-                inverse={true}
-                liveTick={tickUnproductive}
-                icon={Zap}
-            />
+                    {/* 2. Productivity Classification Donut */}
+                    <div className="lg:col-span-4 bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] p-4 sm:p-5 shadow-warm-xs flex flex-col justify-between">
+                        <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#D6CDBC]/70 dark:border-[#384232]">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                                <TrendingUp size={14} className="text-[#5E7D64] shrink-0" />
+                                <h3 className="font-serif text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] truncate">
+                                    Productivity Breakdown
+                                </h3>
+                            </div>
+                            <DeltaBadge delta={d.productiveTime} />
+                        </div>
 
-            <KpiCard
-                title="Neutral Time"
-                displayValue={effectiveNeutralTime}
-                delta={d.neutralTime}
-                icon={MoreHorizontal}
-            />
+                        <div className="relative h-40 w-full my-2">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                    <Pie
+                                        data={productivitySplitData}
+                                        dataKey="seconds"
+                                        nameKey="name"
+                                        cx="50%"
+                                        cy="50%"
+                                        innerRadius={48}
+                                        outerRadius={66}
+                                        paddingAngle={productivitySplitData.length > 1 ? 2 : 0}
+                                        stroke="none"
+                                        isAnimationActive={false}
+                                    >
+                                        {productivitySplitData.map((entry) => (
+                                            <Cell key={entry.name} fill={entry.color} />
+                                        ))}
+                                    </Pie>
+                                    <Tooltip
+                                        formatter={(_, name, item) => [item?.payload?.isPlaceholder ? '00h 00m 00s' : item?.payload?.formatted, name]}
+                                        contentStyle={{ backgroundColor: '#252B20', borderColor: '#384232', borderRadius: '10px', fontSize: '11px', color: '#F5F1E9' }}
+                                    />
+                                </PieChart>
+                            </ResponsiveContainer>
+                            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">
+                                    Productive
+                                </span>
+                                <span className="text-sm font-mono font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums">
+                                    {effectiveProductiveTime}
+                                </span>
+                            </div>
+                        </div>
 
-            <KpiCard
-                title={role?.toUpperCase() === 'ADMIN' ? 'Utilization' : 'Productivity'}
-                displayValue={effectiveProductivity}
-                delta={d.utilization || d.productivity}
-                icon={role?.toUpperCase() === 'ADMIN' ? Activity : TrendingUp}
-            />
+                        <div className="grid grid-cols-3 gap-1.5 pt-2.5 border-t border-[#D6CDBC]/70 dark:border-[#384232] text-[10px]">
+                            <div className="bg-[#F5F1E9]/80 dark:bg-[#1E2419]/70 rounded-lg px-2 py-1.5">
+                                <span className="flex items-center gap-1 font-bold text-[#5E7D64]">
+                                    <span className="w-2 h-2 rounded-full bg-[#5E7D64]" /> Prod
+                                </span>
+                                <div className="font-mono font-bold text-[#29291F] dark:text-[#F5F1E9] mt-0.5 truncate">{effectiveProductiveTime}</div>
+                            </div>
+                            <div className="bg-[#F5F1E9]/80 dark:bg-[#1E2419]/70 rounded-lg px-2 py-1.5">
+                                <span className="flex items-center gap-1 font-bold text-[#A17D45]">
+                                    <span className="w-2 h-2 rounded-full bg-[#D3B98D]" /> Neutral
+                                </span>
+                                <div className="font-mono font-bold text-[#29291F] dark:text-[#F5F1E9] mt-0.5 truncate">{effectiveNeutralTime}</div>
+                            </div>
+                            <div className="bg-[#F5F1E9]/80 dark:bg-[#1E2419]/70 rounded-lg px-2 py-1.5">
+                                <span className="flex items-center gap-1 font-bold text-[#A84B4B]">
+                                    <span className="w-2 h-2 rounded-full bg-[#A84B4B]" /> Unprod
+                                </span>
+                                <div className="font-mono font-bold text-[#29291F] dark:text-[#F5F1E9] mt-0.5 truncate">{effectiveUnproductiveTime}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* 3. Utilization / Productivity Semi-Donut Gauge */}
+                    <div className="lg:col-span-4 bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] p-4 sm:p-5 shadow-warm-xs flex flex-col justify-between">
+                        <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#D6CDBC]/70 dark:border-[#384232]">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                                <Activity size={14} className="text-[#B9955B] shrink-0" />
+                                <h3 className="font-serif text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] truncate">
+                                    {metricLabel} Score
+                                </h3>
+                            </div>
+                            <DeltaBadge delta={d.utilization || d.productivity} />
+                        </div>
+
+                        <div className="relative h-40 w-full my-2">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                    <Pie
+                                        data={gaugeData}
+                                        dataKey="value"
+                                        startAngle={180}
+                                        endAngle={0}
+                                        cx="50%"
+                                        cy="72%"
+                                        innerRadius={56}
+                                        outerRadius={76}
+                                        stroke="none"
+                                        isAnimationActive={false}
+                                    >
+                                        {gaugeData.map((entry) => (
+                                            <Cell key={entry.name} fill={entry.color} />
+                                        ))}
+                                    </Pie>
+                                </PieChart>
+                            </ResponsiveContainer>
+                            <div className="absolute inset-x-0 bottom-5 flex flex-col items-center justify-center pointer-events-none">
+                                <span className="text-3xl font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums leading-none">
+                                    {effectiveProductivity}
+                                </span>
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7] mt-1">
+                                    {utilizationNumeric >= 75
+                                        ? 'Optimal Output'
+                                        : utilizationNumeric >= 40
+                                        ? 'Moderate Output'
+                                        : utilizationNumeric > 0
+                                        ? 'Needs Focus'
+                                        : 'No Productive Time'}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-[#D6CDBC]/70 dark:border-[#384232] text-[10px]">
+                            <div className="bg-[#F5F1E9]/80 dark:bg-[#1E2419]/70 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+                                <span className="font-bold text-[#777367] dark:text-[#B8B3A7]">Active</span>
+                                <span className="font-mono font-bold text-[#5E7D64]">{effectiveActiveTime}</span>
+                            </div>
+                            <div className="bg-[#F5F1E9]/80 dark:bg-[#1E2419]/70 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+                                <span className="font-bold text-[#777367] dark:text-[#B8B3A7]">Total</span>
+                                <span className="font-mono font-bold text-[#29291F] dark:text-[#F5F1E9]">{effectiveWorkTime}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* 4. All 7 Time Metrics Horizontal Comparison Bar Chart */}
+                    <div className="lg:col-span-12 bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] p-4 sm:p-5 shadow-warm-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-[#D6CDBC]/70 dark:border-[#384232]">
+                            <div>
+                                <h3 className="font-serif text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] flex items-center gap-2">
+                                    <BarChart3 size={15} className="text-[#5E7D64]" />
+                                    <span>Time Distribution Comparison</span>
+                                </h3>
+                                <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7]">
+                                    Visual comparison of Work, Active, Idle, Manual, Productive, Unproductive &amp; Neutral time
+                                </p>
+                            </div>
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">
+                                Values in Exact Duration
+                            </span>
+                        </div>
+
+                        <div className="h-56 w-full">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={metricsBarData} layout="vertical" margin={{ top: 4, right: 86, left: 10, bottom: 4 }}>
+                                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="rgba(185, 149, 91, 0.16)" />
+                                    <XAxis
+                                        type="number"
+                                        axisLine={false}
+                                        tickLine={false}
+                                        tick={{ fontSize: 10, fill: '#777367' }}
+                                        unit="m"
+                                    />
+                                    <YAxis
+                                        type="category"
+                                        dataKey="name"
+                                        width={92}
+                                        axisLine={false}
+                                        tickLine={false}
+                                        tick={{ fontSize: 11, fill: '#777367', fontWeight: 700 }}
+                                    />
+                                    <Tooltip
+                                        cursor={{ fill: 'rgba(185, 149, 91, 0.08)' }}
+                                        content={({ active, payload }) => {
+                                            if (!active || !payload?.length) return null;
+                                            const row = payload[0]?.payload;
+                                            return (
+                                                <div className="bg-[#252B20] text-[#F5F1E9] p-2.5 rounded-xl border border-[#384232] shadow-xl text-xs space-y-0.5">
+                                                    <div className="font-bold text-[#D3B98D]">{row.name}</div>
+                                                    <div className="font-mono font-bold">{row.formatted}</div>
+                                                    <div className="text-[10px] text-[#B8B3A7]">Change: {row.delta} vs prev</div>
+                                                </div>
+                                            );
+                                        }}
+                                    />
+                                    <Bar dataKey="minutes" barSize={16} radius={[0, 6, 6, 0]} isAnimationActive={false}>
+                                        {metricsBarData.map((entry) => (
+                                            <Cell key={entry.name} fill={entry.color} />
+                                        ))}
+                                        <LabelList
+                                            dataKey="formatted"
+                                            position="right"
+                                            style={{ fontSize: 11, fontWeight: 700, fill: '#777367', fontFamily: 'monospace' }}
+                                        />
+                                    </Bar>
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
