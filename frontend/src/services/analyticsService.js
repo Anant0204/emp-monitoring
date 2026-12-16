@@ -54,6 +54,15 @@ const analyticsService = {
         const res = await apiClient.get('/productivity/apps', { params });
         return res.data;
     },
+
+    /**
+     * GET /api/analytics/timechamp-insights
+     * Returns: { appBreakdown, hourlyHeatmap, departmentComparison, workloadBalance, shiftTimeline }
+     */
+    getTimeChampInsights: async (params = {}) => {
+        const res = await apiClient.get('/analytics/timechamp-insights', { params });
+        return res.data;
+    },
 };
 
 export default analyticsService;

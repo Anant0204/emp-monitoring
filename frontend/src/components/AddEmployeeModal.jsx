@@ -30,6 +30,7 @@ import { useAuthStore } from '../store/authStore';
 import { useOrganizationStore } from '../store/organizationStore';
 import { logAction } from '../utils/logAction';
 import { useToast } from '../context/ToastContext';
+import { QuickAddDepartment } from './QuickAddDepartment';
 import API_BASE_URL from '../config/api';
 
 const TIME_SLOTS = Array.from({ length: 96 }, (_, i) => {
@@ -121,6 +122,8 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
     const [copied, setCopied] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [invitedSuccess, setInvitedSuccess] = useState(null);
+    const [showQuickAddTeam, setShowQuickAddTeam] = useState(false);
+    const [showBatchQuickAddTeam, setShowBatchQuickAddTeam] = useState(false);
 
     // Single Employee Form
     const [singleForm, setSingleForm] = useState({
@@ -149,6 +152,8 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
         if (isOpen) {
             setActiveTab(initialTab || 'single');
             setInvitedSuccess(null);
+            setShowQuickAddTeam(false);
+            setShowBatchQuickAddTeam(false);
             fetchTeams();
             fetchOrganization();
             fetchOffices();
@@ -170,7 +175,20 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
 
     if (!isOpen) return null;
 
+    const effectiveRole = (role || user?.role || '').toUpperCase();
+    const canCreateTeam = effectiveRole === 'ADMIN' || effectiveRole === 'MANAGER';
     const resolvedOrgId = user?.organizationId || user?.employee?.organizationId || organization?.id || 'default-org-id';
+
+    const handleDepartmentCreated = (createdTeam) => {
+        if (createdTeam?.id) {
+            setSingleForm((prev) => ({ ...prev, teamId: createdTeam.id }));
+            setPersonalEmployees((prev) =>
+                prev.map((emp) => ({ ...emp, team: emp.team || createdTeam.id }))
+            );
+        }
+        setShowQuickAddTeam(false);
+        setShowBatchQuickAddTeam(false);
+    };
 
     const generatePassword = () => {
         const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%";
@@ -509,9 +527,21 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
 
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                         <div className="space-y-1.5">
-                                            <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1">
-                                                Department / Team
-                                            </label>
+                                            <div className="flex items-center justify-between gap-1 px-1">
+                                                <label className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                                                    Department / Team
+                                                </label>
+                                                {canCreateTeam && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setShowQuickAddTeam((v) => !v)}
+                                                        className="text-[10px] font-bold text-primary-600 hover:underline flex items-center gap-0.5 shrink-0 cursor-pointer"
+                                                    >
+                                                        <Plus size={11} />
+                                                        <span>Add New</span>
+                                                    </button>
+                                                )}
+                                            </div>
                                             <select
                                                 value={singleForm.teamId}
                                                 onChange={(e) => setSingleForm({ ...singleForm, teamId: e.target.value })}
@@ -552,6 +582,13 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                             </select>
                                         </div>
                                     </div>
+
+                                    {showQuickAddTeam && (
+                                        <QuickAddDepartment
+                                            onCreated={handleDepartmentCreated}
+                                            onCancel={() => setShowQuickAddTeam(false)}
+                                        />
+                                    )}
 
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                         <div className="space-y-1.5">
@@ -770,13 +807,31 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                         ))}
                                     </div>
 
-                                    <button
-                                        type="button"
-                                        onClick={addAnotherEmployee}
-                                        className="flex items-center gap-1.5 text-xs font-black text-primary-600 hover:underline"
-                                    >
-                                        <Plus size={14} /> Add Another Row
-                                    </button>
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <button
+                                            type="button"
+                                            onClick={addAnotherEmployee}
+                                            className="flex items-center gap-1.5 text-xs font-black text-primary-600 hover:underline cursor-pointer"
+                                        >
+                                            <Plus size={14} /> Add Another Row
+                                        </button>
+                                        {canCreateTeam && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowBatchQuickAddTeam((v) => !v)}
+                                                className="flex items-center gap-1 text-xs font-black text-primary-600 hover:underline cursor-pointer"
+                                            >
+                                                <Plus size={14} /> Add New Department
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    {showBatchQuickAddTeam && (
+                                        <QuickAddDepartment
+                                            onCreated={handleDepartmentCreated}
+                                            onCancel={() => setShowBatchQuickAddTeam(false)}
+                                        />
+                                    )}
 
                                     <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                                         <button
