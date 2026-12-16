@@ -703,7 +703,10 @@ const KPICard = ({ title, value, subValue, trend, icon: Icon, color, delay }) =>
     </div>
 );
 
-const KanbanColumn = ({ title, tasks, status, color, onAdd, updateTaskStatus, onEdit, onDelete, startTask, stopTask, timer, role, taskDurations = {} }) => {
+const KanbanColumn = ({ title, tasks, status, color, onAdd, updateTaskStatus, onEdit, onDelete, startTask, stopTask, timer, role, taskDurations = {}, draggedTask, dragOverColumn, onDragStartTask, onDragEndTask, onDragOverColumn, onDragLeaveColumn, onDropTask }) => {
+    const isAdmin = role?.toUpperCase() === 'ADMIN';
+    const isDropTarget = isAdmin && dragOverColumn === status && draggedTask && draggedTask.sourceStatus !== status;
+
     // Determine gradient based on column color/status
     const getGradient = () => {
         if (status === 'IN_OPERATIONS') return 'from-blue-500 to-transparent';
@@ -712,8 +715,38 @@ const KanbanColumn = ({ title, tasks, status, color, onAdd, updateTaskStatus, on
         return 'from-slate-400 to-transparent';
     };
 
+    const getDropHighlight = () => {
+        if (!isDropTarget) return '';
+        if (status === 'IN_OPERATIONS') return 'ring-2 ring-blue-500/70 bg-blue-50/40 dark:bg-blue-950/20';
+        if (status === 'FINALIZED') return 'ring-2 ring-emerald-500/70 bg-emerald-50/40 dark:bg-emerald-950/20';
+        if (status === 'QUALITY_ASSURANCE') return 'ring-2 ring-amber-400/70 bg-amber-50/40 dark:bg-amber-950/20';
+        return 'ring-2 ring-[#B9955B]/80 bg-[#E5DDCF]/70 dark:bg-[#2C3326]';
+    };
+
     return (
-        <div className="flex-1 w-full min-w-[260px] bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl p-3.5 sm:p-4 flex flex-col h-[600px] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs transition-all duration-300 ease-out group/col relative overflow-hidden">
+        <div
+            onDragOver={(e) => {
+                if (!isAdmin) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                onDragOverColumn?.(status);
+            }}
+            onDragLeave={(e) => {
+                if (!isAdmin) return;
+                if (!e.currentTarget.contains(e.relatedTarget)) {
+                    onDragLeaveColumn?.(status);
+                }
+            }}
+            onDrop={(e) => {
+                if (!isAdmin) return;
+                e.preventDefault();
+                onDropTask?.(e, status);
+            }}
+            className={cn(
+                "flex-1 w-full min-w-[260px] bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl p-3.5 sm:p-4 flex flex-col h-[600px] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs transition-all duration-300 ease-out group/col relative overflow-hidden",
+                getDropHighlight()
+            )}
+        >
             {/* Soft Header Gradient Underline */}
             <div className={cn("absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r opacity-30 group-hover/col:opacity-100 transition-opacity duration-500", getGradient())} />
 
@@ -794,8 +827,21 @@ const KanbanColumn = ({ title, tasks, status, color, onAdd, updateTaskStatus, on
                     return (
                         <div
                             key={task.id}
+                            draggable={isAdmin}
+                            onDragStart={(e) => {
+                                if (!isAdmin) return;
+                                e.dataTransfer.effectAllowed = 'move';
+                                e.dataTransfer.setData('text/plain', String(task.id));
+                                onDragStartTask?.(task.id, status);
+                            }}
+                            onDragEnd={() => {
+                                if (!isAdmin) return;
+                                onDragEndTask?.();
+                            }}
                             className={cn(
-                                "p-3.5 cursor-grab active:cursor-grabbing group animate-in slide-in-from-bottom-2 fade-in fill-mode-both hover:-translate-y-0.5 hover:shadow-md transition-all overflow-hidden",
+                                "p-3.5 group animate-in slide-in-from-bottom-2 fade-in fill-mode-both hover:-translate-y-0.5 hover:shadow-md transition-all overflow-hidden",
+                                isAdmin ? "cursor-grab active:cursor-grabbing" : "cursor-default",
+                                draggedTask?.id === task.id && "opacity-50 scale-[0.98] ring-2 ring-[#B9955B]/60",
                                 getCardStyle(status)
                             )}
                             style={{ animationDelay: `${index * 50}ms`, animationDuration: '300ms' }}
@@ -1080,6 +1126,46 @@ export function TasksProjects() {
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [editingGoal, setEditingGoal] = useState(null);
     const [isEditGoalModalOpen, setIsEditGoalModalOpen] = useState(false);
+
+    // Drag-and-drop state (Admin portal only)
+    const [draggedTask, setDraggedTask] = useState(null);
+    const [dragOverColumn, setDragOverColumn] = useState(null);
+    const isAdminRole = role?.toUpperCase() === 'ADMIN';
+
+    const handleDragStartTask = (taskId, sourceStatus) => {
+        if (!isAdminRole) return;
+        setDraggedTask({ id: taskId, sourceStatus });
+    };
+
+    const handleDragEndTask = () => {
+        setDraggedTask(null);
+        setDragOverColumn(null);
+    };
+
+    const handleDragOverColumn = (columnStatus) => {
+        if (!isAdminRole) return;
+        setDragOverColumn((prev) => (prev === columnStatus ? prev : columnStatus));
+    };
+
+    const handleDragLeaveColumn = (columnStatus) => {
+        setDragOverColumn((prev) => (prev === columnStatus ? null : prev));
+    };
+
+    const handleDropTask = async (e, targetStatus) => {
+        if (!isAdminRole) return;
+        const droppedTaskId = draggedTask?.id || e.dataTransfer?.getData('text/plain');
+        const sourceStatus = draggedTask?.sourceStatus;
+
+        setDraggedTask(null);
+        setDragOverColumn(null);
+
+        if (!droppedTaskId || sourceStatus === targetStatus) return;
+
+        if (targetStatus === 'FINALIZED' && timer?.isRunning && timer?.currentTask === droppedTaskId) {
+            await stopTask();
+        }
+        await updateTaskStatus(droppedTaskId, targetStatus);
+    };
 
     const openGoalStream = (goal) => {
         setSelectedGoalStream(goal);
@@ -1657,10 +1743,10 @@ export function TasksProjects() {
                         )}
 
                         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-4 pb-6 w-full overflow-x-auto">
-                            <KanbanColumn title="Backlog" tasks={getTasksByStatus('Backlog')} status="BACKLOG" color="bg-slate-400" updateTaskStatus={updateTaskStatus} onEdit={handleEditTask} onDelete={handleDeleteTask} startTask={startTask} stopTask={stopTask} timer={timer} role={role} taskDurations={taskDurations} />
-                            <KanbanColumn title="In Operations" tasks={getTasksByStatus('In Operations')} status="IN_OPERATIONS" color="bg-blue-500" updateTaskStatus={updateTaskStatus} onEdit={handleEditTask} onDelete={handleDeleteTask} startTask={startTask} stopTask={stopTask} timer={timer} role={role} taskDurations={taskDurations} />
-                            <KanbanColumn title="Quality Assurance" tasks={getTasksByStatus('Quality Assurance')} status="QUALITY_ASSURANCE" color="bg-amber-400" updateTaskStatus={updateTaskStatus} onEdit={handleEditTask} onDelete={handleDeleteTask} startTask={startTask} stopTask={stopTask} timer={timer} role={role} taskDurations={taskDurations} />
-                            <KanbanColumn title="Finalized" tasks={getTasksByStatus('Finalized')} status="FINALIZED" color="bg-emerald-500" updateTaskStatus={updateTaskStatus} onEdit={handleEditTask} onDelete={handleDeleteTask} startTask={startTask} stopTask={stopTask} timer={timer} role={role} taskDurations={taskDurations} />
+                            <KanbanColumn title="Backlog" tasks={getTasksByStatus('Backlog')} status="BACKLOG" color="bg-slate-400" updateTaskStatus={updateTaskStatus} onEdit={handleEditTask} onDelete={handleDeleteTask} startTask={startTask} stopTask={stopTask} timer={timer} role={role} taskDurations={taskDurations} draggedTask={draggedTask} dragOverColumn={dragOverColumn} onDragStartTask={handleDragStartTask} onDragEndTask={handleDragEndTask} onDragOverColumn={handleDragOverColumn} onDragLeaveColumn={handleDragLeaveColumn} onDropTask={handleDropTask} />
+                            <KanbanColumn title="In Operations" tasks={getTasksByStatus('In Operations')} status="IN_OPERATIONS" color="bg-blue-500" updateTaskStatus={updateTaskStatus} onEdit={handleEditTask} onDelete={handleDeleteTask} startTask={startTask} stopTask={stopTask} timer={timer} role={role} taskDurations={taskDurations} draggedTask={draggedTask} dragOverColumn={dragOverColumn} onDragStartTask={handleDragStartTask} onDragEndTask={handleDragEndTask} onDragOverColumn={handleDragOverColumn} onDragLeaveColumn={handleDragLeaveColumn} onDropTask={handleDropTask} />
+                            <KanbanColumn title="Quality Assurance" tasks={getTasksByStatus('Quality Assurance')} status="QUALITY_ASSURANCE" color="bg-amber-400" updateTaskStatus={updateTaskStatus} onEdit={handleEditTask} onDelete={handleDeleteTask} startTask={startTask} stopTask={stopTask} timer={timer} role={role} taskDurations={taskDurations} draggedTask={draggedTask} dragOverColumn={dragOverColumn} onDragStartTask={handleDragStartTask} onDragEndTask={handleDragEndTask} onDragOverColumn={handleDragOverColumn} onDragLeaveColumn={handleDragLeaveColumn} onDropTask={handleDropTask} />
+                            <KanbanColumn title="Finalized" tasks={getTasksByStatus('Finalized')} status="FINALIZED" color="bg-emerald-500" updateTaskStatus={updateTaskStatus} onEdit={handleEditTask} onDelete={handleDeleteTask} startTask={startTask} stopTask={stopTask} timer={timer} role={role} taskDurations={taskDurations} draggedTask={draggedTask} dragOverColumn={dragOverColumn} onDragStartTask={handleDragStartTask} onDragEndTask={handleDragEndTask} onDragOverColumn={handleDragOverColumn} onDragLeaveColumn={handleDragLeaveColumn} onDropTask={handleDropTask} />
                         </div>
 
                         {/* Edit Task Modal */}

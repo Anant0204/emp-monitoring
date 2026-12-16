@@ -1427,9 +1427,41 @@ export function RealTimeProvider({ children }) {
     }, [addNotification]);
 
     const updateTaskStatus = useCallback(async (taskId, status, progress) => {
+        const backendStatus = statusToBackend(status);
+        const displayStatus = mapStatus(backendStatus);
+        const isFinalized = backendStatus === 'FINALIZED';
+        let snapshot = null;
+
+        // Optimistically update task status so drag-and-drop moves cards immediately
+        setState(prev => {
+            const task = prev.tasks.find(t => t.id === taskId);
+            if (!task) return prev;
+
+            snapshot = { tasks: prev.tasks, employees: prev.employees };
+
+            let updatedEmployees = prev.employees;
+            if (displayStatus === 'Finalized' && task.status !== 'Finalized') {
+                updatedEmployees = prev.employees.map(e => {
+                    if (e.id === task.assigneeId || e.name === task.assignee) {
+                        const newScore = Math.min(99, (e.productivityScore || 85) + 2);
+                        return { ...e, productivityScore: newScore };
+                    }
+                    return e;
+                });
+            }
+
+            return {
+                ...prev,
+                employees: updatedEmployees,
+                tasks: prev.tasks.map(t => t.id === taskId ? {
+                    ...t,
+                    status: displayStatus,
+                    progress: progress ?? (displayStatus === 'Finalized' ? 100 : (displayStatus === 'Quality Assurance' ? 80 : (displayStatus === 'In Operations' ? 40 : 0)))
+                } : t)
+            };
+        });
+
         try {
-            const backendStatus = statusToBackend(status);
-            const isFinalized = backendStatus === 'FINALIZED';
             if (isFinalized) {
                 const timerState = useTaskStore.getState();
                 if (timerState.isRunning && timerState.activeTask?.id === taskId) {
@@ -1438,39 +1470,23 @@ export function RealTimeProvider({ children }) {
             }
             const res = await taskService.updateTaskStatus(taskId, backendStatus);
 
-            if (res.success) {
-                const displayStatus = mapStatus(backendStatus);
-                setState(prev => {
-                    const task = prev.tasks.find(t => t.id === taskId);
-                    if (!task) return prev;
+            if (!res.success) {
+                throw new Error(res.message || 'Failed to update task status');
+            }
 
-                    let updatedEmployees = prev.employees;
-                    if (displayStatus === 'Finalized' && task.status !== 'Finalized') {
-                        updatedEmployees = prev.employees.map(e => {
-                            if (e.id === task.assigneeId || e.name === task.assignee) {
-                                const newScore = Math.min(99, (e.productivityScore || 85) + 2);
-                                return { ...e, productivityScore: newScore };
-                            }
-                            return e;
-                        });
-                    }
-
-                    return {
-                        ...prev,
-                        employees: updatedEmployees,
-                        tasks: prev.tasks.map(t => t.id === taskId ? {
-                            ...t,
-                            status: displayStatus,
-                            progress: progress ?? (displayStatus === 'Finalized' ? 100 : (displayStatus === 'Quality Assurance' ? 80 : (displayStatus === 'In Operations' ? 40 : 0)))
-                        } : t)
-                    };
-                });
-                if (backendStatus === 'FINALIZED') {
-                    addNotification(`Task finalized! Productivity score increased for assignee.`, 'success');
-                }
+            if (backendStatus === 'FINALIZED') {
+                addNotification(`Task finalized! Productivity score increased for assignee.`, 'success');
             }
         } catch (error) {
             console.error('Failed to update task status:', error);
+            if (snapshot) {
+                setState(prev => ({
+                    ...prev,
+                    tasks: snapshot.tasks,
+                    employees: snapshot.employees
+                }));
+            }
+            addNotification('Failed to update task status. Reverted change.', 'error');
         }
     }, [addNotification]);
 
