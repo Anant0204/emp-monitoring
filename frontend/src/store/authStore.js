@@ -71,8 +71,10 @@ export const useAuthStore = create(
                 }
             },
 
-            logout: async () => {
-                await authService.logout();
+            logout: () => {
+                const currentToken = get().token || localStorage.getItem('token');
+                // Clear auth state immediately so UI redirects to /login and stops polling right away
+                localStorage.removeItem('token');
                 set({
                     user: null,
                     role: null,
@@ -86,6 +88,8 @@ export const useAuthStore = create(
                     frozenIdleSeconds: null,
                     idlePauseStartTime: null
                 });
+                // Notify backend in background without blocking sign-out
+                authService.logout(currentToken);
             },
 
             switchRole: (newRole) => {

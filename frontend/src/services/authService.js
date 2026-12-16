@@ -61,19 +61,25 @@ const authService = {
     /**
      * Logout user
      */
-    logout: async () => {
+    logout: async (explicitToken = null) => {
+        const token = explicitToken || localStorage.getItem("token");
+        localStorage.removeItem("token");
         try {
-            const token = localStorage.getItem("token");
             if (token) {
-                await api.post("/auth/logout");
+                await api.post(
+                    "/auth/logout",
+                    {},
+                    {
+                        headers: { Authorization: `Bearer ${token}` },
+                        timeout: 3000,
+                    }
+                );
             }
         } catch (error) {
-            // Silently swallow 401 during logout as token is expired/invalid anyway
+            // Silently swallow 401/timeout during logout as client session is already cleared
             if (error.response?.status !== 401) {
                 console.error("Logout API notice:", error.message);
             }
-        } finally {
-            localStorage.removeItem("token");
         }
     }
 };
