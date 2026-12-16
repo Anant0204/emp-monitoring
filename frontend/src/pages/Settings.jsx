@@ -5,18 +5,9 @@ import {
     ClipboardList,
     Building,
     LineChart,
-    UserCircle,
     Search,
     ChevronRight,
-    Sliders,
-    Shield,
-    Lock,
-    BellRing,
-    Mail,
-    Clock,
-    Users,
-    Activity,
-    CreditCard
+    Users
 } from 'lucide-react';
 
 const SettingCard = ({ icon: Icon, title, description, badge, iconBg, onClick }) => (
@@ -76,13 +67,6 @@ export function Settings() {
             iconBg: "bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200/80 dark:border-amber-800/80"
         },
         {
-            icon: UserCircle,
-            title: "Personal Settings",
-            description: "Manage your personal information, profile avatar, credentials and localization preferences.",
-            path: "/settings/personal",
-            iconBg: "bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border-sky-200/80 dark:border-sky-800/80"
-        },
-        {
             icon: ClipboardList,
             title: "Audit Logs",
             description: "View and inspect immutable administrative actions and authentication access events.",
@@ -90,67 +74,11 @@ export function Settings() {
             iconBg: "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
         },
         {
-            icon: Sliders,
-            title: "Tracking Settings",
-            description: "Configure screenshot frequency, idle timeouts, break rules, and agent visibility.",
-            path: "/settings/tracking",
-            iconBg: "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border-emerald-200/80 dark:border-emerald-800/80"
-        },
-        {
-            icon: Shield,
-            title: "Privacy & Compliance",
-            description: "Manage GDPR privacy modes, screenshot blurring, and employee data controls.",
-            path: "/settings/privacy",
-            iconBg: "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border-indigo-200/80 dark:border-indigo-800/80"
-        },
-        {
-            icon: Lock,
-            title: "Security & SSO",
-            description: "Configure organization security policies and SAML single sign-on.",
-            path: "/settings/security",
-            iconBg: "bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border-rose-200/80 dark:border-rose-800/80"
-        },
-        {
             icon: Users,
             title: "User Management",
             description: "Manage admin/manager portal accounts, role assignments, and org groups.",
             path: "/settings/user-management/users",
             iconBg: "bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400 border-violet-200/80 dark:border-violet-800/80"
-        },
-        {
-            icon: BellRing,
-            title: "Alert Policies",
-            description: "Configure attendance, security, and shift scheduling alert thresholds.",
-            path: "/settings/alerts",
-            iconBg: "bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200/80 dark:border-amber-800/80"
-        },
-        {
-            icon: Mail,
-            title: "Email Reports",
-            description: "Schedule automated PDF productivity and attendance reports via email.",
-            path: "/settings/email-reports",
-            iconBg: "bg-cyan-50 dark:bg-cyan-950/40 text-cyan-600 dark:text-cyan-400 border-cyan-200/80 dark:border-cyan-800/80"
-        },
-        {
-            icon: Clock,
-            title: "Manual Time Rules",
-            description: "Configure manual attendance & time entry policies.",
-            path: "/settings/manual-time",
-            iconBg: "bg-orange-50 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 border-orange-200/80 dark:border-orange-800/80"
-        },
-        {
-            icon: Activity,
-            title: "Utilization",
-            description: "Configure productive capacity and utilization targets across teams.",
-            path: "/settings/utilization",
-            iconBg: "bg-teal-50 dark:bg-teal-950/40 text-teal-600 dark:text-teal-400 border-teal-200/80 dark:border-teal-800/80"
-        },
-        {
-            icon: CreditCard,
-            title: "Billing & Plans",
-            description: "View subscription plans and add-ons for your workspace.",
-            path: "/settings/billing",
-            iconBg: "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
         }
     ];
 
