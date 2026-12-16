@@ -1399,10 +1399,10 @@ export function EmployeeManagement() {
                                     setAddModalTab('single');
                                     setShowAddModal(true);
                                 }}
-                                className="flex items-center justify-center gap-2 rounded-xl bg-[#30382B] hover:bg-[#3C4536] px-5 py-2.5 text-xs font-semibold text-[#FDFBF7] transition-all shadow-warm-sm active:scale-95 cursor-pointer"
+                                className="flex items-center justify-center gap-1.5 h-9 rounded-xl bg-[#30382B] hover:bg-[#3C4536] px-3.5 text-[11px] font-semibold text-[#FDFBF7] transition-all shadow-warm-sm active:scale-95 cursor-pointer"
                             >
-                                <UserPlus size={15} className="text-[#D3B98D]" />
-                                <span>+ Add Employee Manually</span>
+                                <UserPlus size={14} className="text-[#D3B98D]" />
+                                <span>Add Employee Manually</span>
                             </button>
                         </div>
                     )}

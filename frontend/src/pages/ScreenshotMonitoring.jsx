@@ -2552,9 +2552,9 @@ const ScreenshotCard = memo(({ id, employeeId, employee, timestamp, image, isBlu
                         <div className="relative" ref={filterRef}>
                           <button
                             onClick={() => setShowAddFilterDropdown(!showAddFilterDropdown)}
-                            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-primary-600 dark:text-primary-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all shadow-sm"
+                            className="flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-bold text-primary-600 dark:text-primary-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all shadow-sm cursor-pointer"
                           >
-                            <Plus size={16} />
+                            <Plus size={14} />
                             <span>Add Filter</span>
                           </button>
 
@@ -2592,9 +2592,9 @@ const ScreenshotCard = memo(({ id, employeeId, employee, timestamp, image, isBlu
                       <div className="relative" ref={calendarRef}>
                         <button
                           onClick={() => setShowCalendarDropdown(!showCalendarDropdown)}
-                          className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all shadow-sm"
+                          className="flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all shadow-sm cursor-pointer"
                         >
-                          <Calendar size={16} className="text-primary-500" />
+                          <Calendar size={14} className="text-primary-500" />
                           <span>
                             {isAllHistory ? 'All History' : isToday ? 'Today' : timelineDate.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}
                           </span>
@@ -2714,12 +2714,12 @@ const ScreenshotCard = memo(({ id, employeeId, employee, timestamp, image, isBlu
                         <select
                           value={sortOrder}
                           onChange={(e) => setSortOrder(e.target.value)}
-                          className="appearance-none pl-4 pr-10 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm font-bold text-primary-600 dark:text-primary-400 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition-all focus:outline-none focus:ring-2 focus:ring-primary-500/10"
+                          className="appearance-none h-9 pl-3 pr-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-primary-600 dark:text-primary-400 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition-all focus:outline-none focus:ring-2 focus:ring-primary-500/10"
                         >
                           <option value="newest">Newest</option>
                           <option value="oldest">Oldest</option>
                         </select>
-                        <ChevronDown size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-primary-600 dark:text-primary-400 pointer-events-none" />
+                        <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-primary-600 dark:text-primary-400 pointer-events-none" />
                       </div>
 </div>
                     </div>
@@ -2786,13 +2786,13 @@ const ScreenshotCard = memo(({ id, employeeId, employee, timestamp, image, isBlu
                             <button
                               onClick={toggleSelectionMode}
                               className={cn(
-                                "px-5 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 border",
+                                "h-9 px-3.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border cursor-pointer",
                                 isSelectionMode
                                   ? "bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-500/20 shadow-inner"
                                   : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm"
                               )}
                             >
-                              <CheckSquare size={18} />
+                              <CheckSquare size={15} />
                               <span>{isSelectionMode ? 'Cancel Selection' : 'Select Mode'}</span>
                             </button>
 

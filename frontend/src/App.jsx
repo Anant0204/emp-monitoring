@@ -18,6 +18,7 @@ import { AppsWebsites } from './pages/reports/AppsWebsites';
 import { LocationInsights } from './pages/reports/LocationInsights';
 import { Payroll } from './pages/Payroll';
 import { Alerts } from './pages/Alerts';
+import { Notifications } from './pages/Notifications';
 import { Compliance } from './pages/Compliance';
 import { RealTimeInsights } from './pages/RealTimeInsights';
 import { Teams } from './pages/Teams';
@@ -169,6 +170,7 @@ function App() {
                                                 <Alerts />
                                             </RoleRoute>
                                         } />
+                                        <Route path="notifications" element={<Notifications />} />
                                         <Route path="employees" element={
                                             <RoleRoute allowedRoles={['ADMIN', 'MANAGER']}>
                                                 <EmployeeManagement />

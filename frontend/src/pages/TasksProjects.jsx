@@ -1651,13 +1651,13 @@ export function TasksProjects() {
                             key={tab.id}
                             onClick={() => setActiveTab(tab.id)}
                             className={cn(
-                                "flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl transition-all duration-200 uppercase tracking-wider whitespace-nowrap shrink-0 cursor-pointer",
+                                "flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold rounded-xl transition-all duration-200 uppercase tracking-wider whitespace-nowrap shrink-0 cursor-pointer",
                                 activeTab === tab.id
                                     ? "bg-[#30382B] text-[#FDFBF7] shadow-warm-xs"
                                     : "text-[#777367] hover:text-[#29291F] dark:hover:text-[#F5F1E9] hover:bg-[#E5DDCF]/60 dark:hover:bg-[#1E2419]"
                             )}
                         >
-                            <tab.icon size={13} className={activeTab === tab.id ? "text-[#D3B98D]" : "text-[#777367]"} />
+                            <tab.icon size={12} className={activeTab === tab.id ? "text-[#D3B98D]" : "text-[#777367]"} />
                             <span>{tab.name}</span>
                         </button>
                     ))}
@@ -1723,8 +1723,8 @@ export function TasksProjects() {
                             <div className="flex items-center gap-2 shrink-0">
                                 <FilterDropdown />
                                 {(role === 'ADMIN' || role === 'MANAGER') && (
-                                    <button onClick={() => openTaskModal('Working on it')} className="h-10 sm:h-11 px-4 sm:px-5 bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] rounded-xl font-semibold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-warm-xs active:scale-95 whitespace-nowrap">
-                                        <Plus size={15} strokeWidth={2.5} />
+                                    <button onClick={() => openTaskModal('Working on it')} className="h-9 px-3.5 bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] rounded-xl font-semibold text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-warm-xs active:scale-95 whitespace-nowrap">
+                                        <Plus size={14} strokeWidth={2.5} />
                                         <span>Create & Assign Task</span>
                                     </button>
                                 )}

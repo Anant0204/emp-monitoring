@@ -43,7 +43,7 @@ export function FilterDropdown() {
         <div className="relative" ref={dropdownRef}>
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className={`h-10 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider px-3.5 rounded-xl border transition-all cursor-pointer ${
+                className={`h-9 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-3 rounded-xl border transition-all cursor-pointer ${
                     selectedEmployee || selectedTeam 
                     ? "bg-[#30382B] border-[#30382B] text-[#FDFBF7]" 
                     : "bg-[#EEE8DD] dark:bg-[#252B20] border-[#D6CDBC] dark:border-[#384232] text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#E5DDCF]"

@@ -71,9 +71,9 @@ export function Projects() {
                     {(role === 'ADMIN' || role === 'MANAGER') && (
                         <button
                             onClick={() => setIsModalOpen(true)}
-                            className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] px-6 py-2.5 rounded-xl text-xs font-semibold shadow-warm-sm transition-all uppercase tracking-wider active:scale-95 cursor-pointer"
+                            className="flex-1 md:flex-none flex items-center justify-center gap-1.5 h-9 bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] px-3.5 rounded-xl text-[11px] font-semibold shadow-warm-sm transition-all uppercase tracking-wider active:scale-95 cursor-pointer"
                         >
-                            <Plus size={15} className="text-[#D3B98D]" />
+                            <Plus size={14} className="text-[#D3B98D]" />
                             <span>Add New Project</span>
                         </button>
                     )}
@@ -100,9 +100,9 @@ export function Projects() {
                         <button
                             onClick={handleDownload}
                             title="Download CSV report"
-                            className="h-11 px-4 flex items-center justify-center gap-2 bg-[#EEE8DD] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#E5DDCF] dark:hover:bg-[#2E362A] transition-all rounded-xl shadow-warm-xs active:scale-95 cursor-pointer text-xs font-semibold"
+                            className="h-9 px-3.5 flex items-center justify-center gap-1.5 bg-[#EEE8DD] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#E5DDCF] dark:hover:bg-[#2E362A] transition-all rounded-xl shadow-warm-xs active:scale-95 cursor-pointer text-[11px] font-semibold"
                         >
-                            <Download size={14} className="text-[#B9955B]" />
+                            <Download size={13} className="text-[#B9955B]" />
                             <span className="uppercase tracking-wider">Export Report</span>
                         </button>
                     )}

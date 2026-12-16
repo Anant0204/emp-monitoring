@@ -236,10 +236,10 @@ export function TimeAndAttendance() {
                     {(role === 'ADMIN' || role === 'MANAGER') && (
                         <button
                             onClick={() => setIsManualTimeModalOpen(true)}
-                            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#B9955B] hover:bg-[#A17D45] text-white font-semibold text-xs tracking-wider shadow-warm-xs transition-all cursor-pointer active:scale-95"
+                            className="flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#B9955B] hover:bg-[#A17D45] text-white font-semibold text-[11px] tracking-wider shadow-warm-xs transition-all cursor-pointer active:scale-95"
                         >
-                            <Clock size={15} />
-                            <span>+ Mark Attendance</span>
+                            <Clock size={14} />
+                            <span>Mark Attendance</span>
                         </button>
                     )}
                 </div>
