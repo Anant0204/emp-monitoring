@@ -462,9 +462,6 @@ export function ComparativeKpiGrid({
     const effectiveNeutralTime = isToday ? formatSecondsToHMS(curNeutral) : formatToHMHour(stats?.summary?.neutralTime || baseNeutral);
 
     const effectiveProductivity = useMemo(() => {
-        if (isSessionUser && isToday) {
-            return isClockedIn ? '100%' : '0%';
-        }
         if (curWork > 0) {
             const pct = Math.min(100, Math.round((curProductive / curWork) * 100));
             return `${pct}%`;
@@ -472,7 +469,7 @@ export function ComparativeKpiGrid({
         if (stats?.summary?.utilization !== undefined) return `${stats.summary.utilization}%`;
         if (stats?.summary?.productivity !== undefined) return `${stats.summary.productivity}%`;
         return '0%';
-    }, [isSessionUser, isToday, isClockedIn, curProductive, curWork, stats?.summary]);
+    }, [curProductive, curWork, stats?.summary]);
 
     // Live tick pulsing dot: ONLY on when actual staff members are active or idle!
     // When all employees are on break or offline: ALL TICK INDICATORS ARE OFF (false)!
