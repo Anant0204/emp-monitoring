@@ -282,8 +282,9 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                     fullName: singleForm.fullName.trim(),
                     email: singleForm.email.trim().toLowerCase(),
                     setupLink: res.setupLink,
-                    emailSent: res.emailSent,
-                    emailSimulated: res.emailSimulated,
+                    emailSent: Boolean(res.emailSent),
+                    emailSimulated: Boolean(res.emailSimulated),
+                    emailError: res.emailError || null,
                     status: chosenStatus
                 });
             } else {
@@ -446,22 +447,31 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                 </div>
                             </div>
 
-                            {invitedSuccess.emailSimulated ? (
-                                <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-[11px] text-amber-800 dark:text-amber-300 space-y-1">
-                                    <p className="font-bold flex items-center gap-1.5">
-                                        <Info size={14} /> Live SMTP Not Configured (Simulation Mode)
-                                    </p>
-                                    <p className="text-[10px] text-amber-700/90 dark:text-amber-400/90 leading-relaxed">
-                                        The backend is currently running with placeholder SMTP credentials in <code className="font-mono bg-amber-100 dark:bg-amber-900/40 px-1 rounded">.env</code>. The email invite was simulated in the server console. You can copy the setup link above and send it directly to the employee or open it to complete agent setup. For automated emails, configure your Gmail App Password in <code className="font-mono bg-amber-100 dark:bg-amber-900/40 px-1 rounded">.env</code>.
-                                    </p>
-                                </div>
-                            ) : (
+                            {invitedSuccess.emailSent ? (
                                 <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/40 text-[11px] text-emerald-800 dark:text-emerald-300">
                                     <p className="font-bold flex items-center gap-1.5">
                                         <Check size={14} /> Invitation Email Sent
                                     </p>
                                     <p className="text-[10px] text-emerald-700/80 dark:text-emerald-400/80">
-                                        An email with agent installation steps has been dispatched to {invitedSuccess.email}.
+                                        An invitation email with setup instructions has been sent to {invitedSuccess.email}.
+                                    </p>
+                                </div>
+                            ) : invitedSuccess.emailSimulated ? (
+                                <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-[11px] text-amber-800 dark:text-amber-300 space-y-1">
+                                    <p className="font-bold flex items-center gap-1.5">
+                                        <Info size={14} /> Live SMTP Not Configured (Simulation Mode)
+                                    </p>
+                                    <p className="text-[10px] text-amber-700/90 dark:text-amber-400/90 leading-relaxed">
+                                        The backend is currently running with placeholder SMTP credentials in <code className="font-mono bg-amber-100 dark:bg-amber-900/40 px-1 rounded">.env</code>. The email invite was simulated in the server console. You can copy the setup link above and send it directly to the employee or configure your Gmail App Password in <code className="font-mono bg-amber-100 dark:bg-amber-900/40 px-1 rounded">.env</code>.
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 text-[11px] text-rose-800 dark:text-rose-300 space-y-1">
+                                    <p className="font-bold flex items-center gap-1.5">
+                                        <Info size={14} /> Email Delivery Failed
+                                    </p>
+                                    <p className="text-[10px] text-rose-700/90 dark:text-rose-400/90 leading-relaxed">
+                                        {invitedSuccess.emailError || 'SMTP server rejected the email.'} You can copy the setup link above and share it manually, or verify your SMTP settings in <code className="font-mono bg-rose-100 dark:bg-rose-900/40 px-1 rounded">backend/.env</code>.
                                     </p>
                                 </div>
                             )}
