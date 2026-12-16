@@ -359,7 +359,7 @@ const analyticsService = {
             }),
             prisma.attendance.findMany({
                 where: { organizationId, employeeId: { in: empIds }, OR: [{ date: { gte: start, lte: end } }, { clockIn: { gte: start, lte: end } }] },
-                select: { employeeId: true, date: true, clockIn: true, clockOut: true, duration: true, isOnBreak: true }
+                select: { employeeId: true, date: true, clockIn: true, clockOut: true, duration: true }
             }),
             prisma.activityLog.findMany({
                 where: { organizationId, employeeId: { in: empIds }, timestamp: { gte: heatmapStart, lte: end } },
