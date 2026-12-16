@@ -135,6 +135,9 @@ export function RealTimeProvider({ children }) {
     const timerInterval = useRef(null);
     const employeesRef = useRef(state.employees);
     const recentAdminAlertsRef = useRef(new Map());
+    const pendingTaskStatusRef = useRef(new Map());
+    const syncTasksInFlightRef = useRef(false);
+    const lastInitialSyncRef = useRef(0);
 
     useEffect(() => {
         employeesRef.current = state.employees;
@@ -213,6 +216,7 @@ export function RealTimeProvider({ children }) {
                     ...prev,
                     // Only restore user-added / ephemeral data — NOT the seed data
                     employees: sanitizedEmployees.length > 0 ? sanitizedEmployees : prev.employees,
+                    tasks: Array.isArray(parsed.tasks) ? parsed.tasks : prev.tasks,
                     timeEntries: parsed.timeEntries || prev.timeEntries,
                     notifications: parsed.notifications || prev.notifications,
                     leaveRequests: parsed.leaveRequests || prev.leaveRequests,
@@ -277,6 +281,7 @@ export function RealTimeProvider({ children }) {
         if (!isLoading) {
             const toSave = {
                 employees: state.employees,
+                tasks: state.tasks,
                 timeEntries: state.timeEntries,
                 notifications: state.notifications,
                 leaveRequests: state.leaveRequests,
@@ -287,7 +292,7 @@ export function RealTimeProvider({ children }) {
             };
             localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
         }
-    }, [state.employees, state.timeEntries, state.notifications, state.leaveRequests, state.timer, state.complianceSettings, state.alertThresholds, state.selectedDate, isLoading]);
+    }, [state.employees, state.tasks, state.timeEntries, state.notifications, state.leaveRequests, state.timer, state.complianceSettings, state.alertThresholds, state.selectedDate, isLoading]);
 
     // Timer
     useEffect(() => {
@@ -414,49 +419,56 @@ export function RealTimeProvider({ children }) {
     }, [isAuthenticated, role, user, dateRange, selectedTeam, selectedEmployee]);
 
     const syncTasks = useCallback(async () => {
-        if (!isAuthenticated) return;
+        if (!isAuthenticated || syncTasksInFlightRef.current) return;
+        syncTasksInFlightRef.current = true;
         try {
             const currentEmpId = user?.employeeId || employeesRef.current.find(e => e.email === user?.email)?.id || user?.id;
             const res = await taskService.getTasks(role === 'EMPLOYEE' ? currentEmpId : null);
             if (res.success && res.data) {
+                const now = Date.now();
                 setState(prev => ({
                     ...prev,
-                    tasks: res.data.map(task => ({
-                        id: task.id,
-                        title: task.name,
-                        project: task.project?.name || 'No Project',
-                        projectId: task.projectId,
-                        priority: task.priority || 'Medium',
-                        assignee: task.employee ? task.employee.fullName : 'Unassigned',
-                        assigneeId: task.employeeId,
-                        assigneeStatus: task.employee?.status?.toLowerCase() || 'offline',
-                        status: mapStatus(task.status),
-                        progress: task.status === 'FINALIZED' ? 100 : (task.status === 'QUALITY_ASSURANCE' ? 80 : (task.status === 'IN_OPERATIONS' ? 40 : 0)),
-                        dueDate: task.dueDate ? task.dueDate.split('T')[0] : 'No Date',
-                        estimatedHours: task.estimatedHours !== undefined && task.estimatedHours !== null ? Number(task.estimatedHours) : null,
-                        actualHours: task.actualHours !== undefined && task.actualHours !== null ? Number(task.actualHours) : null,
-                        actualSeconds: task.actualSeconds !== undefined ? Number(task.actualSeconds) : (task.totalSeconds !== undefined ? Number(task.totalSeconds) : null),
-                        timeSpent: (() => {
-                            if (task.actualHours !== undefined && task.actualHours !== null) {
-                                return `${task.actualHours}h`;
-                            }
-                            if (task.actualSeconds !== undefined && task.actualSeconds !== null) {
-                                return `${Math.round((task.actualSeconds / 3600) * 10) / 10}h`;
-                            }
-                            let totalHrs = 0;
-                            state.activityLogs.forEach(log => {
-                                if (log.taskHours && log.taskHours[task.id]) {
-                                    totalHrs += log.taskHours[task.id];
+                    tasks: res.data.map(task => {
+                        const pending = pendingTaskStatusRef.current.get(task.id);
+                        const hasFreshPending = pending && (pending.inFlight || (now - pending.ts) < 5000);
+                        const resolvedStatus = hasFreshPending ? pending.status : mapStatus(task.status);
+                        const resolvedProgress = hasFreshPending
+                            ? (pending.progress ?? (resolvedStatus === 'Finalized' ? 100 : (resolvedStatus === 'Quality Assurance' ? 80 : (resolvedStatus === 'In Operations' ? 40 : 0))))
+                            : (task.status === 'FINALIZED' ? 100 : (task.status === 'QUALITY_ASSURANCE' ? 80 : (task.status === 'IN_OPERATIONS' ? 40 : 0)));
+
+                        return {
+                            id: task.id,
+                            title: task.name,
+                            project: task.project?.name || 'No Project',
+                            projectId: task.projectId,
+                            priority: task.priority || 'Medium',
+                            assignee: task.employee ? task.employee.fullName : 'Unassigned',
+                            assigneeId: task.employeeId,
+                            assigneeStatus: task.employee?.status?.toLowerCase() || 'offline',
+                            status: resolvedStatus,
+                            progress: resolvedProgress,
+                            dueDate: task.dueDate ? task.dueDate.split('T')[0] : 'No Date',
+                            estimatedHours: task.estimatedHours !== undefined && task.estimatedHours !== null ? Number(task.estimatedHours) : null,
+                            actualHours: task.actualHours !== undefined && task.actualHours !== null ? Number(task.actualHours) : null,
+                            actualSeconds: task.actualSeconds !== undefined ? Number(task.actualSeconds) : (task.totalSeconds !== undefined ? Number(task.totalSeconds) : null),
+                            timeSpent: (() => {
+                                if (task.actualHours !== undefined && task.actualHours !== null) {
+                                    return `${task.actualHours}h`;
                                 }
-                            });
-                            return Math.round(totalHrs * 10) / 10 + 'h';
-                        })(),
-                        description: task.description || ''
-                    }))
+                                if (task.actualSeconds !== undefined && task.actualSeconds !== null) {
+                                    return `${Math.round((task.actualSeconds / 3600) * 10) / 10}h`;
+                                }
+                                return '0h';
+                            })(),
+                            description: task.description || ''
+                        };
+                    })
                 }));
             }
         } catch (err) {
             console.error('Failed to sync tasks:', err);
+        } finally {
+            syncTasksInFlightRef.current = false;
         }
     }, [isAuthenticated, role, user?.employeeId, user?.id, user?.email]);
 
@@ -542,6 +554,7 @@ export function RealTimeProvider({ children }) {
     // ─── POLLING INTERVALS ──────────────────────────────────────────────────
     useEffect(() => {
         if (isLoading || !isAuthenticated) return;
+        lastInitialSyncRef.current = Date.now();
         syncEmployees();
         syncTeams();
         syncTasks();
@@ -588,6 +601,8 @@ export function RealTimeProvider({ children }) {
 
         const handleConnect = () => {
             console.log('RealTimeContext: Connected to socket');
+            // Avoid duplicate burst of 8 requests if initial mount sync just ran
+            if (Date.now() - lastInitialSyncRef.current < 5000) return;
             syncEmployees();
             syncTeams();
             syncLogs();
@@ -1432,6 +1447,8 @@ export function RealTimeProvider({ children }) {
         const isFinalized = backendStatus === 'FINALIZED';
         let snapshot = null;
 
+        pendingTaskStatusRef.current.set(taskId, { status: displayStatus, progress, inFlight: true, ts: Date.now() });
+
         // Optimistically update task status so drag-and-drop moves cards immediately
         setState(prev => {
             const task = prev.tasks.find(t => t.id === taskId);
@@ -1477,7 +1494,15 @@ export function RealTimeProvider({ children }) {
             if (backendStatus === 'FINALIZED') {
                 addNotification(`Task finalized! Productivity score increased for assignee.`, 'success');
             }
+            pendingTaskStatusRef.current.set(taskId, { status: displayStatus, progress, inFlight: false, ts: Date.now() });
+            setTimeout(() => {
+                const entry = pendingTaskStatusRef.current.get(taskId);
+                if (entry && !entry.inFlight) {
+                    pendingTaskStatusRef.current.delete(taskId);
+                }
+            }, 3000);
         } catch (error) {
+            pendingTaskStatusRef.current.delete(taskId);
             console.error('Failed to update task status:', error);
             if (snapshot) {
                 setState(prev => ({

@@ -17,10 +17,10 @@ export function AddAdminModal({ isOpen, onClose }) {
         return errs;
     };
 
-    const handleSave = () => {
+    const handleSave = async () => {
         const errs = validate();
         if (Object.keys(errs).length) { setErrors(errs); return; }
-        addUser({
+        const result = await addUser({
             name: form.name.trim(),
             email: form.email.trim(),
             role: 'admin',
@@ -32,6 +32,10 @@ export function AddAdminModal({ isOpen, onClose }) {
                 canEditTracking: true, canViewAnalytics: true,
             },
         });
+        if (result?.error) {
+            setErrors({ email: result.error });
+            return;
+        }
         setForm({ name: '', email: '' });
         setErrors({});
         onClose();

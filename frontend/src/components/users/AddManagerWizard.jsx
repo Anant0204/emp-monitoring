@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { X, Plus, Check } from 'lucide-react';
 import { useUserStore, ALL_FEATURES, ALL_PERMISSIONS } from '../../store/userStore';
+import { useRealTime } from '../../hooks/RealTimeContext';
 import { cn } from '../../utils/cn';
 
-const SCOPE_OPTIONS = ['all', 'selected'];
 const SCOPE_FIELDS = ['employees', 'teams', 'projects', 'orgGroups'];
 
 function WizardStepper({ steps, current }) {
@@ -29,30 +29,81 @@ function WizardStepper({ steps, current }) {
 
 function ScopeModal({ scope, onChange, onClose }) {
     const [local, setLocal] = useState({ ...scope });
+    const { employees = [], teams = [], projects = [] } = useRealTime();
+    const { orgGroups = [] } = useUserStore();
+
+    const getFieldList = (field) => {
+        if (field === 'employees') return employees.map((e) => ({ id: e.id, label: e.fullName || e.name }));
+        if (field === 'teams') return teams.map((t) => ({ id: t.id, label: t.name }));
+        if (field === 'projects') return projects.map((p) => ({ id: p.id, label: p.name }));
+        return orgGroups.map((g) => ({ id: g.id, label: g.name }));
+    };
+
+    const toggleItem = (field, id) => {
+        const current = Array.isArray(local[field]) ? local[field] : [];
+        const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
+        setLocal((prev) => ({ ...prev, [field]: next }));
+    };
+
     return (
         <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-            <div className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
+            <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 max-h-[85vh] overflow-y-auto animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
                 <h3 className="text-base font-black text-slate-900 dark:text-white mb-4">Set Scope</h3>
                 <div className="space-y-4">
-                    {SCOPE_FIELDS.map((field) => (
-                        <div key={field} className="space-y-1.5">
-                            <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 capitalize">{field.replace('orgGroups', 'Org Groups')}</label>
-                            <div className="flex gap-2">
-                                {SCOPE_OPTIONS.map((opt) => (
-                                    <button key={opt}
-                                        onClick={() => setLocal({ ...local, [field]: opt })}
+                    {SCOPE_FIELDS.map((field) => {
+                        const isAll = local[field] === 'all';
+                        const items = getFieldList(field);
+                        const selectedIds = Array.isArray(local[field]) ? local[field] : [];
+                        return (
+                            <div key={field} className="space-y-1.5">
+                                <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 capitalize">{field.replace('orgGroups', 'Org Groups')}</label>
+                                <div className="flex gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setLocal({ ...local, [field]: 'all' })}
                                         className={cn('flex-1 py-2 rounded-xl text-xs font-black capitalize border-2 transition-all',
-                                            local[field] === opt ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/40 text-primary-700 dark:text-primary-400' : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:border-primary-300')}>
-                                        {opt}
+                                            isAll ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/40 text-primary-700 dark:text-primary-400' : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:border-primary-300')}
+                                    >
+                                        All
                                     </button>
-                                ))}
+                                    <button
+                                        type="button"
+                                        onClick={() => setLocal({ ...local, [field]: Array.isArray(local[field]) ? local[field] : [] })}
+                                        className={cn('flex-1 py-2 rounded-xl text-xs font-black border-2 transition-all',
+                                            !isAll ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/40 text-primary-700 dark:text-primary-400' : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:border-primary-300')}
+                                    >
+                                        Specific ({selectedIds.length})
+                                    </button>
+                                </div>
+                                {!isAll && (
+                                    <div className="max-h-28 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-800">
+                                        {items.length === 0 ? (
+                                            <p className="p-2.5 text-xs text-slate-400 text-center">No items available.</p>
+                                        ) : (
+                                            items.map((item) => {
+                                                const checked = selectedIds.includes(item.id);
+                                                return (
+                                                    <button
+                                                        key={item.id}
+                                                        type="button"
+                                                        onClick={() => toggleItem(field, item.id)}
+                                                        className={cn('w-full flex items-center justify-between px-3 py-1.5 text-xs font-bold text-left', checked ? 'bg-primary-50/60 dark:bg-primary-950/30 text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800')}
+                                                    >
+                                                        <span className="truncate">{item.label}</span>
+                                                        {checked && <Check size={12} className="text-primary-600 shrink-0" />}
+                                                    </button>
+                                                );
+                                            })
+                                        )}
+                                    </div>
+                                )}
                             </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
                 <div className="flex gap-3 mt-6">
-                    <button onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-black text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all">Cancel</button>
-                    <button onClick={() => { onChange(local); onClose(); }} className="flex-1 py-2.5 rounded-xl bg-[#30382B] hover:bg-[#3C4536] dark:bg-[#B9955B] dark:hover:bg-[#A17D45] text-white shadow-warm-sm text-white text-xs font-black hover:scale-[1.02] active:scale-95 transition-all">Apply</button>
+                    <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-black text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all">Cancel</button>
+                    <button type="button" onClick={() => { onChange(local); onClose(); }} className="flex-1 py-2.5 rounded-xl bg-[#30382B] hover:bg-[#3C4536] dark:bg-[#B9955B] dark:hover:bg-[#A17D45] text-white shadow-warm-sm text-white text-xs font-black hover:scale-[1.02] active:scale-95 transition-all">Apply</button>
                 </div>
             </div>
         </div>
@@ -95,13 +146,18 @@ export function AddManagerWizard({ isOpen, onClose }) {
 
     const handleBack = () => setStep((s) => Math.max(s - 1, 1));
 
-    const handleSave = () => {
-        addUser({
+    const handleSave = async () => {
+        const result = await addUser({
             name: form.name.trim(), email: form.email.trim(),
             role: 'manager', loginType: 'email',
             features: form.features.length === ALL_FEATURES.length ? 'all' : form.features,
             scope: form.scope, permissions: form.permissions,
         });
+        if (result?.error) {
+            setErrors({ email: result.error });
+            setStep(1);
+            return;
+        }
         handleClose();
     };
 

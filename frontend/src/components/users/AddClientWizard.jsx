@@ -83,8 +83,8 @@ export function AddClientWizard({ isOpen, onClose }) {
         setStep(2);
     };
 
-    const handleSave = () => {
-        addUser({
+    const handleSave = async () => {
+        const result = await addUser({
             name: form.name.trim(), email: form.email.trim(),
             role: 'client', loginType: 'email',
             features: form.features.length === ALL_FEATURES.length ? 'all' : form.features,
@@ -94,6 +94,11 @@ export function AddClientWizard({ isOpen, onClose }) {
                 canEditTracking: false, canViewAnalytics: false,
             },
         });
+        if (result?.error) {
+            setErrors({ email: result.error });
+            setStep(1);
+            return;
+        }
         setForm({ ...BLANK, features: [] }); setStep(1); setErrors({}); onClose();
     };
 

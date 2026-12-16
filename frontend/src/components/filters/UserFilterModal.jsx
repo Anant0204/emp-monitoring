@@ -11,10 +11,10 @@ export function UserFilterModal({ isOpen, onClose, selectedUsers = [], onApply, 
     const fetchEmployees = useEmployeeStore((state) => state.fetchEmployees);
 
     useEffect(() => {
-        if (isOpen && (!storeEmployees || storeEmployees.length === 0)) {
+        if (isOpen && !propUsers?.length) {
             fetchEmployees();
         }
-    }, [isOpen, storeEmployees, fetchEmployees]);
+    }, [isOpen, propUsers, fetchEmployees]);
 
     useEffect(() => {
         setLocalSelected(selectedUsers || []);

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
     Layout,
@@ -728,6 +728,7 @@ const KanbanColumn = ({ title, tasks, status, color, onAdd, updateTaskStatus, on
             onDragOver={(e) => {
                 if (!isAdmin) return;
                 e.preventDefault();
+                e.stopPropagation();
                 e.dataTransfer.dropEffect = 'move';
                 onDragOverColumn?.(status);
             }}
@@ -740,6 +741,7 @@ const KanbanColumn = ({ title, tasks, status, color, onAdd, updateTaskStatus, on
             onDrop={(e) => {
                 if (!isAdmin) return;
                 e.preventDefault();
+                e.stopPropagation();
                 onDropTask?.(e, status);
             }}
             className={cn(
@@ -839,12 +841,11 @@ const KanbanColumn = ({ title, tasks, status, color, onAdd, updateTaskStatus, on
                                 onDragEndTask?.();
                             }}
                             className={cn(
-                                "p-3.5 group animate-in slide-in-from-bottom-2 fade-in fill-mode-both hover:-translate-y-0.5 hover:shadow-md transition-all overflow-hidden",
+                                "p-3.5 group hover:-translate-y-0.5 hover:shadow-md transition-all duration-150 overflow-hidden",
                                 isAdmin ? "cursor-grab active:cursor-grabbing" : "cursor-default",
                                 draggedTask?.id === task.id && "opacity-50 scale-[0.98] ring-2 ring-[#B9955B]/60",
                                 getCardStyle(status)
                             )}
-                            style={{ animationDelay: `${index * 50}ms`, animationDuration: '300ms' }}
                         >
                             {/* Card Top Row: Project Badge & Priority & Quick Actions */}
                             <div className="flex items-center justify-between gap-1 mb-2">
@@ -1129,15 +1130,24 @@ export function TasksProjects() {
 
     // Drag-and-drop state (Admin portal only)
     const [draggedTask, setDraggedTask] = useState(null);
+    const draggedTaskRef = useRef(null);
     const [dragOverColumn, setDragOverColumn] = useState(null);
     const isAdminRole = role?.toUpperCase() === 'ADMIN';
 
     const handleDragStartTask = (taskId, sourceStatus) => {
         if (!isAdminRole) return;
-        setDraggedTask({ id: taskId, sourceStatus });
+        const payload = { id: taskId, sourceStatus };
+        draggedTaskRef.current = payload;
+        // Defer visual state update so synchronous re-render never cancels Chrome's native drag session
+        requestAnimationFrame(() => {
+            if (draggedTaskRef.current?.id === taskId) {
+                setDraggedTask(payload);
+            }
+        });
     };
 
     const handleDragEndTask = () => {
+        draggedTaskRef.current = null;
         setDraggedTask(null);
         setDragOverColumn(null);
     };
@@ -1153,9 +1163,11 @@ export function TasksProjects() {
 
     const handleDropTask = async (e, targetStatus) => {
         if (!isAdminRole) return;
-        const droppedTaskId = draggedTask?.id || e.dataTransfer?.getData('text/plain');
-        const sourceStatus = draggedTask?.sourceStatus;
+        const activeDrag = draggedTaskRef.current || draggedTask;
+        const droppedTaskId = activeDrag?.id || e.dataTransfer?.getData('text/plain');
+        const sourceStatus = activeDrag?.sourceStatus;
 
+        draggedTaskRef.current = null;
         setDraggedTask(null);
         setDragOverColumn(null);
 
