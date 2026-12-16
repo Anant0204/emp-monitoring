@@ -456,8 +456,8 @@ export function AdminExecutiveDashboard({
         return list;
     }, [allEmployees, dashboardData?.topUnproductive]);
 
-    // Org Productivity Score
-    const orgProductivityScore = Number(stats?.summary?.utilization) || 88;
+    // Org Productivity Score (real value, 0 when no data)
+    const orgProductivityScore = Number(stats?.summary?.utilization) || 0;
     const totalWorkHours = Number(stats?.summary?.totalWorkHours) || 0;
 
     return (

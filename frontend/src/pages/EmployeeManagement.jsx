@@ -36,6 +36,7 @@ import { useAuthStore } from '../store/authStore';
 import { useOrganizationStore } from '../store/organizationStore';
 import { useRealTime } from '../hooks/RealTimeContext';
 import { AddEmployeeModal } from '../components/AddEmployeeModal';
+import { QuickAddDepartment } from '../components/QuickAddDepartment';
 import { useToast } from '../context/ToastContext';
 import { subscribeStaffStatus } from '../utils/staffSync';
 import { clsx } from 'clsx';
@@ -299,9 +300,11 @@ const PrivacyControlsPanel = ({ isExpanded, toggleExpand }) => {
 
 const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
     const toast = useToast();
-    const { teams } = useTeamStore();
+    const { teams, fetchTeams } = useTeamStore();
+    const { role, user } = useAuthStore();
     const { offices, fetchOffices } = useOrganizationStore();
     const [showPassword, setShowPassword] = useState(false);
+    const [showQuickAddTeam, setShowQuickAddTeam] = useState(false);
     const [formData, setFormData] = useState({
         fullName: '',
         email: '',
@@ -319,9 +322,11 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
 
     useEffect(() => {
         if (isOpen) {
+            setShowQuickAddTeam(false);
+            fetchTeams();
             fetchOffices();
         }
-    }, [isOpen, fetchOffices]);
+    }, [isOpen, fetchOffices, fetchTeams]);
 
     useEffect(() => {
         if (employee) {
@@ -457,7 +462,19 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
                     </div>
                 </div>
                 <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider px-1">Team</label>
+                    <div className="flex items-center justify-between gap-2 px-1">
+                        <label className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider">Department / Team</label>
+                        {((role || user?.role || '').toUpperCase() === 'ADMIN' || (role || user?.role || '').toUpperCase() === 'MANAGER') && (
+                            <button
+                                type="button"
+                                onClick={() => setShowQuickAddTeam((v) => !v)}
+                                className="text-[10px] font-bold text-[#B9955B] hover:text-[#A17D45] hover:underline flex items-center gap-0.5 cursor-pointer"
+                            >
+                                <Plus size={11} />
+                                <span>Add New</span>
+                            </button>
+                        )}
+                    </div>
                     <select
                         value={formData.teamId}
                         onChange={(e) => setFormData({ ...formData, teamId: e.target.value })}
@@ -466,6 +483,18 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
                         <option value="" className="bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9]">Select Team</option>
                         {teams.map(t => <option key={t.id} value={t.id} className="bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9]">{t.name}</option>)}
                     </select>
+                    {showQuickAddTeam && (
+                        <QuickAddDepartment
+                            variant="warm"
+                            onCreated={(createdTeam) => {
+                                if (createdTeam?.id) {
+                                    setFormData((prev) => ({ ...prev, teamId: createdTeam.id }));
+                                }
+                                setShowQuickAddTeam(false);
+                            }}
+                            onCancel={() => setShowQuickAddTeam(false)}
+                        />
+                    )}
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1.5">

@@ -18,14 +18,24 @@ export const useTeamStore = create((set, get) => ({
     },
 
     addTeam: async (teamData) => {
-        set({ isLoading: true });
+        set({ isLoading: true, error: null });
         try {
             const response = await teamService.createTeam(teamData);
+            const createdTeam = response?.data;
+            if (createdTeam?.id) {
+                set((state) => {
+                    const exists = state.teams.some((t) => t.id === createdTeam.id);
+                    const nextTeams = exists
+                        ? state.teams
+                        : [...state.teams, createdTeam].sort((a, b) => a.name.localeCompare(b.name));
+                    return { teams: nextTeams };
+                });
+            }
             await get().fetchTeams();
-            toast.success('Team created successfully!');
+            toast.success('Department / Team created successfully!');
             return response;
         } catch (error) {
-            set({ error: error.message, isLoading: false });
+            set({ error: error.response?.data?.message || error.message, isLoading: false });
             throw error;
         }
     },

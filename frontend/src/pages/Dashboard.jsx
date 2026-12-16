@@ -49,11 +49,13 @@ import { ProductivityStackedChart } from '../components/dashboard/ProductivitySt
 import { PeriodComparisonBar } from '../components/dashboard/PeriodComparisonBar';
 import { EmployeeWorkforceAnalytics } from '../components/dashboard/EmployeeWorkforceAnalytics';
 import { AdminExecutiveDashboard } from '../components/dashboard/AdminExecutiveDashboard';
+import { TimeChampAnalyticsSection } from '../components/dashboard/TimeChampAnalyticsSection';
 import { subscribeStaffStatus } from '../utils/staffSync';
 
 
 
 import dashboardService from '../services/dashboardService';
+import analyticsService from '../services/analyticsService';
 
 export function Dashboard() {
     const { socket, employees: contextEmployees, teams: contextTeams, stats: realTimeStats, notifications: contextNotifications, isLoading: isRealTimeLoading } = useRealTime();
@@ -69,6 +71,7 @@ export function Dashboard() {
     const [adminViewMode, setAdminViewMode] = useState('productivity'); // 'productivity' | 'radar'
     const [activeChartTab, setActiveChartTab] = useState('Activities');
     const [dashboardData, setDashboardData] = useState(null);
+    const [timeChampInsights, setTimeChampInsights] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
     const [pieData2, setPieData2] = useState([]);
     const navigate = useNavigate();
@@ -85,9 +88,17 @@ export function Dashboard() {
         if (!isBackground && !hasLoadedRef.current) setIsLoading(true);
 
         try {
-            let data;
+            const insightsParams = {
+                startDate: startDate || undefined,
+                endDate: endDate || undefined,
+                employeeId: activeFilter.employeeId || undefined,
+                teamId: activeFilter.teamId || undefined,
+                role: activeFilter.role || undefined,
+            };
+
+            let dataPromise;
             if (role === 'ADMIN') {
-                data = await dashboardService.getAdminDashboard(
+                dataPromise = dashboardService.getAdminDashboard(
                     startDate,
                     endDate,
                     compareStartDate,
@@ -97,7 +108,7 @@ export function Dashboard() {
                     activeFilter.role
                 );
             } else if (role === 'MANAGER') {
-                data = await dashboardService.getManagerDashboard(
+                dataPromise = dashboardService.getManagerDashboard(
                     startDate,
                     endDate,
                     compareStartDate,
@@ -107,11 +118,20 @@ export function Dashboard() {
                     activeFilter.role
                 );
             } else {
-                data = await dashboardService.getEmployeeDashboard(startDate, endDate, compareStartDate, compareEndDate);
+                dataPromise = dashboardService.getEmployeeDashboard(startDate, endDate, compareStartDate, compareEndDate);
             }
+
+            const [data, insightsRes] = await Promise.all([
+                dataPromise,
+                analyticsService.getTimeChampInsights(insightsParams).catch(() => null),
+            ]);
+
             if (data) {
                 hasLoadedRef.current = true;
                 setDashboardData(data);
+            }
+            if (insightsRes?.success && insightsRes?.data) {
+                setTimeChampInsights(insightsRes.data);
             }
         } catch (error) {
             console.error('Error fetching dashboard data:', error);
@@ -560,6 +580,17 @@ export function Dashboard() {
                         intradayData={chartData}
                         productivityBreakdown={stats.productivityBreakdown}
                         onExport={handleDownload}
+                    />
+
+                    {/* TimeChamp Analytics: App Donut, Focus Heatmap, Dept Comparison, Workload Balance, Daily Strip */}
+                    <TimeChampAnalyticsSection
+                        insights={timeChampInsights}
+                        loading={isLoading}
+                        role={role}
+                        onSelectTeam={(teamId) => setActiveFilter((prev) => ({
+                            ...prev,
+                            teamId: prev.teamId === teamId ? null : teamId
+                        }))}
                     />
 
                     {/* TimeChamp-Style Live Employee Status Overview (Green / Yellow / Red) */}

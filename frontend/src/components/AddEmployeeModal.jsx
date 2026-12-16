@@ -30,6 +30,7 @@ import { useAuthStore } from '../store/authStore';
 import { useOrganizationStore } from '../store/organizationStore';
 import { logAction } from '../utils/logAction';
 import { useToast } from '../context/ToastContext';
+import { QuickAddDepartment } from './QuickAddDepartment';
 import API_BASE_URL from '../config/api';
 
 const TIME_SLOTS = Array.from({ length: 96 }, (_, i) => {
@@ -121,6 +122,8 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
     const [copied, setCopied] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [invitedSuccess, setInvitedSuccess] = useState(null);
+    const [showQuickAddTeam, setShowQuickAddTeam] = useState(false);
+    const [showBatchQuickAddTeam, setShowBatchQuickAddTeam] = useState(false);
 
     // Single Employee Form
     const [singleForm, setSingleForm] = useState({
@@ -149,6 +152,8 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
         if (isOpen) {
             setActiveTab(initialTab || 'single');
             setInvitedSuccess(null);
+            setShowQuickAddTeam(false);
+            setShowBatchQuickAddTeam(false);
             fetchTeams();
             fetchOrganization();
             fetchOffices();
@@ -170,7 +175,20 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
 
     if (!isOpen) return null;
 
+    const effectiveRole = (role || user?.role || '').toUpperCase();
+    const canCreateTeam = effectiveRole === 'ADMIN' || effectiveRole === 'MANAGER';
     const resolvedOrgId = user?.organizationId || user?.employee?.organizationId || organization?.id || 'default-org-id';
+
+    const handleDepartmentCreated = (createdTeam) => {
+        if (createdTeam?.id) {
+            setSingleForm((prev) => ({ ...prev, teamId: createdTeam.id }));
+            setPersonalEmployees((prev) =>
+                prev.map((emp) => ({ ...emp, team: emp.team || createdTeam.id }))
+            );
+        }
+        setShowQuickAddTeam(false);
+        setShowBatchQuickAddTeam(false);
+    };
 
     const generatePassword = () => {
         const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%";
@@ -264,8 +282,9 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                     fullName: singleForm.fullName.trim(),
                     email: singleForm.email.trim().toLowerCase(),
                     setupLink: res.setupLink,
-                    emailSent: res.emailSent,
-                    emailSimulated: res.emailSimulated,
+                    emailSent: Boolean(res.emailSent),
+                    emailSimulated: Boolean(res.emailSimulated),
+                    emailError: res.emailError || null,
                     status: chosenStatus
                 });
             } else {
@@ -428,22 +447,31 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                 </div>
                             </div>
 
-                            {invitedSuccess.emailSimulated ? (
-                                <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-[11px] text-amber-800 dark:text-amber-300 space-y-1">
-                                    <p className="font-bold flex items-center gap-1.5">
-                                        <Info size={14} /> Live SMTP Not Configured (Simulation Mode)
-                                    </p>
-                                    <p className="text-[10px] text-amber-700/90 dark:text-amber-400/90 leading-relaxed">
-                                        The backend is currently running with placeholder SMTP credentials in <code className="font-mono bg-amber-100 dark:bg-amber-900/40 px-1 rounded">.env</code>. The email invite was simulated in the server console. You can copy the setup link above and send it directly to the employee or open it to complete agent setup. For automated emails, configure your Gmail App Password in <code className="font-mono bg-amber-100 dark:bg-amber-900/40 px-1 rounded">.env</code>.
-                                    </p>
-                                </div>
-                            ) : (
+                            {invitedSuccess.emailSent ? (
                                 <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/40 text-[11px] text-emerald-800 dark:text-emerald-300">
                                     <p className="font-bold flex items-center gap-1.5">
                                         <Check size={14} /> Invitation Email Sent
                                     </p>
                                     <p className="text-[10px] text-emerald-700/80 dark:text-emerald-400/80">
-                                        An email with agent installation steps has been dispatched to {invitedSuccess.email}.
+                                        An invitation email with setup instructions has been sent to {invitedSuccess.email}.
+                                    </p>
+                                </div>
+                            ) : invitedSuccess.emailSimulated ? (
+                                <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-[11px] text-amber-800 dark:text-amber-300 space-y-1">
+                                    <p className="font-bold flex items-center gap-1.5">
+                                        <Info size={14} /> Live SMTP Not Configured (Simulation Mode)
+                                    </p>
+                                    <p className="text-[10px] text-amber-700/90 dark:text-amber-400/90 leading-relaxed">
+                                        The backend is currently running with placeholder SMTP credentials in <code className="font-mono bg-amber-100 dark:bg-amber-900/40 px-1 rounded">.env</code>. The email invite was simulated in the server console. You can copy the setup link above and send it directly to the employee or configure your Gmail App Password in <code className="font-mono bg-amber-100 dark:bg-amber-900/40 px-1 rounded">.env</code>.
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 text-[11px] text-rose-800 dark:text-rose-300 space-y-1">
+                                    <p className="font-bold flex items-center gap-1.5">
+                                        <Info size={14} /> Email Delivery Failed
+                                    </p>
+                                    <p className="text-[10px] text-rose-700/90 dark:text-rose-400/90 leading-relaxed">
+                                        {invitedSuccess.emailError || 'SMTP server rejected the email.'} You can copy the setup link above and share it manually, or verify your SMTP settings in <code className="font-mono bg-rose-100 dark:bg-rose-900/40 px-1 rounded">backend/.env</code>.
                                     </p>
                                 </div>
                             )}
@@ -509,9 +537,21 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
 
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                         <div className="space-y-1.5">
-                                            <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1">
-                                                Department / Team
-                                            </label>
+                                            <div className="flex items-center justify-between gap-1 px-1">
+                                                <label className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                                                    Department / Team
+                                                </label>
+                                                {canCreateTeam && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setShowQuickAddTeam((v) => !v)}
+                                                        className="text-[10px] font-bold text-primary-600 hover:underline flex items-center gap-0.5 shrink-0 cursor-pointer"
+                                                    >
+                                                        <Plus size={11} />
+                                                        <span>Add New</span>
+                                                    </button>
+                                                )}
+                                            </div>
                                             <select
                                                 value={singleForm.teamId}
                                                 onChange={(e) => setSingleForm({ ...singleForm, teamId: e.target.value })}
@@ -552,6 +592,13 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                             </select>
                                         </div>
                                     </div>
+
+                                    {showQuickAddTeam && (
+                                        <QuickAddDepartment
+                                            onCreated={handleDepartmentCreated}
+                                            onCancel={() => setShowQuickAddTeam(false)}
+                                        />
+                                    )}
 
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                         <div className="space-y-1.5">
@@ -770,13 +817,31 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                         ))}
                                     </div>
 
-                                    <button
-                                        type="button"
-                                        onClick={addAnotherEmployee}
-                                        className="flex items-center gap-1.5 text-xs font-black text-primary-600 hover:underline"
-                                    >
-                                        <Plus size={14} /> Add Another Row
-                                    </button>
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <button
+                                            type="button"
+                                            onClick={addAnotherEmployee}
+                                            className="flex items-center gap-1.5 text-xs font-black text-primary-600 hover:underline cursor-pointer"
+                                        >
+                                            <Plus size={14} /> Add Another Row
+                                        </button>
+                                        {canCreateTeam && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowBatchQuickAddTeam((v) => !v)}
+                                                className="flex items-center gap-1 text-xs font-black text-primary-600 hover:underline cursor-pointer"
+                                            >
+                                                <Plus size={14} /> Add New Department
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    {showBatchQuickAddTeam && (
+                                        <QuickAddDepartment
+                                            onCreated={handleDepartmentCreated}
+                                            onCancel={() => setShowBatchQuickAddTeam(false)}
+                                        />
+                                    )}
 
                                     <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                                         <button
