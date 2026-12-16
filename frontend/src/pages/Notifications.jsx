@@ -57,8 +57,9 @@ export function Notifications() {
         setLoading(true);
         try {
             const res = await notificationService.getNotifications({ limit: 200 });
-            if (res?.success && Array.isArray(res.data)) {
-                setHistoryList(res.data);
+            const list = res?.notifications || (Array.isArray(res?.data) ? res.data : null);
+            if (Array.isArray(list)) {
+                setHistoryList(list);
             } else {
                 setHistoryList(contextNotifications);
             }
@@ -87,34 +88,37 @@ export function Notifications() {
         });
     }, [historyList, contextNotifications]);
 
-    const unreadCount = useMemo(() => items.filter((n) => !n.read && !n.isRead).length, [items]);
+    const isNotifRead = (n) => (typeof n.unread === 'boolean' ? !n.unread : Boolean(n.read || n.isRead));
+
+    const unreadCount = useMemo(() => items.filter((n) => !isNotifRead(n)).length, [items]);
 
     const filteredItems = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         return items.filter((n) => {
-            const isRead = Boolean(n.read || n.isRead);
+            const isRead = isNotifRead(n);
             const type = (n.type || 'info').toLowerCase();
             if (filterMode === 'unread' && isRead) return false;
             if (filterMode === 'read' && !isRead) return false;
-            if (filterMode === 'warning' && type !== 'warning' && type !== 'error') return false;
+            if (filterMode === 'warning' && type !== 'warning' && type !== 'error' && type !== 'alert') return false;
             if (filterMode === 'success' && type !== 'success') return false;
 
             if (!q) return true;
+            const bodyText = n.description || n.message || '';
             return (
                 (n.title || '').toLowerCase().includes(q) ||
-                (n.message || '').toLowerCase().includes(q) ||
+                bodyText.toLowerCase().includes(q) ||
                 type.includes(q)
             );
         });
     }, [items, searchQuery, filterMode]);
 
     const handleMarkRead = async (id) => {
-        setHistoryList((prev) => prev.map((n) => (n.id === id ? { ...n, read: true, isRead: true } : n)));
+        setHistoryList((prev) => prev.map((n) => (n.id === id ? { ...n, unread: false, read: true, isRead: true } : n)));
         await markNotificationAsRead?.(id);
     };
 
     const handleMarkAllRead = async () => {
-        setHistoryList((prev) => prev.map((n) => ({ ...n, read: true, isRead: true })));
+        setHistoryList((prev) => prev.map((n) => ({ ...n, unread: false, read: true, isRead: true })));
         await markAllNotificationsRead?.();
     };
 
@@ -252,10 +256,11 @@ export function Notifications() {
                     </div>
                 ) : (
                     filteredItems.map((n) => {
-                        const isRead = Boolean(n.read || n.isRead);
+                        const isRead = isNotifRead(n);
                         const typeKey = (n.type || 'info').toLowerCase();
                         const style = TYPE_STYLES[typeKey] || TYPE_STYLES.info;
                         const Icon = style.icon;
+                        const bodyText = n.description || n.message || '';
 
                         return (
                             <div
@@ -281,9 +286,9 @@ export function Notifications() {
                                                 {typeKey}
                                             </span>
                                         </div>
-                                        {n.message && (
+                                        {bodyText && (
                                             <p className="text-xs text-[#777367] dark:text-[#B8B3A7] mt-1 leading-relaxed">
-                                                {n.message}
+                                                {bodyText}
                                             </p>
                                         )}
                                         <p className="text-[11px] font-medium text-[#777367]/80 dark:text-[#A8A295]/80 mt-1.5 flex items-center gap-1">

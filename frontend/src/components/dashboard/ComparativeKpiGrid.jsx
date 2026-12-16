@@ -7,6 +7,7 @@ import {
     TrendingUp,
     Activity,
     Zap,
+    Coffee,
     MoreHorizontal,
     BarChart3,
     LayoutGrid
@@ -181,10 +182,10 @@ const resolveStaffLiveStatus = (emp, liveMatch) => {
     const empStatus = (emp?.status || emp?.accountStatus || '').toLowerCase();
 
     // 1. Explicit offline: if clocked out or marked offline, employee is OFFLINE
-    const isExplicitOffline = liveStatus === 'offline' || 
-                              liveMatch?.isOnline === false || 
-                              liveMatch?.isClockedIn === false || 
-                              empStatus === 'offline' || 
+    const isExplicitOffline = liveStatus === 'offline' ||
+                              liveMatch?.isClockedIn === false ||
+                              (liveMatch?.isOnline === false && !liveMatch?.isOnBreak && !liveMatch?.isIdle) ||
+                              empStatus === 'offline' ||
                               emp?.isClockedIn === false;
 
     if (isExplicitOffline) {
@@ -394,99 +395,65 @@ export function ComparativeKpiGrid({
         };
     }, [isSessionUser, isClockedIn, isOnBreak, isIdlePaused, filteredEmployeeId, liveStaffMap, employees]);
 
-    // Live ticking stopwatch: increments every 1 second by exact active and idle staff counts
+    // Live ticking stopwatch: increments every 1 second by exact active, idle, and break staff counts
     const [elapsedActive, setElapsedActive] = useState(0);
     const [elapsedIdle, setElapsedIdle] = useState(0);
+    const [elapsedBreak, setElapsedBreak] = useState(0);
 
-    const baseSignature = `${filteredEmployeeId || 'all'}_${sec?.workTime || 0}_${sec?.activeTime || 0}_${sec?.idleTime || 0}_${sec?.unproductiveTime || 0}`;
+    const baseSignature = `${filteredEmployeeId || 'all'}_${sec?.workTime || 0}_${sec?.activeTime || 0}_${sec?.idleTime || 0}_${sec?.breakTime || 0}_${sec?.unproductiveTime || 0}`;
 
     useEffect(() => {
         setElapsedActive(0);
         setElapsedIdle(0);
+        setElapsedBreak(0);
     }, [baseSignature]);
 
     useEffect(() => {
         if (!isToday) return undefined;
 
-        // If no active employees and no idle employees (e.g. all on break or offline), DO NOT TICK!
-        if (staffCounts.activeCount === 0 && staffCounts.idleCount === 0) {
+        // If everyone is offline, DO NOT TICK!
+        if (staffCounts.activeCount === 0 && staffCounts.idleCount === 0 && staffCounts.breakCount === 0) {
             return undefined;
         }
 
         const interval = setInterval(() => {
-            setElapsedActive(prev => prev + staffCounts.activeCount);
-            setElapsedIdle(prev => prev + staffCounts.idleCount);
+            if (staffCounts.activeCount > 0) setElapsedActive(prev => prev + staffCounts.activeCount);
+            if (staffCounts.idleCount > 0) setElapsedIdle(prev => prev + staffCounts.idleCount);
+            if (staffCounts.breakCount > 0) setElapsedBreak(prev => prev + staffCounts.breakCount);
         }, 1000);
 
         return () => clearInterval(interval);
-    }, [isToday, staffCounts.activeCount, staffCounts.idleCount]);
+    }, [isToday, staffCounts.activeCount, staffCounts.idleCount, staffCounts.breakCount]);
 
     // Raw base seconds from backend
     const baseWork = Number(sec?.workTime) || 0;
     const baseActive = Number(sec?.activeTime) || 0;
     const baseIdle = Number(sec?.idleTime) || 0;
+    const baseBreak = Number(sec?.breakTime) || 0;
     const baseProductive = Number(sec?.productiveTime) || 0;
     const baseUnproductive = Number(sec?.unproductiveTime) || Number(sec?.idleTime) || 0;
     const baseNeutral = Number(sec?.neutralTime) || 0;
     const baseManual = Number(sec?.manualTime) || 0;
 
-    // Calculate real-time seconds dynamically based on employee active/idle state
-    let curWork = baseWork;
-    let curActive = baseActive;
-    let curIdle = baseIdle;
-    let curProductive = baseProductive;
-    let curUnproductive = baseUnproductive;
-    let curNeutral = baseNeutral;
-    let curManual = baseManual;
-
-    if (isSessionUser && isToday) {
-        if (isClockedIn) {
-            if (staffCounts.isCurrentIdle) {
-                curWork = sessionSeconds + elapsedIdle;
-                curActive = sessionSeconds; // Active is frozen!
-                curIdle = baseIdle + elapsedIdle; // Idle ticks!
-                curUnproductive = baseUnproductive + elapsedIdle; // Unproductive ticks!
-                curProductive = sessionSeconds;
-            } else if (staffCounts.isCurrentBreak) {
-                // On Break: Freeze timers!
-                curWork = sessionSeconds;
-                curActive = sessionSeconds;
-                curIdle = baseIdle;
-                curUnproductive = baseUnproductive;
-                curProductive = sessionSeconds;
-            } else {
-                // Active Working
-                curWork = sessionSeconds;
-                curActive = sessionSeconds;
-                curIdle = baseIdle;
-                curUnproductive = baseUnproductive;
-                curProductive = sessionSeconds;
-            }
-        } else {
-            curWork = 0;
-            curActive = 0;
-            curIdle = 0;
-            curProductive = 0;
-            curUnproductive = 0;
-            curNeutral = 0;
-            curManual = 0;
-        }
-    } else if (isToday) {
-        // For Admin / Manager:
-        // Active work increments work, active, and productive time
-        // Idle increments work, idle, and unproductive time
-        // When everyone is on break: elapsedActive = 0, elapsedIdle = 0 -> All timers stay 100% frozen!
-        curWork = baseWork + elapsedActive + elapsedIdle;
-        curActive = baseActive + elapsedActive;
-        curProductive = baseProductive + elapsedActive;
-        curIdle = baseIdle + elapsedIdle;
-        curUnproductive = baseUnproductive + elapsedIdle;
-    }
+    // Unified real-time calculation for Admin, Manager, and Employee:
+    // - Active: ticks Work, Active, Productive
+    // - Idle: ticks Work, Idle, Unproductive
+    // - Break: ONLY ticks Work (overall) and Break; all other clocks stay frozen
+    // - Clock Out: all counts = 0 -> all clocks stop
+    const curWork = isToday ? baseWork + elapsedActive + elapsedIdle + elapsedBreak : baseWork;
+    const curActive = isToday ? baseActive + elapsedActive : baseActive;
+    const curIdle = isToday ? baseIdle + elapsedIdle : baseIdle;
+    const curBreak = isToday ? baseBreak + elapsedBreak : baseBreak;
+    const curProductive = isToday ? baseProductive + elapsedActive : baseProductive;
+    const curUnproductive = isToday ? baseUnproductive + elapsedIdle : baseUnproductive;
+    const curNeutral = baseNeutral;
+    const curManual = baseManual;
 
     // Display values: When viewing Today, format in detailed HMS (e.g. 03h 52m 14s)
     const effectiveWorkTime = isToday ? formatSecondsToHMS(curWork) : formatToHMHour(stats?.summary?.workTime || baseWork);
     const effectiveActiveTime = isToday ? formatSecondsToHMS(curActive) : formatToHMHour(stats?.summary?.activeTime || baseActive);
     const effectiveIdleTime = isToday ? formatSecondsToHMS(curIdle) : formatToHMHour(stats?.summary?.idleTime || baseIdle);
+    const effectiveBreakTime = isToday ? formatSecondsToHMS(curBreak) : formatToHMHour(stats?.summary?.breakTime || baseBreak);
     const effectiveManualTime = isToday ? formatSecondsToHMS(curManual) : formatToHMHour(stats?.summary?.manualTime || baseManual);
     const effectiveProductiveTime = isToday ? formatSecondsToHMS(curProductive) : formatToHMHour(stats?.summary?.productiveTime || baseProductive);
     const effectiveUnproductiveTime = isToday ? formatSecondsToHMS(curUnproductive) : formatToHMHour(stats?.summary?.unproductiveTime || baseUnproductive);
@@ -521,9 +488,10 @@ export function ComparativeKpiGrid({
         }
     };
 
-    const tickWork = isToday && (staffCounts.activeCount > 0 || staffCounts.idleCount > 0);
+    const tickWork = isToday && (staffCounts.activeCount > 0 || staffCounts.idleCount > 0 || staffCounts.breakCount > 0);
     const tickActive = isToday && staffCounts.activeCount > 0;
     const tickIdle = isToday && staffCounts.idleCount > 0;
+    const tickBreak = isToday && staffCounts.breakCount > 0;
     const tickProductive = isToday && staffCounts.activeCount > 0;
     const tickUnproductive = isToday && staffCounts.idleCount > 0;
 
@@ -667,10 +635,11 @@ export function ComparativeKpiGrid({
                         icon={Zap}
                     />
                     <KpiCard
-                        title="Neutral Time"
-                        displayValue={effectiveNeutralTime}
-                        delta={d.neutralTime}
-                        icon={MoreHorizontal}
+                        title="Break Time"
+                        displayValue={effectiveBreakTime}
+                        delta={d.breakTime}
+                        liveTick={tickBreak}
+                        icon={Coffee}
                     />
                     <KpiCard
                         title={metricLabel}

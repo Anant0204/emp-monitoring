@@ -136,6 +136,7 @@ export function RealTimeProvider({ children }) {
     const employeesRef = useRef(state.employees);
     const recentAdminAlertsRef = useRef(new Map());
     const pendingTaskStatusRef = useRef(new Map());
+    const pendingEmployeeStatusRef = useRef(new Map());
     const syncTasksInFlightRef = useRef(false);
     const lastInitialSyncRef = useRef(0);
 
@@ -335,6 +336,12 @@ export function RealTimeProvider({ children }) {
                             normalizedStatus = 'idle';
                         } else if (st === 'online' || st === 'active') {
                             normalizedStatus = 'online';
+                        }
+
+                        // Preserve fresh socket status for 3s so an in-flight/stale poll cannot revert a punch
+                        const pendingEmp = pendingEmployeeStatusRef.current.get(String(emp.id));
+                        if (pendingEmp && (Date.now() - pendingEmp.ts) < 3000) {
+                            normalizedStatus = pendingEmp.status;
                         }
 
                         const isNowIdle = normalizedStatus === 'idle';
@@ -626,6 +633,10 @@ export function RealTimeProvider({ children }) {
             const isOnl = (raw === 'active' || raw === 'online') && !isOff;
             const normalized = isOff ? 'offline' : (isBrk ? 'break' : (isIdl ? 'idle' : (isOnl ? 'online' : raw)));
 
+            if (employeeId) {
+                pendingEmployeeStatusRef.current.set(String(employeeId), { status: normalized, ts: Date.now() });
+            }
+
             setState(prev => ({
                 ...prev,
                 employees: prev.employees.map(e =>
@@ -778,6 +789,11 @@ export function RealTimeProvider({ children }) {
                 const isBreakStart = normType === 'break-start';
                 const isClockOut = normType === 'clock-out';
 
+                const nextPendingStatus = isResume ? 'online' : isBreakStart ? 'break' : isClockOut ? 'offline' : null;
+                if (nextPendingStatus) {
+                    pendingEmployeeStatusRef.current.set(String(data.employeeId), { status: nextPendingStatus, ts: Date.now() });
+                }
+
                 setState(prev => ({
                     ...prev,
                     employees: prev.employees.map(e => {
@@ -790,6 +806,7 @@ export function RealTimeProvider({ children }) {
                                 ...e,
                                 status: 'online',
                                 accountStatus: 'active',
+                                isClockedIn: true,
                                 isOnline: true,
                                 isOnBreak: false,
                                 isIdle: false,
@@ -803,6 +820,7 @@ export function RealTimeProvider({ children }) {
                                 ...e,
                                 status: 'break',
                                 accountStatus: 'break',
+                                isClockedIn: true,
                                 isOnline: false,
                                 isOnBreak: true,
                                 isIdle: false,
@@ -815,6 +833,7 @@ export function RealTimeProvider({ children }) {
                                 ...e,
                                 status: 'offline',
                                 accountStatus: 'offline',
+                                isClockedIn: false,
                                 isOnline: false,
                                 isOnBreak: false,
                                 isIdle: false,

@@ -1250,10 +1250,6 @@ export function TasksProjects() {
         await addGoal(goalData);
     };
 
-    const handleFeatureGeneric = (feature) => {
-        addNotification(`${feature} feature coming soon`, 'info');
-    };
-
     const handleSaveProject = (projectData) => {
         addProject(projectData);
     };

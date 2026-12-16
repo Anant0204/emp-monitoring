@@ -160,8 +160,8 @@ export const LocationTracking = () => {
                                 {/* Map UI Container */}
                                 <div className="relative w-full h-[55vh] lg:h-auto lg:flex-1 rounded-2xl lg:rounded-[3.5rem] border-0 lg:border-4 border-white dark:border-slate-800 bg-slate-100 dark:bg-slate-950 shadow-xl lg:shadow-[0_48px_96px_-24px_rgba(0,0,0,0.15)] group overflow-hidden">
                                     {/* Map Foundation */}
-                                    <div className="absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] dark:bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:24px_24px] opacity-20" />
-                                    <div className="absolute inset-0 bg-[url('https://api.mapbox.com/styles/v1/mapbox/light-v10/static/-74.006,40.7128,12,0/1200x800?access_token=pk.eyJ1IjoibW9ja2VydSIsImEiOiJjbHN2eXJ2NHkwMG5yMnJxd2syZ3p3M2ozIn0.mock_token')] bg-cover bg-center grayscale opacity-30 dark:invert dark:opacity-10 transition-all duration-1000 group-hover:grayscale-0 group-hover:opacity-80 dark:group-hover:invert-0" />
+                                    <div className="absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] dark:bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:24px_24px] opacity-35" />
+                                    <div className="absolute inset-0 bg-gradient-to-br from-slate-200/40 via-transparent to-emerald-100/30 dark:from-slate-800/30 dark:to-emerald-950/20 pointer-events-none" />
 
                                     {/* Map HUD UI */}
                                     <div className="absolute top-8 left-8 z-30 flex flex-col gap-3">

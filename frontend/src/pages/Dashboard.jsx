@@ -215,19 +215,22 @@ export function Dashboard() {
         // Strict RBAC: Employee must NEVER receive organization-wide realTimeStats (Admin/Manager data)
         if (isSessionUser) {
             const raw = dashboardData?.summary || {};
+            const rawSecBackend = raw.rawSeconds || dashboardData?.rawSeconds || {};
             const summarySeconds = {
-                workTime: parseTimeValueToSeconds(raw.workTime),
-                activeTime: parseTimeValueToSeconds(raw.activeTime),
-                idleTime: parseTimeValueToSeconds(raw.idleTime),
-                manualTime: parseTimeValueToSeconds(raw.manualTime),
-                productiveTime: parseTimeValueToSeconds(raw.productiveTime),
-                unproductiveTime: parseTimeValueToSeconds(raw.unproductiveTime),
-                neutralTime: parseTimeValueToSeconds(raw.neutralTime),
+                workTime: typeof rawSecBackend.workTime === 'number' ? rawSecBackend.workTime : parseTimeValueToSeconds(raw.workTime),
+                activeTime: typeof rawSecBackend.activeTime === 'number' ? rawSecBackend.activeTime : parseTimeValueToSeconds(raw.activeTime),
+                idleTime: typeof rawSecBackend.idleTime === 'number' ? rawSecBackend.idleTime : parseTimeValueToSeconds(raw.idleTime),
+                breakTime: typeof rawSecBackend.breakTime === 'number' ? rawSecBackend.breakTime : parseTimeValueToSeconds(raw.breakTime),
+                manualTime: typeof rawSecBackend.manualTime === 'number' ? rawSecBackend.manualTime : parseTimeValueToSeconds(raw.manualTime),
+                productiveTime: typeof rawSecBackend.productiveTime === 'number' ? rawSecBackend.productiveTime : parseTimeValueToSeconds(raw.productiveTime),
+                unproductiveTime: typeof rawSecBackend.unproductiveTime === 'number' ? rawSecBackend.unproductiveTime : parseTimeValueToSeconds(raw.unproductiveTime),
+                neutralTime: typeof rawSecBackend.neutralTime === 'number' ? rawSecBackend.neutralTime : parseTimeValueToSeconds(raw.neutralTime),
             };
 
             return {
                 summary: raw,
                 summarySeconds,
+                isLive: Boolean(dashboardData?.isLive || rawSecBackend.isLive),
                 screenshots: dashboardData?.screenshots || [],
                 empMetrics: [],
                 topProductive: [],
@@ -248,6 +251,7 @@ export function Dashboard() {
             workTime: typeof rawSecBackend.workTime === 'number' ? rawSecBackend.workTime : parseTimeValueToSeconds(raw.workTime),
             activeTime: typeof rawSecBackend.activeTime === 'number' ? rawSecBackend.activeTime : parseTimeValueToSeconds(raw.activeTime),
             idleTime: typeof rawSecBackend.idleTime === 'number' ? rawSecBackend.idleTime : parseTimeValueToSeconds(raw.idleTime),
+            breakTime: typeof rawSecBackend.breakTime === 'number' ? rawSecBackend.breakTime : parseTimeValueToSeconds(raw.breakTime),
             manualTime: typeof rawSecBackend.manualTime === 'number' ? rawSecBackend.manualTime : parseTimeValueToSeconds(raw.manualTime),
             productiveTime: typeof rawSecBackend.productiveTime === 'number' ? rawSecBackend.productiveTime : parseTimeValueToSeconds(raw.productiveTime),
             unproductiveTime: typeof rawSecBackend.unproductiveTime === 'number' ? rawSecBackend.unproductiveTime : parseTimeValueToSeconds(raw.unproductiveTime),
@@ -271,38 +275,22 @@ export function Dashboard() {
 
     const sec = useMemo(() => {
         const rawSec = stats?.summarySeconds || {};
-        const isSessionUser = role?.toUpperCase() === 'EMPLOYEE';
-        if (!isSessionUser) {
-            return rawSec;
-        }
-        if (!isToday) {
-            return rawSec;
-        }
-        if (!isClockedIn) {
-            return {
-                ...rawSec,
-                workTime: 0,
-                activeTime: 0,
-                productiveTime: 0,
-            };
-        }
-        return {
-            ...rawSec,
-            workTime: sessionSeconds,
-            activeTime: sessionSeconds,
-            productiveTime: sessionSeconds,
-        };
-    }, [role, stats?.summarySeconds, isToday, isClockedIn, sessionSeconds]);
+        return rawSec;
+    }, [stats?.summarySeconds]);
 
     const liveTick = useMemo(() => {
+        if (!isToday) return false;
         const isSessionUser = role?.toUpperCase() === 'EMPLOYEE';
         if (!isSessionUser) {
-            return Boolean(stats?.isLive || (isToday && isClockedIn && !isOnBreak));
+            // When filtering a specific employee, only tick if that employee has a live clocked-in session
+            if (activeFilter?.employeeId) {
+                return Boolean(stats?.isLive || stats?.summarySeconds?.isLive || stats?.summarySeconds?.isOnBreak);
+            }
+            return Boolean(stats?.isLive || stats?.summarySeconds?.isLive || stats?.summarySeconds?.isOnBreak || isClockedIn);
         }
-        if (!isToday) return false;
-        // Only tick when clocked in and not on break
-        return isClockedIn && !isOnBreak;
-    }, [role, isToday, isClockedIn, isOnBreak, stats?.isLive]);
+        // Employee portal: tick when clocked in (including break so Work & Break clocks tick)
+        return isClockedIn;
+    }, [role, isToday, isClockedIn, isOnBreak, stats?.isLive, stats?.summarySeconds?.isLive, activeFilter?.employeeId]);
 
     const chartData = stats.intradayActivity?.length
         ? stats.intradayActivity
