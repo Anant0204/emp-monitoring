@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Environment files
+.env
+.env*.local
+*.env
+*/.env
+!.env.example
+*/!.env.example
+
+# Build outputs
+dist/
+*/dist/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Database & SQLite
+prisma/db.sqlite
+*.sqlite
+*.sqlite3
+
+# Large archives, installers & temporary files
+*.zip
+*.tar.gz
+*.exe
+!employee-monitoirng-backend/public/agent/EMS-Tracker-latest.exe
+!employee-monitoring-frontend/public/agent/EMS-Tracker-latest.exe
+*.msi
+*.dll
+*.node
+tmp/
+*/tmp/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.timestamp-*.mjs
+
+# Reference repositories
+REA-refrence/

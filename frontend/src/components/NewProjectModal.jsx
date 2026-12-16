@@ -1,0 +1,319 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { X, Check, Users, Search } from 'lucide-react';
+import { useProjectStore } from '../store/projectStore';
+
+export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], initialData = null }) {
+    const { createProject, updateProject } = useProjectStore();
+    const [projectName, setProjectName] = useState('');
+    const [projectBillRate, setProjectBillRate] = useState('0');
+    const [projectBudget, setProjectBudget] = useState('0');
+    const [description, setDescription] = useState('');
+    const [selectedEmployeeIds, setSelectedEmployeeIds] = useState([]);
+    const [employeeSearch, setEmployeeSearch] = useState('');
+    const [showError, setShowError] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    useEffect(() => {
+        if (initialData) {
+            setProjectName(initialData.projectName || initialData.name || '');
+            setProjectBillRate(String(initialData.billRate || '0'));
+            setProjectBudget(String(initialData.budget || initialData.totalCosts || '0'));
+            setDescription(initialData.description || '');
+            setSelectedEmployeeIds(initialData.assignedEmployeeIds || initialData.assignments?.map(a => a.employeeId) || []);
+        } else {
+            setProjectName('');
+            setProjectBillRate('0');
+            setProjectBudget('0');
+            setDescription('');
+            setSelectedEmployeeIds([]);
+        }
+        setShowError(false);
+        setEmployeeSearch('');
+    }, [initialData, isOpen]);
+
+    const assignableEmployees = useMemo(() => {
+        return (employees || []).filter(emp => {
+            const role = (emp.role || emp.user?.role || '').toUpperCase();
+            const status = (emp.status || '').toUpperCase();
+            return role !== 'ADMIN' && status !== 'DEACTIVATED';
+        });
+    }, [employees]);
+
+    const filteredEmployees = useMemo(() => {
+        const q = employeeSearch.trim().toLowerCase();
+        if (!q) return assignableEmployees;
+        return assignableEmployees.filter(emp => {
+            const name = (emp.fullName || emp.name || '').toLowerCase();
+            const email = (emp.email || '').toLowerCase();
+            const teamName = (typeof emp.team === 'object' ? emp.team?.name : emp.team || '').toLowerCase();
+            return name.includes(q) || email.includes(q) || teamName.includes(q);
+        });
+    }, [assignableEmployees, employeeSearch]);
+
+    if (!isOpen) return null;
+
+    const handleSave = async (e) => {
+        if (e) e.preventDefault();
+        if (!projectName.trim()) {
+            setShowError(true);
+            return;
+        }
+
+        const projectData = {
+            name: projectName.trim(),
+            description: description.trim(),
+            billRate: Number(projectBillRate) || 0,
+            budget: Number(projectBudget) || 0,
+            employeeIds: selectedEmployeeIds,
+        };
+
+        try {
+            setIsSubmitting(true);
+            if (initialData) {
+                await updateProject(initialData.id, projectData);
+            } else {
+                await createProject(projectData);
+            }
+            onClose();
+            if (!initialData) {
+                setProjectName('');
+                setProjectBillRate('0');
+                setProjectBudget('0');
+                setDescription('');
+                setSelectedEmployeeIds([]);
+            }
+        } catch (error) {
+            console.error('Failed to save project:', error);
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+            {/* Backdrop with prominent blur and dimming */}
+            <div 
+                className="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md transition-opacity animate-fade-in" 
+                onClick={onClose}
+                aria-hidden="true"
+            />
+
+            {/* Modal Card */}
+            <div className="relative w-full max-w-lg bg-[#FBF9F5] dark:bg-[#252B20] text-[#29291F] dark:text-[#F5F1E9] rounded-2xl shadow-warm-xl border border-[#E5DED2] dark:border-[#384232] overflow-hidden animate-scale-in z-10 my-auto">
+                {/* Header */}
+                <div className="px-6 py-5 border-b border-[#E5DED2] dark:border-[#384232] flex items-center justify-between bg-[#F5F1E9]/50 dark:bg-[#1E2419]/50">
+                    <div>
+                        <h2 className="text-lg font-bold font-serif text-[#29291F] dark:text-[#F5F1E9]">
+                            {initialData ? 'Edit Project' : 'New Project'}
+                        </h2>
+                        <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] mt-0.5">
+                            {initialData ? 'Update project details and assignments' : 'Create a new project and assign team members'}
+                        </p>
+                    </div>
+                    <button 
+                        onClick={onClose} 
+                        className="p-1.5 rounded-xl text-[#777367] hover:text-[#29291F] dark:text-[#B8B3A7] dark:hover:text-[#F5F1E9] hover:bg-[#EEE8DD] dark:hover:bg-[#30382B] transition-all cursor-pointer"
+                        title="Close"
+                    >
+                        <X size={18} />
+                    </button>
+                </div>
+
+                {/* Form Content */}
+                <form onSubmit={handleSave}>
+                    <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto scrollbar-thin">
+                        {/* Project Name */}
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block">
+                                Project Name <span className="text-[#A84B4B]">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                value={projectName}
+                                onChange={(e) => {
+                                    setProjectName(e.target.value);
+                                    if (showError) setShowError(false);
+                                }}
+                                placeholder="e.g. Website Redesign"
+                                className={`w-full bg-[#F5F1E9] dark:bg-[#1E2419] border rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none transition-all focus:border-[#B9955B] ${
+                                    showError ? 'border-[#A84B4B]' : 'border-[#E5DED2] dark:border-[#384232]'
+                                }`}
+                            />
+                            {showError && <p className="text-[10px] text-[#A84B4B] font-bold">Project name is required</p>}
+                        </div>
+
+                        {/* Bill Rate & Budget (2 columns) */}
+                        <div className="grid grid-cols-2 gap-3.5">
+                            <div className="space-y-1.5">
+                                <label className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block">
+                                    Bill Rate ($/hr)
+                                </label>
+                                <div className="relative">
+                                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777367] font-bold text-xs">$</span>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        value={projectBillRate}
+                                        onChange={(e) => setProjectBillRate(e.target.value)}
+                                        className="w-full bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-xl pl-7 pr-3 py-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none transition-all focus:border-[#B9955B]"
+                                    />
+                                </div>
+                            </div>
+                            <div className="space-y-1.5">
+                                <label className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block">
+                                    Estimated Costs ($)
+                                </label>
+                                <div className="relative">
+                                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777367] font-bold text-xs">$</span>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        value={projectBudget}
+                                        onChange={(e) => setProjectBudget(e.target.value)}
+                                        className="w-full bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-xl pl-7 pr-3 py-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none transition-all focus:border-[#B9955B]"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Project Description */}
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block uppercase tracking-wider text-[10px]">
+                                Project Description
+                            </label>
+                            <textarea
+                                value={description}
+                                onChange={(e) => setDescription(e.target.value)}
+                                placeholder="Enter project scope, goals, or notes..."
+                                rows={3}
+                                className="w-full bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-xl px-3.5 py-2.5 text-xs font-medium text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none transition-all focus:border-[#B9955B] resize-none"
+                            />
+                        </div>
+
+                        {/* Assign Employees */}
+                        <div className="space-y-2 pt-1">
+                            <div className="flex items-center justify-between gap-2">
+                                <label className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider flex items-center gap-1.5">
+                                    <Users size={12} className="text-[#B9955B]" />
+                                    Assign Employees ({selectedEmployeeIds.length} Selected)
+                                </label>
+                                {assignableEmployees.length > 0 && (
+                                    <div className="flex items-center gap-2 text-[10px] font-bold">
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelectedEmployeeIds(assignableEmployees.map(e => e.id))}
+                                            className="text-[#B9955B] hover:underline cursor-pointer"
+                                        >
+                                            Select All
+                                        </button>
+                                        {selectedEmployeeIds.length > 0 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setSelectedEmployeeIds([])}
+                                                className="text-[#A84B4B] hover:underline cursor-pointer"
+                                            >
+                                                Clear
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+
+                            {assignableEmployees.length > 0 ? (
+                                <div className="bg-[#F5F1E9] dark:bg-[#1E2419] rounded-xl border border-[#E5DED2] dark:border-[#384232] overflow-hidden">
+                                    {/* Search Input */}
+                                    <div className="relative border-b border-[#E5DED2] dark:border-[#384232]">
+                                        <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#777367]" />
+                                        <input
+                                            type="text"
+                                            value={employeeSearch}
+                                            onChange={(e) => setEmployeeSearch(e.target.value)}
+                                            placeholder="Search by name, email or team..."
+                                            className="w-full bg-transparent pl-8 pr-3 py-2 text-xs font-medium text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none"
+                                        />
+                                    </div>
+
+                                    {/* Scrollable Checklist */}
+                                    <div className="max-h-44 overflow-y-auto divide-y divide-[#E5DED2]/60 dark:divide-[#384232]/60">
+                                        {filteredEmployees.length === 0 ? (
+                                            <p className="text-xs text-[#777367] italic p-3 text-center">
+                                                No matching employees found
+                                            </p>
+                                        ) : (
+                                            filteredEmployees.map((emp) => {
+                                                const isSelected = selectedEmployeeIds.includes(emp.id);
+                                                const teamName = typeof emp.team === 'object' ? emp.team?.name : emp.team;
+                                                return (
+                                                    <button
+                                                        key={emp.id}
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setSelectedEmployeeIds(prev =>
+                                                                prev.includes(emp.id)
+                                                                    ? prev.filter(id => id !== emp.id)
+                                                                    : [...prev, emp.id]
+                                                            );
+                                                        }}
+                                                        className={`w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors cursor-pointer ${
+                                                            isSelected
+                                                                ? 'bg-[#30382B]/10 dark:bg-[#B9955B]/15'
+                                                                : 'hover:bg-[#EEE8DD]/60 dark:hover:bg-[#252B20]'
+                                                        }`}
+                                                    >
+                                                        <div className="flex items-center gap-2.5 min-w-0">
+                                                            <div className={`w-4 h-4 rounded flex items-center justify-center border shrink-0 transition ${
+                                                                isSelected
+                                                                    ? 'border-[#30382B] bg-[#30382B] dark:border-[#B9955B] dark:bg-[#B9955B]'
+                                                                    : 'border-[#777367]'
+                                                            }`}>
+                                                                {isSelected && <Check size={10} className="text-white" strokeWidth={3} />}
+                                                            </div>
+                                                            <div className="min-w-0">
+                                                                <div className="text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] truncate">
+                                                                    {emp.fullName || emp.name}
+                                                                </div>
+                                                                {(teamName || emp.role) && (
+                                                                    <div className="text-[10px] text-[#777367] dark:text-[#B8B3A7] truncate">
+                                                                        {[teamName, emp.role].filter(Boolean).join(' · ')}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    </button>
+                                                );
+                                            })
+                                        )}
+                                    </div>
+                                </div>
+                            ) : (
+                                <p className="text-xs text-[#777367] italic p-2 bg-[#F5F1E9] dark:bg-[#1E2419] rounded-xl border border-[#E5DED2] dark:border-[#384232]">
+                                    No employees found to assign
+                                </p>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Footer */}
+                    <div className="px-6 py-4 bg-[#F5F1E9]/60 dark:bg-[#1E2419]/60 border-t border-[#E5DED2] dark:border-[#384232] flex items-center justify-end gap-2.5">
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="px-5 py-2.5 rounded-xl border border-[#D6CDBC] dark:border-[#384232] text-xs font-semibold text-[#777367] dark:text-[#B8B3A7] hover:bg-[#EEE8DD] dark:hover:bg-[#283025] transition-all cursor-pointer"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={isSubmitting}
+                            className="px-6 py-2.5 rounded-xl bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] text-xs font-bold transition-all shadow-warm-xs uppercase tracking-wider cursor-pointer active:scale-95 disabled:opacity-50"
+                        >
+                            {isSubmitting ? 'Saving...' : 'Save'}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+}
