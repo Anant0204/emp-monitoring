@@ -328,11 +328,8 @@ export function Dashboard() {
         if (!isNaN(rawUtil) && rawUtil > 0) return rawUtil;
         const rawProd = Number(stats.summary?.productivity);
         if (!isNaN(rawProd) && rawProd > 0) return rawProd;
-        if (liveTick) {
-            return 100;
-        }
         return 0;
-    }, [stats.summary?.utilization, stats.summary?.productivity, liveTick]);
+    }, [stats.summary?.utilization, stats.summary?.productivity]);
 
     const handleDownload = useCallback((format = 'csv') => {
         try {

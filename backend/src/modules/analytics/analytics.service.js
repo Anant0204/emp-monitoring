@@ -68,24 +68,52 @@ const analyticsService = {
      * Get aggregated dashboard metrics from ActivityLog
      */
     getDashboardMetrics: async (organizationId, startDate, endDate) => {
-        const where = { organizationId, ...buildDateWhere(startDate, endDate) };
+        const { start, end } = resolveBounds(startDate, endDate);
+        const dateFilter = { gte: start, lte: end };
 
-        const logs = await prisma.activityLog.findMany({ where });
+        const [logs, manualLogs, attendances] = await Promise.all([
+            prisma.activityLog.findMany({
+                where: { organizationId, timestamp: dateFilter }
+            }),
+            prisma.manualTime.findMany({
+                where: { organizationId, startTime: dateFilter }
+            }),
+            prisma.attendance.findMany({
+                where: {
+                    organizationId,
+                    OR: [{ date: dateFilter }, { clockIn: dateFilter }]
+                }
+            })
+        ]);
 
-        let workTime = 0, activeTime = 0, idleTime = 0, manualTime = 0;
+        let activeTime = 0, idleTime = 0;
         let productiveTime = 0, unproductiveTime = 0, neutralTime = 0;
 
         logs.forEach(log => {
             const dur = log.duration || 0;
-            workTime += dur;
             if (log.activityType === 'ACTIVE') activeTime += dur;
             if (log.activityType === 'IDLE') idleTime += dur;
-            if (log.activityType === 'MANUAL') manualTime += dur;
             if (log.productivity === 'PRODUCTIVE') productiveTime += dur;
-            if (log.productivity === 'UNPRODUCTIVE') unproductiveTime += dur;
-            if (log.productivity === 'NEUTRAL') neutralTime += dur;
+            else if (log.productivity === 'UNPRODUCTIVE') unproductiveTime += dur;
+            else if (log.productivity === 'NEUTRAL') neutralTime += dur;
         });
 
+        const manualTime = manualLogs.reduce((acc, log) => acc + (log.duration || 0), 0);
+        productiveTime += manualTime;
+
+        const nowMs = Date.now();
+        let attendanceWorkTime = 0;
+        attendances.forEach(att => {
+            attendanceWorkTime += computeAttendanceSeconds(att, nowMs);
+        });
+
+        if (attendanceWorkTime > activeTime) {
+            const delta = attendanceWorkTime - activeTime;
+            activeTime = attendanceWorkTime;
+            productiveTime += delta;
+        }
+
+        const workTime = activeTime + manualTime + idleTime;
         const utilization = workTime > 0
             ? Math.round((productiveTime / workTime) * 100)
             : 0;

@@ -1019,7 +1019,7 @@ export function AdminExecutiveDashboard({
                                     </div>
                                     <div className="text-right">
                                         <div className="text-xs font-bold text-[#5E7D64] dark:text-[#8BB394] tabular-nums">
-                                            {emp.utilization || emp.productivityScore || 100}%
+                                            {emp.utilization ?? emp.productivityScore ?? 0}%
                                         </div>
                                         <div className="text-[9px] text-[#777367] dark:text-[#B8B3A7]">
                                             {formatLoggedTime(emp)}
