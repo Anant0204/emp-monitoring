@@ -1,5 +1,7 @@
 const { Server } = require('socket.io');
 const { verifyToken } = require('../utils/jwt');
+const { resolveAgentToken } = require('../utils/agentToken');
+const { signUploadUrls } = require('../utils/signedUploads');
 const prisma = require('../config/db');
 const logger = require('../utils/logger');
 const activityService = require('../modules/activity/activity.service');
@@ -25,46 +27,25 @@ const initSocketServer = (server) => {
     ioInstance = io;
 
     // Middleware for Authentication (JWT or Agent Token)
-    io.use((socket, next) => {
+    io.use(async (socket, next) => {
         const token = socket.handshake.auth?.token || socket.handshake.query?.token;
 
         if (!token) {
             return next(new Error('Authentication required'));
         }
 
-        // 1. Try Agent Token (Base64)
+        // 1. Try signed Agent Token
         try {
-            const decoded = Buffer.from(token, 'base64').toString('ascii');
-            if (decoded.includes('INSIGHTFUL')) {
-                const [empId, devId] = decoded.split(':');
-                prisma.employee.findUnique({
-                    where: { id: empId },
-                    select: { organizationId: true, teamId: true }
-                }).then(emp => {
-                    socket.user = { 
-                        id: `agent_${empId}`, 
-                        userId: `agent_${empId}`,
-                        employeeId: empId, 
-                        deviceId: devId,
-                        role: 'AGENT',
-                        organizationId: emp?.organizationId || null,
-                        teamId: emp?.teamId || null
-                    };
-                    return next();
-                }).catch(() => {
-                    socket.user = { 
-                        id: `agent_${empId}`, 
-                        userId: `agent_${empId}`,
-                        employeeId: empId, 
-                        deviceId: devId,
-                        role: 'AGENT' 
-                    };
-                    return next();
-                });
-                return;
+            const agentAuth = await resolveAgentToken(token);
+            if (agentAuth?.deactivated) return next(new Error('Account deactivated'));
+            if (agentAuth) {
+                const agentId = `agent_${agentAuth.user.employeeId}`;
+                socket.user = { ...agentAuth.user, id: agentId, userId: agentId };
+                return next();
             }
         } catch (e) {
-            // Not a base64 agent token, continue to JWT
+            logger.error('Agent socket authentication failed:', e.message);
+            return next(new Error('Authentication failed'));
         }
 
         // 2. Try JWT Token
@@ -145,6 +126,15 @@ const initSocketServer = (server) => {
                 socket.join(`org_${organizationId}_managers`);
             }
         }
+
+        const inMyOrganization = async (targetEmpId) => {
+            if (typeof targetEmpId !== 'string' || !organizationId) return false;
+            const emp = await prisma.employee.findFirst({
+                where: { id: targetEmpId, organizationId },
+                select: { id: true }
+            }).catch(() => null);
+            return !!emp;
+        };
 
         // Handle Status Override (like 'ON_BREAK' or 'ONLINE')
         socket.on('employee:status_override', async ({ status }) => {
@@ -322,18 +312,18 @@ const initSocketServer = (server) => {
         });
 
         // 4. ICE Candidates exchange: Bidirectional
-        socket.on('live:candidate', ({ targetId, candidate, forEmployeeId }) => {
+        socket.on('live:candidate', async ({ targetId, candidate, forEmployeeId }) => {
             if (targetId) {
                 // Point-to-point delivery
                 io.to(targetId).emit('live:candidate', { candidate, employeeId: forEmployeeId });
-            } else if (forEmployeeId) {
+            } else if (forEmployeeId && await inMyOrganization(forEmployeeId)) {
                 // Fallback to rooms for employee-targeted candidates
                 io.to(`employee_${forEmployeeId}`).emit('live:candidate', { candidate });
             }
         });
 
-        socket.on('admin:notify_employee', ({ employeeId, title, type }) => {
-            if (role === 'ADMIN' || role === 'MANAGER') {
+        socket.on('admin:notify_employee', async ({ employeeId, title, type }) => {
+            if ((role === 'ADMIN' || role === 'MANAGER') && await inMyOrganization(employeeId)) {
                 io.to(`employee_${employeeId}`).emit('employee:notification', { title, type });
             }
         });
@@ -406,7 +396,7 @@ const getIO = () => ioInstance;
  */
 const emitToManagers = (organizationId, event, data) => {
     if (ioInstance && organizationId) {
-        ioInstance.to(`org_${organizationId}_managers`).emit(event, data);
+        ioInstance.to(`org_${organizationId}_managers`).emit(event, signUploadUrls(data));
     }
 };
 

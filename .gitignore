@@ -46,3 +46,8 @@ Thumbs.db
 
 # Reference repositories
 REA-refrence/
+
+# Private data: database dumps and uploaded screenshots / recordings
+insightfull.sql
+*.dump
+backend/public/uploads/

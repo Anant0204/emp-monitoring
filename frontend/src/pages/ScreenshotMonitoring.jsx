@@ -2286,7 +2286,7 @@ const ScreenshotCard = memo(({ id, employeeId, employee, timestamp, image, isBlu
             const blobUrl = window.URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = blobUrl;
-            link.download = url.split('/').pop() || 'screenshot.png';
+            link.download = url.split('?')[0].split('/').pop() || 'screenshot.png';
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
