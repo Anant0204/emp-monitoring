@@ -22,6 +22,7 @@ export function AiAssistantButton() {
     const [messages, setMessages] = useState([]);
     const [input, setInput] = useState('');
     const [busy, setBusy] = useState(false);
+    const [summary, setSummary] = useState(null);
     const endRef = useRef(null);
 
     useEffect(() => {
@@ -33,6 +34,9 @@ export function AiAssistantButton() {
         if (!open) return undefined;
         setSettings(null);
         setError('');
+        aiService.getSummary()
+            .then((data) => setSummary(data.latest))
+            .catch(() => setSummary(null)); // the chat works without summaries
         aiService.getSettings()
             .then(setSettings)
             .catch((err) => setError(err.userMessage || 'Could not load the AI assistant'));
@@ -118,6 +122,13 @@ export function AiAssistantButton() {
                                 <p className="rounded-xl border border-[#E5DED2] bg-white p-3 text-xs font-medium text-[#29291F] dark:border-[#384232] dark:bg-[#252B20] dark:text-[#F5F1E9]">
                                     {status}
                                 </p>
+                            )}
+
+                            {ready && summary && messages.length === 0 && (
+                                <div className="rounded-xl border border-[#E5DED2] bg-white p-3 text-xs text-[#29291F] dark:border-[#384232] dark:bg-[#252B20] dark:text-[#F5F1E9]">
+                                    <p className="mb-1 font-bold">{summary.title}</p>
+                                    <p className="whitespace-pre-wrap break-words leading-relaxed">{summary.text}</p>
+                                </div>
                             )}
 
                             {ready && messages.length === 0 && (

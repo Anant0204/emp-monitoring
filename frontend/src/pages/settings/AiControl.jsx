@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, Sparkles } from 'lucide-react';
 import aiService from '../../services/aiService';
+import { AiSummaryCard } from '../../components/ai/AiSummaryCard';
 import { toast } from '../../utils/toastManager';
 import { cn } from '../../utils/cn';
 
@@ -149,6 +150,8 @@ export function AiControl() {
                     <button type="button" onClick={save} disabled={saving} className="h-10 px-5 rounded-xl bg-primary-600 text-white text-sm font-bold disabled:opacity-60 cursor-pointer">
                         {saving ? 'Saving...' : 'Save daily limit'}
                     </button>
+
+                    <AiSummaryCard />
 
                     {usage && (
                         <div className={card}>

@@ -76,6 +76,7 @@ model Organization {
   idleSessions            IdleSession[]
   aiSetting               AiSetting?
   aiUsageLogs             AiUsageLog[]
+  aiSummarySetting        AiSummarySetting?
 
   @@map("organizations")
 }
@@ -1112,4 +1113,15 @@ model AiUsageLog {
 
   @@index([organizationId, createdAt])
   @@map("ai_usage_logs")
+}
+
+// Automatic AI summaries. A separate table, so the chat keeps working without it.
+model AiSummarySetting {
+  organizationId String       @id
+  frequency      String       @default("OFF")
+  lastRunKey     String       @default("")
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("ai_summary_settings")
 }

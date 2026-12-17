@@ -32,13 +32,13 @@ const explain = (error) => {
     return fail('The AI service could not answer. Please try again.', 502);
 };
 
-const ask = async ({ organizationId, employeeId, message, history = [] }, client) => {
+const ask = async ({ organizationId, employeeId, message, history = [], label }, client) => {
     const settings = await aiService.assertCanAsk(organizationId);
     if (!client && !process.env.OPENAI_API_KEY) throw fail('No API key is set on the server.', 503);
 
     // Saved before calling the AI, so parallel questions count towards the daily limit
     const log = await prisma.aiUsageLog.create({
-        data: { organizationId, employeeId, question: message, status: 'PENDING' }
+        data: { organizationId, employeeId, question: label || message, status: 'PENDING' }
     });
 
     let inputTokens = 0;

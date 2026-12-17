@@ -12,5 +12,8 @@ router.get('/settings', aiController.getSettings);
 router.put('/settings', aiController.updateSettings);
 router.get('/usage', aiController.getUsage);
 router.post('/chat', aiController.chat);
+router.get('/summary', aiController.getSummary);
+router.put('/summary', aiController.updateSummary);
+router.post('/summary/run', aiController.runSummary);
 
 module.exports = router;

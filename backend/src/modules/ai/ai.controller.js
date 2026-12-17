@@ -1,6 +1,7 @@
 const { z } = require('zod');
 const aiService = require('./ai.service');
 const aiChat = require('./ai.chat');
+const aiSummary = require('./ai.summary');
 const { getOrganizationId } = require('../../utils/orgId');
 const { createAuditLog } = require('../../utils/audit.util');
 const { successResponse, errorResponse } = require('../../utils/response');
@@ -66,4 +67,30 @@ const chat = handle(async (req, res, organizationId) => {
     return successResponse(res, result, 'AI answer');
 });
 
-module.exports = { getSettings, updateSettings, getUsage, chat };
+const summarySchema = z.object({ frequency: z.enum(['OFF', 'DAILY', 'WEEKLY']) }).strict();
+
+const getSummary = handle(async (req, res, organizationId) => {
+    return successResponse(res, await aiSummary.getSummary(organizationId), 'AI summary fetched');
+});
+
+const updateSummary = handle(async (req, res, organizationId) => {
+    const parsed = summarySchema.safeParse(req.body);
+    if (!parsed.success) return errorResponse(res, 'Choose Off, Daily or Weekly', 400);
+
+    const summary = await aiSummary.setFrequency(organizationId, parsed.data.frequency);
+    await createAuditLog({
+        organizationId,
+        userId: req.user.employeeId,
+        action: 'AI auto summary changed',
+        status: 'Success',
+        ipAddress: req.ip,
+        metadata: parsed.data
+    });
+    return successResponse(res, summary, 'Auto summary saved');
+});
+
+const runSummary = handle(async (req, res, organizationId) => {
+    return successResponse(res, await aiSummary.generateNow(organizationId), 'Summary created');
+});
+
+module.exports = { getSettings, updateSettings, getUsage, chat, getSummary, updateSummary, runSummary };
