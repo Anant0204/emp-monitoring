@@ -55,6 +55,17 @@ class TasksService {
         }
     }
 
+    /** A manager may change only the tasks that appear in their own list */
+    async assertManagerCanChange(id, managerEmployeeId) {
+        const task = await prisma.task.findFirst({
+            where: { id, OR: await this.managerScope(managerEmployeeId) },
+            select: { id: true }
+        });
+        if (!task) {
+            throw Object.assign(new Error('You can only change tasks of your team or tasks you created'), { statusCode: 403 });
+        }
+    }
+
     async createTask(data, organizationId, createdById) {
         const { name, projectId, employeeId, priority, dueDate, status } = data;
 

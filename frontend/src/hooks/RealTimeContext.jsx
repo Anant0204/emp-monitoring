@@ -508,7 +508,7 @@ export function RealTimeProvider({ children }) {
                         assignedEmployeeIds: p.assignedEmployeeIds || [],
                         totalSeconds: p.totalSeconds || 0,
                         totalTime: p.totalTime || '00:00',
-                        billableRate: p.billableRate || p.billRate || 120,
+                        billableRate: p.billableRate || p.billRate || 0,
                         memberIds: p.assignedEmployeeIds || p.assignments?.map(a => a.employeeId) || [],
                         isSeed: false
                     }))

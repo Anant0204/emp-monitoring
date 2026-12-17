@@ -9,6 +9,7 @@ const { HEARTBEAT_SECONDS } = require('../utils/resolveAppActivity');
 const { resolveAppActivityForOrg } = require('../utils/resolveAppActivityForOrg');
 const { upsertAppUsageLog } = require('../utils/upsertAppUsageLog');
 const { corsOriginValidator } = require('../config/cors');
+const { restrictOrganizationBroadcasts, staffRoom } = require('./audience');
 
 // In-memory cache for live employee sessions
 // Map: employeeId -> { socketId, organizationId, status, lastActivity }
@@ -24,6 +25,7 @@ const initSocketServer = (server) => {
             methods: ['GET', 'POST']
         }
     });
+    restrictOrganizationBroadcasts(io);
     ioInstance = io;
 
     // Middleware for Authentication (JWT or Agent Token)
@@ -120,10 +122,13 @@ const initSocketServer = (server) => {
 
         // Join organization-specific room for broadcasting updates
         if (organizationId) {
-            socket.join(`org_${organizationId}`);
-            // Join manager-isolated room for sensitive alerts and violations
+            // Only admins and managers receive every organization update
             if (role === 'ADMIN' || role === 'MANAGER') {
+                socket.join(`org_${organizationId}`);
+                // Join manager-isolated room for sensitive alerts and violations
                 socket.join(`org_${organizationId}_managers`);
+            } else {
+                socket.join(staffRoom(organizationId));
             }
         }
 

@@ -88,6 +88,7 @@ class TasksController {
                 return res.status(403).json({ success: false, message: "Only admins and managers can edit tasks" });
             }
             const { id } = req.params;
+            if (req.user.role === 'MANAGER') await tasksService.assertManagerCanChange(id, req.user.employeeId);
             const task = await tasksService.updateTask(id, req.body);
             return successResponse(res, task, 'Task updated successfully');
         } catch (error) {
@@ -113,7 +114,9 @@ class TasksController {
                     effectiveEmployeeId = user?.employeeId;
                 }
                 await tasksService.assertEmployeeStatusChange(id, effectiveEmployeeId, status);
-            } else if (!['ADMIN', 'MANAGER'].includes(req.user.role)) {
+            } else if (req.user.role === 'MANAGER') {
+                await tasksService.assertManagerCanChange(id, req.user.employeeId);
+            } else if (req.user.role !== 'ADMIN') {
                 return errorResponse(res, 'You cannot update task status', 403);
             }
 
@@ -130,6 +133,7 @@ class TasksController {
                 return res.status(403).json({ success: false, message: "Only admins and managers can delete tasks" });
             }
             const { id } = req.params;
+            if (req.user.role === 'MANAGER') await tasksService.assertManagerCanChange(id, req.user.employeeId);
             await tasksService.deleteTask(id);
             return successResponse(res, null, 'Task deleted successfully');
         } catch (error) {
