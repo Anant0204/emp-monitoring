@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { access } = require('../../middlewares/access.middleware');
 const tasksController = require('./tasks.controller');
+const detailsController = require('./tasks.details.controller');
 const authMiddleware = require('../../middlewares/auth.middleware');
 const roleMiddleware = require('../../middlewares/role.middleware');
 
@@ -14,6 +15,14 @@ router.post('/timer/stop', access(), tasksController.stopTimer);
 router.post('/:id/timer/start', access({ id: 'task' }), tasksController.startTimer);
 router.post('/:id/timer/stop', access({ id: 'task' }), tasksController.stopTimer);
 router.get('/:id/time-logs', access({ id: 'task' }), tasksController.getTaskTimeLogs);
+
+// Task details, subtasks, comments and review
+router.get('/:id/details', access({ id: 'task' }), detailsController.getDetails);
+router.post('/:id/subtasks', roleMiddleware(['ADMIN', 'MANAGER']), access({ id: 'task' }), detailsController.addSubtask);
+router.patch('/:id/subtasks/:subtaskId', access({ id: 'task' }), detailsController.setSubtaskDone);
+router.delete('/:id/subtasks/:subtaskId', roleMiddleware(['ADMIN', 'MANAGER']), access({ id: 'task' }), detailsController.deleteSubtask);
+router.post('/:id/comments', access({ id: 'task' }), detailsController.addComment);
+router.post('/:id/review', roleMiddleware(['ADMIN', 'MANAGER']), access({ id: 'task' }), detailsController.review);
 
 router.post('/', roleMiddleware(['ADMIN', 'MANAGER']), access(), tasksController.createTask);
 router.get('/', access(), tasksController.getTasks);

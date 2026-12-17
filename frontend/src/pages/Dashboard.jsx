@@ -36,6 +36,7 @@ import { useLiveTimeDisplay, useSessionTimer } from '../hooks/useLiveTime';
 import { parseTimeValueToSeconds, formatSecondsToHMS } from '../utils/timeFormat';
 import { executeExport } from '../utils/exportEngine';
 import { useToast } from '../context/ToastContext';
+import { WorkSummaryCards } from '../components/dashboard/WorkSummaryCards';
 import { API_BASE_URL, BASE_URL } from '../config/api';
 
 const getImageUrl = (url) => {
@@ -480,6 +481,9 @@ export function Dashboard() {
                     </div>
                 );
             })()}
+
+            {/* Project and task summary for this login */}
+            <WorkSummaryCards />
 
             {/* View Mode Switcher for Admin: Productivity Trends (Client Dashboard) vs Live Staff Radar */}
             {role === 'ADMIN' && (

@@ -41,6 +41,7 @@ import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { useRealTime } from '../hooks/RealTimeContext';
 import { formatDuration, formatFriendlyDuration, useTaskStore } from '../store/taskStore';
+import { TaskDetailModal } from '../components/tasks/TaskDetailModal';
 import { useFilterStore } from '../store/filterStore';
 import { useAuthStore } from '../store/authStore';
 import {
@@ -86,6 +87,7 @@ const CreateTaskModal = ({ isOpen, onClose, onSave, defaultStatus = 'Backlog', e
     const [selectedProjectId, setSelectedProjectId] = useState('');
     const [assigneeId, setAssigneeId] = useState('');
     const [estimatedHours, setEstimatedHours] = useState('');
+    const [description, setDescription] = useState('');
     const [showSuggestions, setShowSuggestions] = useState(false);
 
     useEffect(() => {
@@ -127,11 +129,13 @@ const CreateTaskModal = ({ isOpen, onClose, onSave, defaultStatus = 'Backlog', e
             dueDate,
             status: normalizeTaskStatus(status),
             estimatedHours: estNum,
+            description,
             project: project ? project.name : 'Internal',
             projectId: selectedProjectId
         });
         onClose();
         setTitle('');
+        setDescription('');
         setAssignee('');
         setAssigneeId('');
         setDueDate('');
@@ -158,6 +162,17 @@ const CreateTaskModal = ({ isOpen, onClose, onSave, defaultStatus = 'Backlog', e
                     <div>
                         <label className="block text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-[0.14em] mb-1.5">Title</label>
                         <input autoFocus type="text" value={title} onChange={e => setTitle(e.target.value)} className="w-full h-11 px-3.5 rounded-xl bg-[#EEE8DD]/70 dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none focus:border-[#B9955B] focus:ring-1 focus:ring-[#B9955B] transition-all" placeholder="Task name..." required />
+                    </div>
+                        <div>
+                        <label className="block text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-[0.14em] mb-1.5">Description</label>
+                        <textarea
+                            rows={3}
+                            maxLength={5000}
+                            value={description}
+                            onChange={e => setDescription(e.target.value)}
+                            placeholder="What needs to be done?"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#EEE8DD]/70 dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none focus:border-[#B9955B] resize-none"
+                        />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div className="relative">
@@ -411,6 +426,7 @@ const EditTaskModal = ({ isOpen, onClose, onSave, task, employees = [], projects
     const [dueDate, setDueDate] = useState(task?.dueDate && task?.dueDate !== 'No Date' ? task.dueDate : '');
     const [status, setStatus] = useState(() => normalizeTaskStatus(task?.status));
     const [estimatedHours, setEstimatedHours] = useState(task?.estimatedHours || '');
+    const [description, setDescription] = useState(task?.description || '');
     const [showSuggestions, setShowSuggestions] = useState(false);
 
     // Reset form whenever task changes
@@ -423,6 +439,7 @@ const EditTaskModal = ({ isOpen, onClose, onSave, task, employees = [], projects
             setDueDate(task.dueDate && task.dueDate !== 'No Date' ? task.dueDate : '');
             setStatus(normalizeTaskStatus(task.status));
             setEstimatedHours(task.estimatedHours || '');
+            setDescription(task.description || '');
         }
     }, [task]);
 
@@ -459,7 +476,8 @@ const EditTaskModal = ({ isOpen, onClose, onSave, task, employees = [], projects
             priority, 
             dueDate, 
             status: normalizeTaskStatus(status),
-            estimatedHours: estNum 
+            estimatedHours: estNum,
+            description
         });
         onClose();
     };
@@ -480,6 +498,17 @@ const EditTaskModal = ({ isOpen, onClose, onSave, task, employees = [], projects
                     <div>
                         <label className="block text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-[0.14em] mb-1.5">Title</label>
                         <input autoFocus type="text" value={title} onChange={e => setTitle(e.target.value)} className="w-full h-11 px-3.5 rounded-xl bg-[#EEE8DD]/70 dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none focus:border-[#B9955B] focus:ring-1 focus:ring-[#B9955B] transition-all" placeholder="Task name..." required />
+                    </div>
+                        <div>
+                        <label className="block text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-[0.14em] mb-1.5">Description</label>
+                        <textarea
+                            rows={3}
+                            maxLength={5000}
+                            value={description}
+                            onChange={e => setDescription(e.target.value)}
+                            placeholder="What needs to be done?"
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#EEE8DD]/70 dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none focus:border-[#B9955B] resize-none"
+                        />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div className="relative">
@@ -703,7 +732,7 @@ const KPICard = ({ title, value, subValue, trend, icon: Icon, color, delay }) =>
     </div>
 );
 
-const KanbanColumn = ({ title, tasks, status, color, onAdd, updateTaskStatus, onEdit, onDelete, startTask, stopTask, timer, role, taskDurations = {}, draggedTask, dragOverColumn, onDragStartTask, onDragEndTask, onDragOverColumn, onDragLeaveColumn, onDropTask }) => {
+const KanbanColumn = ({ title, tasks, status, color, onAdd, updateTaskStatus, onEdit, onDelete, startTask, stopTask, timer, role, taskDurations = {}, draggedTask, dragOverColumn, onDragStartTask, onDragEndTask, onDragOverColumn, onDragLeaveColumn, onDropTask, onOpenDetails }) => {
     const isAdmin = role?.toUpperCase() === 'ADMIN';
     const isDropTarget = isAdmin && dragOverColumn === status && draggedTask && draggedTask.sourceStatus !== status;
 
@@ -918,6 +947,17 @@ const KanbanColumn = ({ title, tasks, status, color, onAdd, updateTaskStatus, on
                                 {task.description || (task.project && task.project !== 'No Project' ? `Deliverable for ${task.project}` : "General project task")}
                             </p>
 
+                            <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); onOpenDetails?.(task.id); }}
+                                title="Description, subtasks and comments"
+                                className="mb-2.5 flex items-center gap-2 px-2 py-1 rounded-lg border border-[#D6CDBC] dark:border-[#384232] text-[9px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7] hover:border-[#B9955B] hover:text-[#B9955B] cursor-pointer"
+                            >
+                                <span>Details</span>
+                                {task.subtaskCount > 0 && <span>☑ {task.subtaskDone}/{task.subtaskCount}</span>}
+                                {task.commentCount > 0 && <span>💬 {task.commentCount}</span>}
+                            </button>
+
                             {/* Estimated vs Actual Hours Comparison */}
                             {task.estimatedHours > 0 && (() => {
                                 const trackedSec = taskDurations?.[task.id] || 0;
@@ -1125,6 +1165,7 @@ export function TasksProjects() {
     const [selectedGoalStream, setSelectedGoalStream] = useState(null);
     // Edit modal
     const [editingTask, setEditingTask] = useState(null);
+    const [detailTaskId, setDetailTaskId] = useState(null);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [editingGoal, setEditingGoal] = useState(null);
     const [isEditGoalModalOpen, setIsEditGoalModalOpen] = useState(false);
@@ -1752,10 +1793,10 @@ export function TasksProjects() {
                         )}
 
                         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-4 pb-6 w-full overflow-x-auto">
-                            <KanbanColumn title="Backlog" tasks={getTasksByStatus('Backlog')} status="BACKLOG" color="bg-slate-400" updateTaskStatus={updateTaskStatus} onEdit={handleEditTask} onDelete={handleDeleteTask} startTask={startTask} stopTask={stopTask} timer={timer} role={role} taskDurations={taskDurations} draggedTask={draggedTask} dragOverColumn={dragOverColumn} onDragStartTask={handleDragStartTask} onDragEndTask={handleDragEndTask} onDragOverColumn={handleDragOverColumn} onDragLeaveColumn={handleDragLeaveColumn} onDropTask={handleDropTask} />
-                            <KanbanColumn title="In Operations" tasks={getTasksByStatus('In Operations')} status="IN_OPERATIONS" color="bg-blue-500" updateTaskStatus={updateTaskStatus} onEdit={handleEditTask} onDelete={handleDeleteTask} startTask={startTask} stopTask={stopTask} timer={timer} role={role} taskDurations={taskDurations} draggedTask={draggedTask} dragOverColumn={dragOverColumn} onDragStartTask={handleDragStartTask} onDragEndTask={handleDragEndTask} onDragOverColumn={handleDragOverColumn} onDragLeaveColumn={handleDragLeaveColumn} onDropTask={handleDropTask} />
-                            <KanbanColumn title="Quality Assurance" tasks={getTasksByStatus('Quality Assurance')} status="QUALITY_ASSURANCE" color="bg-amber-400" updateTaskStatus={updateTaskStatus} onEdit={handleEditTask} onDelete={handleDeleteTask} startTask={startTask} stopTask={stopTask} timer={timer} role={role} taskDurations={taskDurations} draggedTask={draggedTask} dragOverColumn={dragOverColumn} onDragStartTask={handleDragStartTask} onDragEndTask={handleDragEndTask} onDragOverColumn={handleDragOverColumn} onDragLeaveColumn={handleDragLeaveColumn} onDropTask={handleDropTask} />
-                            <KanbanColumn title="Finalized" tasks={getTasksByStatus('Finalized')} status="FINALIZED" color="bg-emerald-500" updateTaskStatus={updateTaskStatus} onEdit={handleEditTask} onDelete={handleDeleteTask} startTask={startTask} stopTask={stopTask} timer={timer} role={role} taskDurations={taskDurations} draggedTask={draggedTask} dragOverColumn={dragOverColumn} onDragStartTask={handleDragStartTask} onDragEndTask={handleDragEndTask} onDragOverColumn={handleDragOverColumn} onDragLeaveColumn={handleDragLeaveColumn} onDropTask={handleDropTask} />
+                            <KanbanColumn title="Backlog" tasks={getTasksByStatus('Backlog')} status="BACKLOG" color="bg-slate-400" updateTaskStatus={updateTaskStatus} onEdit={handleEditTask} onDelete={handleDeleteTask} startTask={startTask} stopTask={stopTask} timer={timer} role={role} taskDurations={taskDurations} draggedTask={draggedTask} dragOverColumn={dragOverColumn} onDragStartTask={handleDragStartTask} onDragEndTask={handleDragEndTask} onDragOverColumn={handleDragOverColumn} onDragLeaveColumn={handleDragLeaveColumn} onDropTask={handleDropTask} onOpenDetails={setDetailTaskId} />
+                            <KanbanColumn title="In Operations" tasks={getTasksByStatus('In Operations')} status="IN_OPERATIONS" color="bg-blue-500" updateTaskStatus={updateTaskStatus} onEdit={handleEditTask} onDelete={handleDeleteTask} startTask={startTask} stopTask={stopTask} timer={timer} role={role} taskDurations={taskDurations} draggedTask={draggedTask} dragOverColumn={dragOverColumn} onDragStartTask={handleDragStartTask} onDragEndTask={handleDragEndTask} onDragOverColumn={handleDragOverColumn} onDragLeaveColumn={handleDragLeaveColumn} onDropTask={handleDropTask} onOpenDetails={setDetailTaskId} />
+                            <KanbanColumn title="Quality Assurance" tasks={getTasksByStatus('Quality Assurance')} status="QUALITY_ASSURANCE" color="bg-amber-400" updateTaskStatus={updateTaskStatus} onEdit={handleEditTask} onDelete={handleDeleteTask} startTask={startTask} stopTask={stopTask} timer={timer} role={role} taskDurations={taskDurations} draggedTask={draggedTask} dragOverColumn={dragOverColumn} onDragStartTask={handleDragStartTask} onDragEndTask={handleDragEndTask} onDragOverColumn={handleDragOverColumn} onDragLeaveColumn={handleDragLeaveColumn} onDropTask={handleDropTask} onOpenDetails={setDetailTaskId} />
+                            <KanbanColumn title="Finalized" tasks={getTasksByStatus('Finalized')} status="FINALIZED" color="bg-emerald-500" updateTaskStatus={updateTaskStatus} onEdit={handleEditTask} onDelete={handleDeleteTask} startTask={startTask} stopTask={stopTask} timer={timer} role={role} taskDurations={taskDurations} draggedTask={draggedTask} dragOverColumn={dragOverColumn} onDragStartTask={handleDragStartTask} onDragEndTask={handleDragEndTask} onDragOverColumn={handleDragOverColumn} onDragLeaveColumn={handleDragLeaveColumn} onDropTask={handleDropTask} onOpenDetails={setDetailTaskId} />
                         </div>
 
                         {/* Edit Task Modal */}
@@ -2153,6 +2194,8 @@ export function TasksProjects() {
                     <CycleTimeAnalyticsView employees={scopedEmployees} projects={projects} role={role} />
                 )}
             </div>
+
+            <TaskDetailModal taskId={detailTaskId} onClose={() => setDetailTaskId(null)} />
 
             <CreateTaskModal
                 isOpen={isTaskModalOpen}

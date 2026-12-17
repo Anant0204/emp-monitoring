@@ -12,5 +12,10 @@ export const toDateInput = (value) => (value ? String(value).slice(0, 10) : '');
 export const formatProjectDate = (value) =>
     value ? new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '-';
 
+export const todayString = () => {
+    const now = new Date();
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+
 export const isProjectOverdue = (project) =>
-    !!project?.dueDate && project.status !== 'COMPLETED' && toDateInput(project.dueDate) < new Date().toISOString().slice(0, 10);
+    !!project?.dueDate && project.status !== 'COMPLETED' && toDateInput(project.dueDate) < todayString();

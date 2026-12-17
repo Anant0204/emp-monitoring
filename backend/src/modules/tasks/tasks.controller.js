@@ -6,10 +6,18 @@ class TasksController {
     async createTask(req, res) {
         try {
             const organizationId = await getOrganizationId(req);
-            const task = await tasksService.createTask(req.body, organizationId);
+            let creatorId = req.user.employeeId;
+            if (!creatorId && req.user.userId) {
+                const user = await require('../../config/db').user.findUnique({
+                    where: { id: req.user.userId },
+                    select: { employeeId: true }
+                });
+                creatorId = user?.employeeId;
+            }
+            const task = await tasksService.createTask(req.body, organizationId, creatorId);
             return successResponse(res, task, 'Task created successfully', 201);
         } catch (error) {
-            return errorResponse(res, error.message);
+            return errorResponse(res, error.message, error.statusCode || 500);
         }
     }
 
@@ -83,7 +91,7 @@ class TasksController {
             const task = await tasksService.updateTask(id, req.body);
             return successResponse(res, task, 'Task updated successfully');
         } catch (error) {
-            return errorResponse(res, error.message);
+            return errorResponse(res, error.message, error.statusCode || 500);
         }
     }
 

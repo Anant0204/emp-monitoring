@@ -468,7 +468,10 @@ export function RealTimeProvider({ children }) {
                                 }
                                 return '0h';
                             })(),
-                            description: task.description || ''
+                            description: task.description || '',
+                            subtaskCount: task.subtaskCount || 0,
+                            subtaskDone: task.subtaskDone || 0,
+                            commentCount: task.commentCount || 0
                         };
                     })
                 }));
@@ -1417,7 +1420,9 @@ export function RealTimeProvider({ children }) {
                 employeeId: task.assigneeId,
                 priority: task.priority?.toUpperCase() || 'MEDIUM',
                 status: statusMap[task.status] || 'BACKLOG',
-                dueDate: task.dueDate
+                dueDate: task.dueDate,
+                description: task.description,
+                estimatedHours: task.estimatedHours
             };
 
             // Optimistic Update
@@ -1456,6 +1461,7 @@ export function RealTimeProvider({ children }) {
                     progress: b.status === 'FINALIZED' ? 100 : (b.status === 'QUALITY_ASSURANCE' ? 80 : (b.status === 'IN_OPERATIONS' ? 40 : 0)),
                     dueDate: b.dueDate ? b.dueDate.split('T')[0] : (task.dueDate || 'No Date'),
                     timeSpent: '0h',
+                    estimatedHours: b.estimatedHours ?? null,
                     description: b.description || ''
                 };
                 setState(prev => ({
@@ -1571,6 +1577,8 @@ export function RealTimeProvider({ children }) {
                 status: backendStatus,
                 dueDate: taskData.dueDate && taskData.dueDate !== 'No Date' ? new Date(taskData.dueDate).toISOString() : undefined,
                 employeeId: taskData.assigneeId || undefined,
+                description: taskData.description,
+                estimatedHours: taskData.estimatedHours,
             };
             const isFinalized = backendPayload.status === 'FINALIZED';
             if (isFinalized) {
