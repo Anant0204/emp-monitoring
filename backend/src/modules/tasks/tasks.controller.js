@@ -89,15 +89,30 @@ class TasksController {
 
     async updateTaskStatus(req, res) {
         try {
-            if (!['ADMIN', 'MANAGER'].includes(req.user.role)) {
-                return res.status(403).json({ success: false, message: "Only admins and managers can update task status" });
-            }
             const { id } = req.params;
             const { status } = req.body;
+            if (!['BACKLOG', 'IN_OPERATIONS', 'QUALITY_ASSURANCE', 'FINALIZED'].includes(status)) {
+                return errorResponse(res, 'Invalid task status', 400);
+            }
+
+            if (req.user.role === 'EMPLOYEE') {
+                let effectiveEmployeeId = req.user.employeeId;
+                if (!effectiveEmployeeId && req.user.userId) {
+                    const user = await require('../../config/db').user.findUnique({
+                        where: { id: req.user.userId },
+                        select: { employeeId: true }
+                    });
+                    effectiveEmployeeId = user?.employeeId;
+                }
+                await tasksService.assertEmployeeStatusChange(id, effectiveEmployeeId, status);
+            } else if (!['ADMIN', 'MANAGER'].includes(req.user.role)) {
+                return errorResponse(res, 'You cannot update task status', 403);
+            }
+
             const task = await tasksService.updateTaskStatus(id, status);
             return successResponse(res, task, 'Task status updated successfully');
         } catch (error) {
-            return errorResponse(res, error.message);
+            return errorResponse(res, error.message, error.statusCode || 500);
         }
     }
 

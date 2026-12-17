@@ -20,6 +20,7 @@ import { useRealTime } from '../hooks/RealTimeContext';
 import { useAuthStore } from '../store/authStore';
 import { useProjectStore } from '../store/projectStore';
 import { cn } from '../utils/cn';
+import { projectStatusLabel, formatProjectDate, isProjectOverdue } from '../utils/projectStatus';
 
 export function Projects() {
     const navigate = useNavigate();
@@ -44,12 +45,15 @@ export function Projects() {
 
     const handleDownload = () => {
         const rows = [
-            ['Project Name', 'Assignees', 'Tasks', 'Bill Rate', 'Total Costs'],
+            ['Project Name', 'Client', 'Status', 'Deadline', 'Manager', 'Assignees', 'Tasks', 'Bill Rate', 'Total Costs'],
             ...projects.map(p => [
-                p.projectName, p.assignees, p.tasks, `$${p.billRate}`, `$${p.totalCosts}`
+                p.projectName, p.clientName || '', projectStatusLabel(p.status), p.dueDate ? String(p.dueDate).slice(0, 10) : '',
+                p.managerName || '', p.assignees, p.tasks, `$${p.billRate}`, `$${p.totalCosts}`
             ])
         ];
-        const csv = rows.map(r => r.join(',')).join('\n');
+        // Quote every cell, and stop text being run as a spreadsheet formula
+        const cell = (value) => `"${String(value ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+        const csv = rows.map(r => r.map(cell).join(',')).join('\n');
         const blob = new Blob([csv], { type: 'text/csv' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a'); a.href = url; a.download = 'projects.csv'; a.click();
@@ -88,7 +92,7 @@ export function Projects() {
                     </div>
                     <input
                         type="text"
-                        placeholder="Search projects by name..."
+                        placeholder="Search by project or client name..."
                         value={projectSearch}
                         onChange={(e) => setProjectSearch(e.target.value)}
                         className="w-full h-11 bg-[#EEE8DD] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] rounded-xl pl-11 pr-4 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] focus:ring-2 focus:ring-[#B9955B]/20 focus:border-[#B9955B] outline-none transition-all placeholder:text-[#777367] dark:placeholder:text-[#888173] shadow-warm-xs"
@@ -134,7 +138,7 @@ export function Projects() {
                         {(() => {
                             if (loading) return <div className="text-center py-20 font-semibold text-xs text-[#777367] dark:text-[#B8B3A7] animate-pulse">Fetching project data...</div>;
 
-                                const filtered = projects.filter(p => (p.projectName || p.name || '').toLowerCase().includes(projectSearch.toLowerCase()));
+                                const filtered = projects.filter(p => `${p.projectName || p.name || ''} ${p.clientName || ''}`.toLowerCase().includes(projectSearch.toLowerCase()));
                                 if (filtered.length === 0) {
                                     return (
                                         <div className="flex flex-col items-center justify-center py-20 text-center col-span-full bg-[#FBF9F5] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] p-8">
@@ -167,6 +171,18 @@ export function Projects() {
                                             </div>
                                             <div className="flex flex-col gap-0.5 min-w-0">
                                                 <span className="text-xs sm:text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] truncate">{project.projectName || project.name}</span>
+                                                <span className="text-[10px] text-[#777367] dark:text-[#B8B3A7] truncate">
+                                                    {[
+                                                        project.clientName,
+                                                        role !== 'EMPLOYEE' ? projectStatusLabel(project.status) : null,
+                                                        project.managerName ? `Manager: ${project.managerName}` : null
+                                                    ].filter(Boolean).join(' · ')}
+                                                </span>
+                                                {project.dueDate && (
+                                                    <span className={cn("text-[10px]", isProjectOverdue(project) ? "text-[#A84B4B] font-bold" : "text-[#777367] dark:text-[#B8B3A7]")}>
+                                                        Due {formatProjectDate(project.dueDate)}{isProjectOverdue(project) ? ' · Overdue' : ''}
+                                                    </span>
+                                                )}
                                                 <span className="lg:hidden text-[10px] text-[#777367] dark:text-[#B8B3A7]">{project.tasks} Tasks active</span>
                                             </div>
                                         </div>
@@ -236,7 +252,7 @@ export function Projects() {
                                             ) : (
                                                 <div className="flex items-center justify-center gap-2 lg:col-span-4">
                                                     <span className="text-[10px] font-bold text-[#5E7D64] dark:text-[#8BB394] bg-[#5E7D64]/15 px-3 py-1 rounded-full border border-[#5E7D64]/30">
-                                                        Active Project
+                                                        {projectStatusLabel(project.status)}
                                                     </span>
                                                     <button
                                                         onClick={(e) => {

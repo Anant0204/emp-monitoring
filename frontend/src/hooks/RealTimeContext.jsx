@@ -25,6 +25,7 @@ import screenshotService from '../services/screenshotService';
 import notificationService from '../services/notificationService';
 import alertService from '../services/alertService';
 import useTaskStore from '../store/taskStore';
+import { projectStatusLabel } from '../utils/projectStatus';
 import { subscribeStaffStatus } from '../utils/staffSync';
 import { io } from 'socket.io-client';
 import { getSharedSocket } from './useSocket';
@@ -490,9 +491,9 @@ export function RealTimeProvider({ children }) {
                     projects: projectsData.map(p => ({
                         id: p.id,
                         name: p.projectName || p.name,
-                        client: p.client || 'Internal',
+                        client: p.clientName || p.client || 'Internal',
                         progress: p.progress !== undefined ? parseInt(p.progress) : 0,
-                        status: p.status || 'Active',
+                        status: projectStatusLabel(p.status),
                         color: p.color || 'bg-indigo-500',
                         taskCount: p.tasks || 0,
                         tasks: p.tasks || 0,
@@ -890,6 +891,12 @@ export function RealTimeProvider({ children }) {
             syncTasks();
         };
 
+        // Timer stopped or started elsewhere (clock-out, break, another device)
+        const handleTimerChange = () => {
+            useTaskStore.getState().syncTimer();
+            syncTasks();
+        };
+
         const handleProjectUpdate = (data) => {
             console.log('RealTimeContext: Project updated:', data);
             syncProjects();
@@ -986,6 +993,8 @@ export function RealTimeProvider({ children }) {
         socket.on('goal:update', handleGoalUpdate);
         socket.on('attendance:update', handleAttendanceUpdate);
         socket.on('task:update', handleTaskUpdate);
+        socket.on('task:timer:started', handleTimerChange);
+        socket.on('task:timer:stopped', handleTimerChange);
         socket.on('project:update', handleProjectUpdate);
         socket.on('team:update', handleTeamUpdate);
         socket.on('goal:new', handleGoalNew);
@@ -1004,6 +1013,8 @@ export function RealTimeProvider({ children }) {
             socket.off('goal:update', handleGoalUpdate);
             socket.off('attendance:update', handleAttendanceUpdate);
             socket.off('task:update', handleTaskUpdate);
+            socket.off('task:timer:started', handleTimerChange);
+            socket.off('task:timer:stopped', handleTimerChange);
             socket.off('project:update', handleProjectUpdate);
             socket.off('team:update', handleTeamUpdate);
             socket.off('goal:new', handleGoalNew);
@@ -1368,10 +1379,14 @@ export function RealTimeProvider({ children }) {
     }, []);
 
     // Task Timer Actions (Delegated to centralized useTaskStore)
-    const startTask = useCallback((taskId) => {
+    const startTask = useCallback(async (taskId) => {
         const targetTask = state.tasks?.find(t => t.id === taskId) || { id: taskId };
-        return taskTimer.startTask(targetTask);
-    }, [state.tasks, taskTimer]);
+        const started = await taskTimer.startTask(targetTask);
+        if (started) {
+            syncTasks();
+        }
+        return started;
+    }, [state.tasks, taskTimer, syncTasks]);
 
     const stopTask = useCallback(async () => {
         const result = await useTaskStore.getState().stopTask();

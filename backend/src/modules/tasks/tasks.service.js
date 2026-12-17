@@ -247,6 +247,11 @@ class TasksService {
             await this.recordStatusTransition(id, task.organizationId, existingTask.status, status, durationSeconds);
         }
 
+        const reassigned = existingTask && employeeId !== undefined && existingTask.employeeId !== employeeId;
+        if (status === 'FINALIZED' || reassigned) {
+            await this.stopTimersForTask(id);
+        }
+
         // Emit real-time event
         const io = getIO();
         if (io && task) {
@@ -269,6 +274,10 @@ class TasksService {
             await this.recordStatusTransition(id, task.organizationId, existingTask.status, status, durationSeconds);
         }
 
+        if (status === 'FINALIZED') {
+            await this.stopTimersForTask(id);
+        }
+
         // Emit real-time event
         const io = getIO();
         if (io && task) {
@@ -276,6 +285,47 @@ class TasksService {
         }
 
         return task;
+    }
+
+    /**
+     * Employees may only move their own task forward, up to Quality Assurance
+     */
+    async assertEmployeeStatusChange(id, employeeId, status) {
+        const order = ['BACKLOG', 'IN_OPERATIONS', 'QUALITY_ASSURANCE', 'FINALIZED'];
+        const deny = (message) => Object.assign(new Error(message), { statusCode: 403 });
+
+        const task = await prisma.task.findUnique({ where: { id }, select: { employeeId: true, status: true } });
+        if (!task) throw Object.assign(new Error('Task not found'), { statusCode: 404 });
+        if (!employeeId || task.employeeId !== employeeId) {
+            throw deny('You can only update your own tasks');
+        }
+        if (status === 'FINALIZED' || task.status === 'FINALIZED') {
+            throw deny('Only admins and managers can finalize or reopen a task');
+        }
+        if (order.indexOf(status) <= order.indexOf(task.status)) {
+            throw deny('You can only move a task forward');
+        }
+    }
+
+    /** Stop every running timer on a task */
+    async stopTimersForTask(taskId) {
+        const running = await prisma.taskTimeLog.findMany({
+            where: { taskId, isRunning: true },
+            select: { employeeId: true }
+        });
+        for (const { employeeId } of running) {
+            await this.stopActiveTimerForEmployee(employeeId);
+        }
+    }
+
+    /** Total time already recorded on a task, excluding any running timer */
+    async getTrackedSeconds(taskId) {
+        const [timer, activity, project] = await Promise.all([
+            prisma.taskTimeLog.aggregate({ where: { taskId, isRunning: false }, _sum: { duration: true } }),
+            prisma.activityLog.aggregate({ where: { taskId }, _sum: { duration: true } }),
+            prisma.projectTimeLog.aggregate({ where: { taskId }, _sum: { duration: true } })
+        ]);
+        return (timer._sum.duration || 0) + (activity._sum.duration || 0) + (project._sum.duration || 0);
     }
 
     formatDuration(seconds) {
@@ -372,8 +422,14 @@ class TasksService {
             throw err;
         }
 
+        if (task.status === 'FINALIZED') {
+            const err = new Error('Cannot track time on a finalized task');
+            err.statusCode = 400;
+            throw err;
+        }
+
         // 4. Guard: Employee assignment (for EMPLOYEE role)
-        if (userRole === 'EMPLOYEE' && task.employeeId && task.employeeId !== employeeId) {
+        if (userRole === 'EMPLOYEE' && task.employeeId !== employeeId) {
             const err = new Error('Cannot track time on a task assigned to another employee');
             err.statusCode = 403;
             throw err;
@@ -436,7 +492,12 @@ class TasksService {
             });
         }
 
-        return newTimer;
+        // Starting work moves a Backlog task forward
+        if (task.status === 'BACKLOG') {
+            await this.updateTaskStatus(taskId, 'IN_OPERATIONS');
+        }
+
+        return { ...newTimer, priorSeconds: await this.getTrackedSeconds(taskId) };
     }
 
     async stopTimer(taskId, employeeId, organizationId) {
@@ -549,9 +610,12 @@ class TasksService {
         const now = Date.now();
         const elapsedSeconds = Math.max(0, Math.floor((now - new Date(activeTimer.startTime).getTime()) / 1000));
 
+        const priorSeconds = await this.getTrackedSeconds(activeTimer.taskId);
+
         return {
             active: true,
             session: {
+                priorSeconds,
                 id: activeTimer.id,
                 taskId: activeTimer.taskId,
                 taskName: activeTimer.task.name,

@@ -10,6 +10,7 @@ import {
     Target
 } from 'lucide-react';
 import { cn } from '../utils/cn';
+import { projectStatusLabel, formatProjectDate, isProjectOverdue } from '../utils/projectStatus';
 
 export function ProjectDetailModal({ isOpen, onClose, project }) {
     if (!isOpen || !project) return null;
@@ -90,6 +91,22 @@ export function ProjectDetailModal({ isOpen, onClose, project }) {
                                 {project.description || "No description provided."}
                             </p>
                         </div>
+                    </div>
+
+                    {/* Project information */}
+                    <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+                        {[
+                            ['Client', project.clientName || '-'],
+                            ['Status', projectStatusLabel(project.status)],
+                            ['Start Date', formatProjectDate(project.startDate)],
+                            ['Deadline', formatProjectDate(project.dueDate) + (isProjectOverdue(project) ? ' (Overdue)' : '')],
+                            ['Manager', project.managerName || '-']
+                        ].map(([title, value]) => (
+                            <div key={title} className="min-w-0">
+                                <span className="text-[9px] font-black text-[#8C8270] dark:text-[#9E9789] uppercase tracking-widest block mb-1">{title}</span>
+                                <span className="text-[12px] font-bold text-[#29291F] dark:text-[#F5F1E9] break-words">{value}</span>
+                            </div>
+                        ))}
                     </div>
 
                     {/* Content Tabs Header */}

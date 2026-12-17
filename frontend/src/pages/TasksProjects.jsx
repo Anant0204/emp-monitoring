@@ -807,7 +807,8 @@ const KanbanColumn = ({ title, tasks, status, color, onAdd, updateTaskStatus, on
                     const canManageTasks = ['ADMIN', 'MANAGER'].includes(role?.toUpperCase());
                     const canEdit = canManageTasks;
                     const canDelete = canManageTasks;
-                    const canMove = canManageTasks;
+                    // Employees move their own task forward, up to Quality Assurance
+                    const canMove = canManageTasks || (role?.toUpperCase() === 'EMPLOYEE' && (status === 'BACKLOG' || status === 'IN_OPERATIONS'));
 
                     const handleAdvanceStage = async (e) => {
                         e.stopPropagation();
@@ -1236,7 +1237,7 @@ export function TasksProjects() {
     // Goals State (Lifted from context)
     const goals = contextGoals;
 
-    const openTaskModal = (status = 'To Do') => {
+    const openTaskModal = (status = 'Backlog') => {
         setTaskModalDefaultStatus(status);
         setIsTaskModalOpen(true);
     };
@@ -1567,12 +1568,12 @@ export function TasksProjects() {
             const inOps = pTasks.filter(t => normalizeTaskStatus(t.status) === 'In Operations').length;
             const inQA = pTasks.filter(t => normalizeTaskStatus(t.status) === 'Quality Assurance').length;
 
-            // Tracked time in hours: sum task durations + actual tracked
-            const trackedSec = pTasks.reduce((acc, t) => {
+            // Tracked time in hours: both totals include task timer time, so take the larger, not the sum
+            const trackedSec = Math.max(p.totalSeconds || 0, pTasks.reduce((acc, t) => {
                 const duration = taskDurations?.[t.id] || 0;
                 const actual = t.actualSeconds || (t.actualHours ? t.actualHours * 3600 : 0);
                 return acc + Math.max(duration, actual);
-            }, 0) + (p.totalSeconds || 0);
+            }, 0));
 
             const hours = Math.round((trackedSec / 3600) * 10) / 10;
 
@@ -1719,7 +1720,7 @@ export function TasksProjects() {
                             <div className="flex items-center gap-2 shrink-0">
                                 <FilterDropdown />
                                 {(role === 'ADMIN' || role === 'MANAGER') && (
-                                    <button onClick={() => openTaskModal('Working on it')} className="h-9 px-3.5 bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] rounded-xl font-semibold text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-warm-xs active:scale-95 whitespace-nowrap">
+                                    <button onClick={() => openTaskModal('Backlog')} className="h-9 px-3.5 bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] rounded-xl font-semibold text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-warm-xs active:scale-95 whitespace-nowrap">
                                         <Plus size={14} strokeWidth={2.5} />
                                         <span>Create & Assign Task</span>
                                     </button>

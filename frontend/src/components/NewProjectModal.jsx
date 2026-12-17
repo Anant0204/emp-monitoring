@@ -1,9 +1,15 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, Check, Users, Search } from 'lucide-react';
 import { useProjectStore } from '../store/projectStore';
+import { PROJECT_STATUS_LABELS, toDateInput } from '../utils/projectStatus';
 
 export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], initialData = null }) {
-    const { createProject, updateProject } = useProjectStore();
+    const { createProject, updateProject, fetchProjects } = useProjectStore();
+    const [clientName, setClientName] = useState('');
+    const [status, setStatus] = useState('ACTIVE');
+    const [startDate, setStartDate] = useState('');
+    const [dueDate, setDueDate] = useState('');
+    const [managerId, setManagerId] = useState('');
     const [projectName, setProjectName] = useState('');
     const [projectBillRate, setProjectBillRate] = useState('0');
     const [projectBudget, setProjectBudget] = useState('0');
@@ -27,9 +33,26 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
             setDescription('');
             setSelectedEmployeeIds([]);
         }
+        setClientName(initialData?.clientName || '');
+        setStatus(initialData?.status || 'ACTIVE');
+        setStartDate(toDateInput(initialData?.startDate));
+        setDueDate(toDateInput(initialData?.dueDate));
+        setManagerId(initialData?.managerId || '');
         setShowError(false);
         setEmployeeSearch('');
     }, [initialData, isOpen]);
+
+    const managerOptions = useMemo(() => {
+        const list = (employees || [])
+            .filter(emp => ['ADMIN', 'MANAGER'].includes((emp.role || emp.user?.role || '').toUpperCase())
+                && (emp.status || '').toUpperCase() !== 'DEACTIVATED')
+            .map(emp => ({ id: emp.id, name: emp.fullName || emp.name }));
+        // Keep the saved manager selectable even if this user's list does not include them
+        if (initialData?.managerId && !list.some(m => m.id === initialData.managerId)) {
+            list.push({ id: initialData.managerId, name: initialData.managerName || 'Current manager' });
+        }
+        return list;
+    }, [employees, initialData]);
 
     const assignableEmployees = useMemo(() => {
         return (employees || []).filter(emp => {
@@ -65,6 +88,11 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
             billRate: Number(projectBillRate) || 0,
             budget: Number(projectBudget) || 0,
             employeeIds: selectedEmployeeIds,
+            clientName: clientName.trim(),
+            status,
+            startDate,
+            dueDate,
+            managerId,
         };
 
         try {
@@ -74,6 +102,7 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
             } else {
                 await createProject(projectData);
             }
+            await fetchProjects();
             onClose();
             if (!initialData) {
                 setProjectName('');
@@ -140,6 +169,39 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
                                 }`}
                             />
                             {showError && <p className="text-[10px] text-[#A84B4B] font-bold">Project name is required</p>}
+                        </div>
+
+                        {/* Client, status, dates and manager */}
+                        <div className="grid grid-cols-2 gap-3.5">
+                            <div className="space-y-1.5">
+                                <label className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block">Client Name</label>
+                                <input type="text" maxLength={150} value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="e.g. ABC Traders" className="w-full bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none transition-all focus:border-[#B9955B]" />
+                            </div>
+                            <div className="space-y-1.5">
+                                <label className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block">Status</label>
+                                <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none transition-all focus:border-[#B9955B]">
+                                    {Object.entries(PROJECT_STATUS_LABELS).map(([value, text]) => (
+                                        <option key={value} value={value}>{text}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="space-y-1.5">
+                                <label className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block">Start Date</label>
+                                <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none transition-all focus:border-[#B9955B]" />
+                            </div>
+                            <div className="space-y-1.5">
+                                <label className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block">Deadline</label>
+                                <input type="date" min={startDate || undefined} value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="w-full bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none transition-all focus:border-[#B9955B]" />
+                            </div>
+                            <div className="space-y-1.5 col-span-2">
+                                <label className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block">Project Manager</label>
+                                <select value={managerId} onChange={(e) => setManagerId(e.target.value)} className="w-full bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none transition-all focus:border-[#B9955B]">
+                                    <option value="">Not assigned</option>
+                                    {managerOptions.map(m => (
+                                        <option key={m.id} value={m.id}>{m.name}</option>
+                                    ))}
+                                </select>
+                            </div>
                         </div>
 
                         {/* Bill Rate & Budget (2 columns) */}

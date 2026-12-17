@@ -1,13 +1,22 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import taskService from '../services/taskService';
-import activityService from '../services/activityService';
 import { toast } from '../utils/toastManager';
 import { useAuthStore } from './authStore';
 
 // Module-level interval holders (singleton across app)
 let tickerInterval = null;
-let heartbeatInterval = null;
+let syncInterval = null;
+let timerVersion = 0; // bumps on start/stop so a slower sync cannot overwrite them
+
+const IDLE_TIMER = {
+    activeTask: null,
+    isRunning: false,
+    startTime: null,
+    accumulatedElapsedSeconds: 0,
+    seconds: 0,
+    assignedEmployeeId: null
+};
 
 export function formatDuration(totalSeconds) {
     const sec = Math.max(0, Number(totalSeconds) || 0);
@@ -46,42 +55,10 @@ function startInternalTicker(set, get) {
     }, 1000);
 }
 
-function startHeartbeat(set, get) {
-    if (heartbeatInterval) clearInterval(heartbeatInterval);
-
-    heartbeatInterval = setInterval(async () => {
-        const state = get();
-        if (!state.isRunning || !state.activeTask) {
-            clearInterval(heartbeatInterval);
-            heartbeatInterval = null;
-            return;
-        }
-
-        try {
-            const authUser = useAuthStore.getState().user;
-            const employeeId = authUser?.employeeId || authUser?.id || state.assignedEmployeeId;
-            const organizationId = authUser?.organizationId || 'default-org-id';
-
-            const currentElapsed = state.getElapsedSeconds();
-            const unloggedSeconds = Math.max(0, currentElapsed - (state.lastLoggedSeconds || 0));
-
-            // Behavior A: Heartbeat logs only incremental unlogged seconds (at least 60s)
-            if (unloggedSeconds >= 60 && employeeId && state.activeTask?.id) {
-                await activityService.logActivity({
-                    employeeId,
-                    organizationId,
-                    activityType: 'ACTIVE',
-                    duration: unloggedSeconds,
-                    taskId: state.activeTask.id,
-                    appWebsite: 'Web Dashboard (Task Heartbeat)'
-                });
-                // Update lastLoggedSeconds upon successful log so time is never double-counted
-                set({ lastLoggedSeconds: (state.lastLoggedSeconds || 0) + unloggedSeconds });
-            }
-        } catch (err) {
-            console.warn('[TaskTimer] Periodic heartbeat failed (will retry next interval without data loss):', err.message);
-        }
-    }, 60000);
+// The server owns the timer; refresh so clock-out, break or another device shows up here
+function startTimerSync(get) {
+    if (syncInterval) return;
+    syncInterval = setInterval(() => get().syncTimer(), 30000);
 }
 
 function stopInternalTimers() {
@@ -89,10 +66,19 @@ function stopInternalTimers() {
         clearInterval(tickerInterval);
         tickerInterval = null;
     }
-    if (heartbeatInterval) {
-        clearInterval(heartbeatInterval);
-        heartbeatInterval = null;
-    }
+}
+
+// Show a timer that is running on the server
+function showRunningTimer(set, get, activeTask, priorSeconds, elapsedSeconds) {
+    set({
+        activeTask,
+        isRunning: true,
+        startTime: Date.now() - elapsedSeconds * 1000,
+        accumulatedElapsedSeconds: priorSeconds,
+        assignedEmployeeId: useAuthStore.getState().user?.employeeId || null,
+        seconds: priorSeconds + elapsedSeconds
+    });
+    startInternalTicker(set, get);
 }
 
 export const useTaskStore = create(
@@ -115,10 +101,9 @@ export const useTaskStore = create(
             isRunning: false,
             startTime: null, // timestamp (epoch ms)
             accumulatedElapsedSeconds: 0,
-            lastLoggedSeconds: 0, // Behavior A: tracks seconds already sent to backend to prevent double-counting
             assignedEmployeeId: null,
             seconds: 0, // Current reactive seconds for UI rendering
-            taskDurations: {}, // { [taskId]: totalSecondsTracked }
+            taskDurations: {}, // Unused: task totals come from the server
 
             // --- Accurate Duration Calculation ---
             getElapsedSeconds: () => {
@@ -131,10 +116,8 @@ export const useTaskStore = create(
             },
 
             // --- Start Task Action ---
-            startTask: (task, customEmployeeId = null) => {
+            startTask: async (task) => {
                 const state = get();
-                const authUser = useAuthStore.getState().user;
-                const employeeId = customEmployeeId || authUser?.employeeId || authUser?.id;
 
                 if (!task || !task.id) {
                     toast.error('Invalid task selected');
@@ -145,6 +128,8 @@ export const useTaskStore = create(
                     toast.info('Completed tasks cannot be tracked.');
                     return false;
                 }
+
+                if (state.timerActionLoading) return false;
 
                 // Guard against concurrent running tasks
                 if (state.isRunning) {
@@ -158,35 +143,28 @@ export const useTaskStore = create(
                     return false;
                 }
 
-                const now = Date.now();
-                const storedDuration = Number(state.taskDurations?.[task.id]) || 0;
-                const backendDuration = Number(
-                    task.actualSeconds ?? task.totalSeconds ?? (task.actualHours ? Math.round(Number(task.actualHours) * 3600) : 0)
-                ) || 0;
-                const priorSeconds = Math.max(0, storedDuration, backendDuration);
-
-                const taskPayload = {
-                    id: task.id,
-                    title: task.title || task.name || 'Untitled Task',
-                    projectId: task.projectId || task.project?.id || null,
-                    projectName: task.project || task.project?.name || ''
-                };
-
-                set({
-                    activeTask: taskPayload,
-                    isRunning: true,
-                    startTime: now,
-                    accumulatedElapsedSeconds: priorSeconds,
-                    lastLoggedSeconds: priorSeconds,
-                    assignedEmployeeId: employeeId,
-                    seconds: priorSeconds
-                });
-
-                startInternalTicker(set, get);
-                startHeartbeat(set, get);
-
-                toast.success(`Started tracking: ${taskPayload.title}`);
-                return true;
+                timerVersion += 1;
+                set({ timerActionLoading: true });
+                try {
+                    const response = await taskService.startTimer(task.id);
+                    const title = task.title || task.name || 'Untitled Task';
+                    showRunningTimer(set, get, {
+                        id: task.id,
+                        title,
+                        projectId: task.projectId || task.project?.id || null,
+                        projectName: task.project?.name || task.project || ''
+                    }, Number(response.data?.priorSeconds) || 0, 0);
+                    startTimerSync(get);
+                    toast.success(`Started tracking: ${title}`);
+                    return true;
+                } catch (err) {
+                    // apiClient already shows the server message (e.g. not clocked in)
+                    console.warn('[TaskTimer] Could not start timer:', err.message);
+                    return false;
+                } finally {
+                    timerVersion += 1;
+                    set({ timerActionLoading: false });
+                }
             },
 
             // --- Stop Task Action ---
@@ -198,90 +176,79 @@ export const useTaskStore = create(
 
                 const finalSeconds = get().getElapsedSeconds();
                 const stoppedTask = state.activeTask;
-                // Behavior A: Stop task logs ONLY the remaining unlogged delta seconds
-                const unloggedSeconds = Math.max(0, finalSeconds - (state.lastLoggedSeconds || 0));
 
+                timerVersion += 1;
                 stopInternalTimers();
+                set({ ...IDLE_TIMER, timerActionLoading: true });
 
-                const updatedDurations = stoppedTask?.id ? {
-                    ...(state.taskDurations || {}),
-                    [stoppedTask.id]: finalSeconds
-                } : (state.taskDurations || {});
-
-                // Optimistically stop the timer immediately so the UI responds instantly
-                set({
-                    activeTask: null,
-                    isRunning: false,
-                    startTime: null,
-                    accumulatedElapsedSeconds: 0,
-                    lastLoggedSeconds: 0,
-                    seconds: 0,
-                    assignedEmployeeId: null,
-                    taskDurations: updatedDurations,
-                    timerActionLoading: true
-                });
-
+                let failed = false;
                 try {
-                    // Only log unlogged delta seconds if > 0 (prevents double-counting with heartbeats)
-                    if (stoppedTask?.id && unloggedSeconds > 0) {
-                        const authUser = useAuthStore.getState().user;
-                        const employeeId = authUser?.employeeId || authUser?.id || state.assignedEmployeeId;
-                        const organizationId = authUser?.organizationId || 'default-org-id';
-
-                        if (employeeId) {
-                            await activityService.logActivity({
-                                employeeId,
-                                organizationId,
-                                activityType: 'ACTIVE',
-                                duration: unloggedSeconds,
-                                taskId: stoppedTask.id,
-                                appWebsite: 'Web Dashboard (Task Complete)'
-                            });
-                        }
-                    }
-                    try {
-                        await get().fetchBoardTasks();
-                    } catch (_) {}
+                    await taskService.stopTimer();
                     toast.success(`Stopped tracking "${stoppedTask?.title || 'Task'}" (${formatDuration(finalSeconds)})`);
                 } catch (err) {
-                    console.error('[TaskTimer] Failed to log final task duration:', err);
-                    toast.error('Task stopped, but activity log failed to sync to server');
+                    failed = true;
+                    console.warn('[TaskTimer] Could not stop timer:', err.message);
                 } finally {
+                    timerVersion += 1;
                     set({ timerActionLoading: false });
                 }
 
+                // If the request failed, show whatever the server says is true
+                if (failed) await get().syncTimer();
+                try {
+                    await get().fetchBoardTasks();
+                } catch (_) {}
+
                 return { task: stoppedTask, durationSeconds: finalSeconds };
+            },
+
+            // --- Read the running timer from the server ---
+            syncTimer: async () => {
+                const { role, user } = useAuthStore.getState();
+                if (!user || role !== 'EMPLOYEE') {
+                    if (syncInterval) {
+                        clearInterval(syncInterval);
+                        syncInterval = null;
+                    }
+                    stopInternalTimers();
+                    set(IDLE_TIMER);
+                    return;
+                }
+                if (get().timerActionLoading) return;
+
+                const version = timerVersion;
+                try {
+                    const response = await taskService.getActiveTimer();
+                    if (version !== timerVersion) return;
+                    const session = response.data?.session;
+                    if (!session) {
+                        stopInternalTimers();
+                        set(IDLE_TIMER);
+                        return;
+                    }
+                    showRunningTimer(set, get, {
+                        id: session.taskId,
+                        title: session.taskName || 'Untitled Task',
+                        projectId: session.projectId || null,
+                        projectName: session.projectName || ''
+                    }, Number(session.priorSeconds) || 0, Number(session.elapsedSeconds) || 0);
+                } catch (err) {
+                    console.warn('[TaskTimer] Timer sync failed:', err.message);
+                }
             },
 
             // --- Restore Active Task on Auth/Refresh ---
             restoreActiveTask: (currentEmployeeId) => {
                 const state = get();
-                if (!state.activeTask) return;
 
-                // Guard: Do not restore task belonging to a different employee
+                // Guard: Do not show a timer belonging to a different employee
                 if (currentEmployeeId && state.assignedEmployeeId && state.assignedEmployeeId !== currentEmployeeId) {
-                    console.log('[TaskTimer] Discarding timer: belongs to different employee');
                     stopInternalTimers();
-                    set({
-                        activeTask: null,
-                        isRunning: false,
-                        startTime: null,
-                        accumulatedElapsedSeconds: 0,
-                        lastLoggedSeconds: 0,
-                        seconds: 0,
-                        assignedEmployeeId: null
-                    });
-                    return;
+                    set(IDLE_TIMER);
                 }
 
-                // If running, compute true elapsed from timestamp and restart tickers
-                if (state.isRunning && state.startTime) {
-                    const trueElapsed = get().getElapsedSeconds();
-                    set({ seconds: trueElapsed });
-                    startInternalTicker(set, get);
-                    startHeartbeat(set, get);
-                    console.log(`[TaskTimer] Restored active task "${state.activeTask.title}" (${trueElapsed}s elapsed)`);
-                }
+                if (useAuthStore.getState().role === 'EMPLOYEE') startTimerSync(get);
+                get().syncTimer();
             },
 
             // --- Existing CRUD Actions (Preserved & Role-Scoped) ---
@@ -366,15 +333,13 @@ export const useTaskStore = create(
             }
         }),
         {
-            name: 'dsp-task-timer-v2',
+            name: 'dsp-task-timer-v3', // v3: drops durations saved by the old browser-only timer
             partialize: (state) => ({
                 activeTask: state.activeTask,
                 isRunning: state.isRunning,
                 startTime: state.startTime,
                 accumulatedElapsedSeconds: state.accumulatedElapsedSeconds,
-                lastLoggedSeconds: state.lastLoggedSeconds || 0,
-                assignedEmployeeId: state.assignedEmployeeId,
-                taskDurations: state.taskDurations
+                assignedEmployeeId: state.assignedEmployeeId
             }),
             onRehydrateStorage: () => (state) => {
                 if (state && state.isRunning && state.startTime) {
@@ -383,7 +348,6 @@ export const useTaskStore = create(
                     // Auto-start ticker on rehydrate in browser
                     if (typeof window !== 'undefined') {
                         startInternalTicker(useTaskStore.setState, useTaskStore.getState);
-                        startHeartbeat(useTaskStore.setState, useTaskStore.getState);
                     }
                 }
             }
