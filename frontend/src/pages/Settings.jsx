@@ -6,6 +6,7 @@ import {
     Building,
     LineChart,
     Search,
+    Sparkles,
     ChevronRight,
     Users
 } from 'lucide-react';
@@ -57,6 +58,13 @@ export function Settings() {
             description: "Manage your productivity labels on an organization, team and individual level.",
             path: "/settings/productivity/apps",
             badge: "Core",
+            iconBg: "bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400 border-primary-200/80 dark:border-primary-800/80"
+        },
+        {
+            icon: Sparkles,
+            title: "AI Control",
+            description: "Turn the AI assistant on or off, choose the data it may read and set a daily limit.",
+            path: "/settings/ai-control",
             iconBg: "bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400 border-primary-200/80 dark:border-primary-800/80"
         },
         {

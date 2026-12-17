@@ -34,6 +34,7 @@ import { SecurityAlerts } from './pages/settings/alerts/SecurityAlerts';
 import { ShiftScheduling } from './pages/settings/alerts/ShiftScheduling';
 import { OtherAlerts } from './pages/settings/alerts/OtherAlerts';
 import { AuditLogs } from './pages/settings/AuditLogs';
+import { AiControl } from './pages/settings/AiControl';
 import { EmailReports } from './pages/settings/EmailReports';
 import { BillingLayout } from './pages/settings/billing/BillingLayout';
 import { ManualTime } from './pages/settings/ManualTime';
@@ -220,6 +221,11 @@ function App() {
                                             </RoleRoute>
                                         } />
 
+                                        <Route path="settings/ai-control" element={
+                                            <RoleRoute allowedRoles={['ADMIN']}>
+                                                <AiControl />
+                                            </RoleRoute>
+                                        } />
                                         <Route path="settings/audit-logs" element={
                                             <RoleRoute allowedRoles={['ADMIN']}>
                                                 <AuditLogs />

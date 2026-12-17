@@ -8,6 +8,7 @@ import { ProfileDropdown } from '../components/header/ProfileDropdown';
 import { HeaderTaskTimer } from '../components/header/HeaderTaskTimer';
 import { useRealTime } from '../hooks/RealTimeContext';
 import { WebTrackerAgent } from '../components/agent/WebTrackerAgent';
+import { AiAssistantButton } from '../components/ai/AiAssistantButton';
 
 export function Header({ onMenuClick }) {
     const { theme, toggleTheme } = useTheme();
@@ -56,6 +57,7 @@ export function Header({ onMenuClick }) {
             <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3.5">
                 <HeaderTaskTimer />
                 <WebTrackerAgent />
+                {role === 'ADMIN' && <AiAssistantButton />}
 
                 <button
                     onClick={toggleTheme}

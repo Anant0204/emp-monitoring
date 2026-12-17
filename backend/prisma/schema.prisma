@@ -74,6 +74,8 @@ model Organization {
   videoRecordings         VideoRecording[]
   workZones               WorkZone[]
   idleSessions            IdleSession[]
+  aiSetting               AiSetting?
+  aiUsageLogs             AiUsageLog[]
 
   @@map("organizations")
 }
@@ -1076,4 +1078,38 @@ model TaskComment {
   @@index([taskId])
   @@index([authorId])
   @@map("task_comments")
+}
+
+// AI assistant: one settings row per organization, controlled by ADMIN only.
+model AiSetting {
+  organizationId     String       @id
+  enabled            Boolean      @default(false)
+  dailyQuestionLimit Int          @default(50)
+  allowProductivity  Boolean      @default(true)
+  allowAttendance    Boolean      @default(true)
+  allowAppUsage      Boolean      @default(true)
+  allowProjectsTasks Boolean      @default(true)
+  allowPayroll       Boolean      @default(false)
+  allowLocation      Boolean      @default(false)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("ai_settings")
+}
+
+model AiUsageLog {
+  id             String       @id @default(uuid())
+  organizationId String
+  employeeId     String
+  question       String       @db.Text
+  answer         String?      @db.LongText
+  status         String       @default("SUCCESS")
+  inputTokens    Int          @default(0)
+  outputTokens   Int          @default(0)
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@map("ai_usage_logs")
 }
