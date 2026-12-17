@@ -159,7 +159,17 @@ class ProjectsService {
             },
         });
 
-        return projects.map(project => {
+        const viewer = filter.viewerEmployeeId;
+
+        return projects.map(fullProject => {
+            const project = viewer
+                ? {
+                    ...fullProject,
+                    tasks: (fullProject.tasks || []).filter(t => t.employeeId === viewer),
+                    timeLogs: (fullProject.timeLogs || []).filter(log => log.employeeId === viewer),
+                    _count: undefined
+                }
+                : fullProject;
             const projectTimeLogsSec = (project.timeLogs || []).reduce((acc, log) => acc + (log.duration || 0), 0);
             const taskTimeLogsSec = (project.tasks || []).reduce((acc, t) => {
                 const logsSec = (t.timeLogs || []).reduce((sum, tl) => sum + (tl.duration || 0), 0);
@@ -179,7 +189,7 @@ class ProjectsService {
             // Combine both project assignments and task assignees
             const allAssigneeIds = new Set([
                 ...project.assignments.map(a => a.employeeId),
-                ...project.tasks.map(t => t.employeeId).filter(Boolean)
+                ...fullProject.tasks.map(t => t.employeeId).filter(Boolean)
             ]);
 
             const completedTasks = (project.tasks || []).filter(t => t.status === 'FINALIZED').length;
@@ -190,11 +200,11 @@ class ProjectsService {
 
             const assignedEmployees = [
                 ...project.assignments.map(a => a.employee?.fullName).filter(Boolean),
-                ...project.tasks.map(t => t.employee?.fullName).filter(Boolean)
+                ...fullProject.tasks.map(t => t.employee?.fullName).filter(Boolean)
             ];
             const uniqueAssigneeNames = Array.from(new Set(assignedEmployees));
 
-            return {
+            const result = {
                 id: project.id,
                 projectName: project.name,
                 name: project.name,
@@ -218,6 +228,13 @@ class ProjectsService {
                 description: project.description,
                 ...detailFields(project),
             };
+
+            if (viewer) {
+                delete result.billRate;
+                delete result.billableRate;
+                delete result.totalCosts;
+            }
+            return result;
         });
     }
 

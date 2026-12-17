@@ -10,9 +10,12 @@ import {
     Target
 } from 'lucide-react';
 import { cn } from '../utils/cn';
+import { useAuthStore } from '../store/authStore';
 import { projectStatusLabel, formatProjectDate, isProjectOverdue } from '../utils/projectStatus';
 
 export function ProjectDetailModal({ isOpen, onClose, project }) {
+    const { role } = useAuthStore();
+    const showMoney = role !== 'EMPLOYEE';
     if (!isOpen || !project) return null;
 
     const taskStatusColors = {
@@ -70,7 +73,8 @@ export function ProjectDetailModal({ isOpen, onClose, project }) {
                 {/* Body */}
                 <div className="p-6 md:p-8 overflow-y-auto scrollbar-thin flex-1">
                     {/* Stats Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                    <div className={cn("grid grid-cols-1 gap-4 mb-8", showMoney && "md:grid-cols-3")}>
+                        {showMoney && (<>
                         <div className="bg-[#EEE8DD]/50 dark:bg-[#1E2419] p-4 rounded-xl border border-[#D6CDBC] dark:border-[#384232]">
                             <span className="text-[9px] font-black text-[#8C8270] dark:text-[#9E9789] uppercase tracking-widest block mb-1">Budget</span>
                             <div className="flex items-end gap-1">
@@ -85,6 +89,7 @@ export function ProjectDetailModal({ isOpen, onClose, project }) {
                                 <span className="text-[10px] font-bold text-emerald-600/70 dark:text-emerald-500/70 mb-0.5">/ hour</span>
                             </div>
                         </div>
+                        </>)}
                         <div className="bg-[#EEE8DD]/50 dark:bg-[#1E2419] p-4 rounded-xl border border-[#D6CDBC] dark:border-[#384232]">
                             <span className="text-[9px] font-black text-[#B9955B] dark:text-[#D3B98D] uppercase tracking-widest block mb-1">Description</span>
                             <p className="text-[11px] font-bold text-[#6B6355] dark:text-[#C5BEB0] line-clamp-2 leading-relaxed">

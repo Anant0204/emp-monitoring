@@ -2002,7 +2002,9 @@ export function TasksProjects() {
                                     </div>
                                     <h4 className="text-lg font-black text-slate-900 dark:text-white mb-1 group-hover:text-indigo-600 transition-colors uppercase tracking-tight truncate" title={project.name}>{project.name}</h4>
                                     <p className="text-xs font-semibold text-slate-400 mb-1">Client: <span className="text-slate-800 dark:text-slate-200 font-bold">{project.client}</span></p>
-                                    <p className="text-[10px] font-bold text-indigo-500 mb-4 uppercase tracking-wider">Rate: ${project.billableRate}/h</p>
+                                    {role !== 'EMPLOYEE' && (
+                                        <p className="text-[10px] font-bold text-indigo-500 mb-4 uppercase tracking-wider">Rate: ${project.billableRate}/h</p>
+                                    )}
 
                                     <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                                         <div className="flex items-center justify-between text-xs">
