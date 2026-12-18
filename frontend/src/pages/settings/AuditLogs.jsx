@@ -41,6 +41,12 @@ export function AuditLogs() {
     const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
     const [isDateDropdownOpen, setIsDateDropdownOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const [currentPage, setCurrentPage] = useState(1);
+    const pageSize = 25;
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchQuery, filters]);
 
     useEffect(() => {
         fetchAuditLogs();
@@ -126,69 +132,70 @@ export function AuditLogs() {
     const activeFiltersCount = (filters.users.length > 0 ? 1 : 0) + (filters.userRoles.length > 0 ? 1 : 0);
 
     return (
-        <div className="max-w-[1400px] mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
+        <div className="max-w-[1400px] mx-auto space-y-3.5 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-6 relative">
+            <button
+                onClick={handleBack}
+                aria-label="Back"
+                className="mb-2 sm:mb-0 sm:absolute sm:left-0 sm:top-1 h-8 w-8 rounded-lg bg-[#EEE8DD] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] flex items-center justify-center text-[#29291F] dark:text-[#F5F1E9] hover:border-[#B9955B] transition-all shadow-warm-xs group cursor-pointer z-10"
+            >
+                <ChevronLeft size={16} className="group-hover:-translate-x-0.5 transition-transform text-[#B9955B]" />
+            </button>
             {/* Header */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div className="flex items-center gap-4">
-                    <button
-                        onClick={handleBack}
-                        className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-all hover:scale-105 shadow-sm"
-                    >
-                        <ChevronLeft size={20} />
-                    </button>
+            <div className="pt-1 sm:pl-12">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
                     <div>
-                        <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">
-                            <span className="hover:text-slate-600 transition-colors cursor-pointer" onClick={() => navigate(`${rolePath}/settings`)}>Settings</span>
+                        <nav className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#777367] mb-0.5">
+                            <span className="hover:text-[#29291F] transition-colors cursor-pointer" onClick={() => navigate(`${rolePath}/settings`)}>Settings</span>
                             <span>/</span>
-                            <span className="text-primary-600">Audit Logs</span>
+                            <span className="text-[#B9955B]">Audit Logs</span>
                         </nav>
-                        <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Audit Logs</h1>
+                        <h1 className="font-serif text-2xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight">Audit Logs</h1>
                     </div>
-                </div>
 
-                <div className="flex items-center gap-3">
-                    <div className="relative">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-                        <input
-                            type="text"
-                            placeholder="Search logs..."
-                            className="h-11 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl pl-12 pr-4 text-xs font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500/20 outline-none transition-all shadow-sm"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                        />
+                    <div className="flex items-center gap-2">
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#777367]" size={13} />
+                            <input
+                                type="text"
+                                placeholder="Search logs..."
+                                className="h-8 w-56 bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] rounded-lg pl-8 pr-3 text-xs font-medium text-[#29291F] dark:text-[#F5F1E9] focus:border-[#B9955B] outline-none transition-all shadow-warm-xs"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                            />
+                        </div>
                     </div>
                 </div>
             </div>
 
             {/* Controls */}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
                 {/* Date Filter */}
                 <div className="relative date-dropdown-container">
                     <button
                         onClick={() => setIsDateDropdownOpen(!isDateDropdownOpen)}
                         className={cn(
-                            "h-11 px-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-3 text-xs font-black uppercase tracking-widest transition-all shadow-sm hover:border-primary-500/50",
-                            filters.dateRange !== 'all' ? "text-primary-600 border-primary-500/30" : "text-slate-600 dark:text-slate-400"
+                            "h-8 px-2.5 rounded-lg bg-[#EEE8DD] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] flex items-center gap-1.5 text-[11px] font-semibold transition-all shadow-warm-xs hover:border-[#B9955B] cursor-pointer",
+                            filters.dateRange !== 'all' ? "text-[#B9955B] border-[#B9955B]" : "text-[#29291F] dark:text-[#F5F1E9]"
                         )}
                     >
-                        <CalendarIcon size={16} />
+                        <CalendarIcon size={12} className="text-[#B9955B]" />
                         {dateOptions.find(o => o.value === filters.dateRange)?.label || 'All Time'}
-                        <ChevronDown size={14} className={cn("transition-transform", isDateDropdownOpen && "rotate-180")} />
+                        <ChevronDown size={12} className={cn("transition-transform", isDateDropdownOpen && "rotate-180")} />
                     </button>
 
                     {isDateDropdownOpen && (
-                        <div className="absolute top-full left-0 mt-2 z-50 w-48 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-in fade-in slide-in-from-top-2">
+                        <div className="absolute top-full left-0 mt-1.5 z-50 w-44 bg-[#FBF9F5] dark:bg-[#252B20] rounded-xl shadow-xl border border-[#D6CDBC] dark:border-[#384232] overflow-hidden animate-in fade-in slide-in-from-top-2">
                             {dateOptions.map(opt => (
                                 <button
                                     key={opt.value}
                                     onClick={() => handleDateSelect(opt.value)}
                                     className={cn(
-                                        "w-full px-5 py-4 text-left text-xs font-black uppercase tracking-widest transition-all flex items-center justify-between",
-                                        filters.dateRange === opt.value ? "bg-primary-50 text-primary-600 dark:bg-primary-900/20" : "text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800"
+                                        "w-full px-3.5 py-2 text-left text-xs font-semibold transition-all flex items-center justify-between cursor-pointer",
+                                        filters.dateRange === opt.value ? "bg-[#EEE8DD] text-[#29291F] dark:bg-[#1E2419] dark:text-[#F5F1E9]" : "text-[#777367] hover:bg-[#EEE8DD]/50 dark:hover:bg-[#1E2419]/50"
                                     )}
                                 >
                                     {opt.label}
-                                    {filters.dateRange === opt.value && <Check size={14} />}
+                                    {filters.dateRange === opt.value && <Check size={12} className="text-[#B9955B]" />}
                                 </button>
                             ))}
                         </div>
@@ -200,28 +207,28 @@ export function AuditLogs() {
                     <button
                         onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
                         className={cn(
-                            "h-11 px-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-3 text-xs font-black uppercase tracking-widest transition-all shadow-sm hover:border-primary-500/50",
-                            activeFiltersCount > 0 ? "text-primary-600 bg-primary-50/50 border-primary-500/30" : "text-slate-600 dark:text-slate-400"
+                            "h-8 px-2.5 rounded-lg bg-[#EEE8DD] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] flex items-center gap-1.5 text-[11px] font-semibold transition-all shadow-warm-xs hover:border-[#B9955B] cursor-pointer",
+                            activeFiltersCount > 0 ? "text-[#B9955B] border-[#B9955B]" : "text-[#29291F] dark:text-[#F5F1E9]"
                         )}
                     >
-                        <Filter size={16} />
+                        <Filter size={12} className="text-[#B9955B]" />
                         Add Filter
-                        {activeFiltersCount > 0 && <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary-600 text-white text-[10px]">{activeFiltersCount}</span>}
-                        <ChevronDown size={14} className={cn("transition-transform", isFilterDropdownOpen && "rotate-180")} />
+                        {activeFiltersCount > 0 && <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#B9955B] text-white text-[9px]">{activeFiltersCount}</span>}
+                        <ChevronDown size={12} className={cn("transition-transform", isFilterDropdownOpen && "rotate-180")} />
                     </button>
 
                     {isFilterDropdownOpen && (
-                        <div className="absolute top-full left-0 mt-2 z-50 w-56 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-in fade-in slide-in-from-top-2">
-                            <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-800">
-                                <span className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Filter By</span>
+                        <div className="absolute top-full left-0 mt-1.5 z-50 w-48 bg-[#FBF9F5] dark:bg-[#252B20] rounded-xl shadow-xl border border-[#D6CDBC] dark:border-[#384232] overflow-hidden animate-in fade-in slide-in-from-top-2">
+                            <div className="px-3.5 py-2 border-b border-[#E5DED2] dark:border-[#384232]">
+                                <span className="text-[10px] font-bold text-[#777367] uppercase tracking-wider">Filter By</span>
                             </div>
-                            <button onClick={() => { setIsUserModalOpen(true); setIsFilterDropdownOpen(false); }} className="w-full px-5 py-4 text-left text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all flex items-center gap-3">
-                                <Users size={16} className="text-slate-400" /> Users
-                                {filters.users.length > 0 && <span className="ml-auto flex h-2 w-2 rounded-full bg-primary-500" />}
+                            <button onClick={() => { setIsUserModalOpen(true); setIsFilterDropdownOpen(false); }} className="w-full px-3.5 py-2 text-left text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#EEE8DD]/60 dark:hover:bg-[#1E2419] transition-all flex items-center gap-2.5 cursor-pointer">
+                                <Users size={13} className="text-[#777367]" /> Users
+                                {filters.users.length > 0 && <span className="ml-auto flex h-2 w-2 rounded-full bg-[#B9955B]" />}
                             </button>
-                            <button onClick={() => { setIsRoleModalOpen(true); setIsFilterDropdownOpen(false); }} className="w-full px-5 py-4 text-left text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all flex items-center gap-3">
-                                <Shield size={16} className="text-slate-400" /> User Roles
-                                {filters.userRoles.length > 0 && <span className="ml-auto flex h-2 w-2 rounded-full bg-primary-500" />}
+                            <button onClick={() => { setIsRoleModalOpen(true); setIsFilterDropdownOpen(false); }} className="w-full px-3.5 py-2 text-left text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#EEE8DD]/60 dark:hover:bg-[#1E2419] transition-all flex items-center gap-2.5 cursor-pointer">
+                                <Shield size={13} className="text-[#777367]" /> User Roles
+                                {filters.userRoles.length > 0 && <span className="ml-auto flex h-2 w-2 rounded-full bg-[#B9955B]" />}
                             </button>
                         </div>
                     )}
@@ -230,107 +237,108 @@ export function AuditLogs() {
                 {activeFiltersCount > 0 && (
                     <button
                         onClick={clearFilters}
-                        className="text-xs font-black text-slate-400 uppercase tracking-widest hover:text-primary-600 transition-colors flex items-center gap-2 px-3"
+                        className="text-[11px] font-semibold text-[#777367] hover:text-[#29291F] transition-colors flex items-center gap-1 px-2 cursor-pointer"
                     >
-                        <X size={14} /> Clear Applied
+                        <X size={12} /> Clear Applied
                     </button>
                 )}
             </div>
 
             {/* Table */}
-            <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden ring-1 ring-slate-200/50 dark:ring-slate-800/50">
+            <div className="bg-[#FBF9F5] dark:bg-[#252B20] rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden">
                 {isLoading ? (
-                    <div className="py-32 flex flex-col items-center justify-center text-center">
-                        <div className="h-10 w-10 border-4 border-primary-500 border-t-transparent rounded-full animate-spin mb-4" />
-                        <p className="text-slate-400 font-bold text-sm">Loading audit logs from database...</p>
+                    <div className="py-12 flex flex-col items-center justify-center text-center">
+                        <div className="h-7 w-7 border-3 border-[#B9955B] border-t-transparent rounded-full animate-spin mb-2" />
+                        <p className="text-[#777367] font-semibold text-xs">Loading audit logs from database...</p>
                     </div>
                 ) : filteredLogs.length === 0 ? (
-                    <div className="py-32 flex flex-col items-center justify-center text-center">
-                        <div className="h-24 w-24 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center text-slate-200 dark:text-slate-700 mb-8 border-4 border-white dark:border-slate-800 shadow-xl">
-                            <Monitor size={48} />
+                    <div className="py-10 flex flex-col items-center justify-center text-center">
+                        <div className="h-12 w-12 bg-[#EEE8DD] dark:bg-[#1E2419] rounded-xl flex items-center justify-center text-[#777367] mb-3">
+                            <Monitor size={24} />
                         </div>
-                        <h3 className="text-xl font-black text-slate-900 dark:text-white mb-2">No data for the selected period</h3>
-                        <p className="text-slate-400 font-bold text-sm max-w-sm">
+                        <h3 className="text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] mb-1">No data for the selected period</h3>
+                        <p className="text-[#777367] font-medium text-xs max-w-sm">
                             Try choosing a different time period in the calendar or clearing your filters.
                         </p>
                         <button
                             onClick={clearFilters}
-                            className="mt-8 px-8 h-12 bg-primary-600 text-white rounded-xl font-black text-xs uppercase tracking-widest shadow-lg shadow-primary-500/20 hover:scale-105 active:scale-95 transition-all"
+                            className="mt-4 px-4 h-8 bg-[#30382B] text-white rounded-lg font-semibold text-xs shadow-warm-xs cursor-pointer"
                         >
                             Reset Filters
                         </button>
                     </div>
                 ) : (
+                    <>
                     <div className="overflow-x-auto">
                         <table className="w-full text-left">
-                            <thead className="bg-[#fcfdfe] dark:bg-slate-950 text-slate-400 dark:text-slate-500 font-black text-[10px] uppercase tracking-[0.2em] border-b border-slate-100 dark:border-slate-800">
+                            <thead className="bg-[#F5F1E9]/60 dark:bg-[#1E2419] text-[#777367] dark:text-[#B8B3A7] font-bold text-[10px] uppercase tracking-wider border-b border-[#E5DED2] dark:border-[#384232]">
                                 <tr>
-                                    <th className="px-8 py-6 cursor-pointer group" onClick={() => setSort('dateTime')}>
-                                        <div className="flex items-center gap-2">
+                                    <th className="px-4 py-2.5 cursor-pointer group" onClick={() => setSort('dateTime')}>
+                                        <div className="flex items-center gap-1.5">
                                             Date & Time
-                                            {sortConfig.key === 'dateTime' && (sortConfig.direction === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />)}
+                                            {sortConfig.key === 'dateTime' && (sortConfig.direction === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />)}
                                         </div>
                                     </th>
-                                    <th className="px-8 py-6 cursor-pointer" onClick={() => setSort('userName')}>
-                                        <div className="flex items-center gap-2">
+                                    <th className="px-4 py-2.5 cursor-pointer" onClick={() => setSort('userName')}>
+                                        <div className="flex items-center gap-1.5">
                                             User
-                                            {sortConfig.key === 'userName' && (sortConfig.direction === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />)}
+                                            {sortConfig.key === 'userName' && (sortConfig.direction === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />)}
                                         </div>
                                     </th>
-                                    <th className="px-8 py-6">User Role</th>
-                                    <th className="px-8 py-6">IP Address</th>
-                                    <th className="px-8 py-6">Action Type</th>
-                                    <th className="px-8 py-6">Action</th>
-                                    <th className="px-8 py-6">Object Type</th>
+                                    <th className="px-4 py-2.5">User Role</th>
+                                    <th className="px-4 py-2.5">IP Address</th>
+                                    <th className="px-4 py-2.5">Action Type</th>
+                                    <th className="px-4 py-2.5">Action</th>
+                                    <th className="px-4 py-2.5">Object Type</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
-                                {filteredLogs.map((log) => (
-                                    <tr key={log.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-all duration-200 group">
-                                        <td className="px-8 py-6">
-                                            <div className="flex items-center gap-3">
-                                                <Clock size={14} className="text-slate-300" />
+                            <tbody className="divide-y divide-[#E5DED2]/70 dark:divide-[#384232]/70">
+                                {filteredLogs.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((log) => (
+                                    <tr key={log.id} className="hover:bg-[#EEE8DD]/40 dark:hover:bg-[#1E2419]/50 transition-colors group">
+                                        <td className="px-4 py-2">
+                                            <div className="flex items-center gap-2">
+                                                <Clock size={12} className="text-[#777367] shrink-0" />
                                                 <div>
-                                                    <p className="text-xs font-black text-slate-700 dark:text-slate-200">
+                                                    <p className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] leading-tight">
                                                         {new Date(log.dateTime).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                                                     </p>
-                                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">
+                                                    <p className="text-[10px] font-medium text-[#777367] tabular-nums">
                                                         {new Date(log.dateTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                                                     </p>
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="px-8 py-6">
-                                            <span className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-tight">{log.userName}</span>
+                                        <td className="px-4 py-2">
+                                            <span className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] uppercase tracking-tight">{log.userName}</span>
                                         </td>
-                                        <td className="px-8 py-6">
+                                        <td className="px-4 py-2">
                                             <span className={cn(
-                                                "text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-lg border",
+                                                "text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border",
                                                 log.userRole === 'Owner' ? "bg-rose-50 text-rose-600 border-rose-100 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20" :
                                                     log.userRole === 'Admin' ? "bg-amber-50 text-amber-600 border-amber-100 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20" :
-                                                        "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
+                                                        "bg-[#EEE8DD] text-[#777367] border-[#D6CDBC] dark:bg-[#1E2419] dark:text-[#B8B3A7] dark:border-[#384232]"
                                             )}>
                                                 {log.userRole}
                                             </span>
                                         </td>
-                                        <td className="px-8 py-6">
-                                            <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400">{log.ipAddress}</span>
+                                        <td className="px-4 py-2">
+                                            <span className="text-xs font-mono font-semibold text-[#777367] dark:text-[#B8B3A7]">{log.ipAddress}</span>
                                         </td>
-                                        <td className="px-8 py-6">
+                                        <td className="px-4 py-2">
                                             <span className={cn(
-                                                "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.15em] border",
+                                                "px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border",
                                                 getBadgeStyle(log.actionType)
                                             )}>
                                                 {log.actionType}
                                             </span>
                                         </td>
-                                        <td className="px-8 py-6">
-                                            <p className="text-xs font-bold text-slate-600 dark:text-slate-300 max-w-xs">{log.action}</p>
+                                        <td className="px-4 py-2">
+                                            <p className="text-xs font-medium text-[#29291F] dark:text-[#E2E8DE] max-w-xs">{log.action}</p>
                                         </td>
-                                        <td className="px-8 py-6">
-                                            <div className="flex items-center gap-2">
-                                                <Activity size={14} className="text-slate-300" />
-                                                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{log.objectType}</span>
+                                        <td className="px-4 py-2">
+                                            <div className="flex items-center gap-1.5">
+                                                <Activity size={12} className="text-[#777367]" />
+                                                <span className="text-[10px] font-bold text-[#777367] uppercase tracking-wider">{log.objectType}</span>
                                             </div>
                                         </td>
                                     </tr>
@@ -338,6 +346,35 @@ export function AuditLogs() {
                             </tbody>
                         </table>
                     </div>
+                    {filteredLogs.length > pageSize && (
+                        <div className="px-4 py-2.5 border-t border-[#E5DED2] dark:border-[#384232] flex items-center justify-between text-xs">
+                            <span className="text-[11px] font-medium text-[#777367]">
+                                Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filteredLogs.length)} of {filteredLogs.length}
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    disabled={currentPage <= 1}
+                                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                    className="px-2.5 py-1 rounded-lg border border-[#D6CDBC] dark:border-[#384232] text-[11px] font-semibold disabled:opacity-40 cursor-pointer"
+                                >
+                                    Prev
+                                </button>
+                                <span className="text-[11px] font-bold px-1.5">
+                                    {currentPage} / {Math.ceil(filteredLogs.length / pageSize)}
+                                </span>
+                                <button
+                                    type="button"
+                                    disabled={currentPage >= Math.ceil(filteredLogs.length / pageSize)}
+                                    onClick={() => setCurrentPage((p) => Math.min(Math.ceil(filteredLogs.length / pageSize), p + 1))}
+                                    className="px-2.5 py-1 rounded-lg border border-[#D6CDBC] dark:border-[#384232] text-[11px] font-semibold disabled:opacity-40 cursor-pointer"
+                                >
+                                    Next
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                    </>
                 )}
             </div>
 

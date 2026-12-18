@@ -452,19 +452,19 @@ export function Dashboard() {
             {(() => {
                 const roleBase = `/${(role || 'employee').toLowerCase()}`;
                 return (
-                    <div className="flex items-center gap-2.5 mb-6 overflow-x-auto pb-1 scrollbar-none">
+                    <div className="flex items-center gap-2 mb-3 overflow-x-auto pb-1 scrollbar-none">
                         <button
                             onClick={() => navigate(roleBase)}
-                            className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[#30382B] text-white shadow-warm-xs whitespace-nowrap cursor-pointer"
+                            className="flex items-center gap-1.5 h-8 px-3 rounded-lg text-[11px] font-semibold bg-[#30382B] text-white shadow-warm-xs whitespace-nowrap cursor-pointer"
                         >
-                            <Zap size={14} className="text-[#D3B98D]" />
+                            <Zap size={13} className="text-[#D3B98D]" />
                             <span>Productivity Trends</span>
                         </button>
                         <button
                             onClick={() => navigate(`${roleBase}/activities`)}
-                            className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium bg-[#FBF9F5] dark:bg-[#252B20] text-[#29291F] dark:text-[#F5F1E9] border border-[#E5DED2] dark:border-[#384232] hover:bg-[#EEE8DD] transition-all shadow-warm-xs whitespace-nowrap cursor-pointer"
+                            className="flex items-center gap-1.5 h-8 px-3 rounded-lg text-[11px] font-medium bg-[#FBF9F5] dark:bg-[#252B20] text-[#29291F] dark:text-[#F5F1E9] border border-[#E5DED2] dark:border-[#384232] hover:bg-[#EEE8DD] transition-all shadow-warm-xs whitespace-nowrap cursor-pointer"
                         >
-                            <Activity size={14} className="text-[#B9955B]" />
+                            <Activity size={13} className="text-[#B9955B]" />
                             <span>Activities Timeline</span>
                         </button>
                         {role !== 'EMPLOYEE' && (

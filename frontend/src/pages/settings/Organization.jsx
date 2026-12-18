@@ -322,41 +322,38 @@ export function Organization() {
     };
 
     return (
-        <div className="max-w-[680px] mx-auto px-4 sm:px-6 lg:px-8 pb-20 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className="relative pb-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <button
+                onClick={handleBack}
+                aria-label="Back"
+                className="mb-2 sm:mb-0 sm:absolute sm:left-0 sm:top-2 h-8 w-8 rounded-lg bg-[#EEE8DD] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] flex items-center justify-center text-[#29291F] dark:text-[#F5F1E9] hover:border-[#B9955B] transition-all shadow-warm-xs group cursor-pointer z-10"
+            >
+                <ChevronLeft size={16} className="group-hover:-translate-x-0.5 transition-transform text-[#B9955B]" />
+            </button>
+            <div className="max-w-[680px] mx-auto px-4 sm:px-6">
             {/* Header */}
-            <div className="flex items-center gap-4 pt-8 pb-10">
-                <button
-                    onClick={handleBack}
-                    className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-all hover:scale-105 shadow-sm"
-                >
-                    <ChevronLeft size={20} />
-                </button>
+            <div className="pt-2 pb-4">
                 <div>
-                    <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">
-                        <span className="hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer transition-colors" onClick={() => navigate(`${rolePath}/settings`)}>
+                    <nav className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#777367] mb-0.5">
+                        <span className="hover:text-[#29291F] dark:hover:text-[#F5F1E9] cursor-pointer transition-colors" onClick={() => navigate(`${rolePath}/settings`)}>
                             Settings
                         </span>
                         <span>/</span>
-                        <span className="text-primary-600">Organization</span>
+                        <span className="text-[#B9955B]">Organization</span>
                     </nav>
-                    <div className="flex items-center gap-3">
-                        {/* <div className="h-9 w-9 rounded-xl bg-[#30382B] dark:bg-[#B9955B] text-white flex items-center justify-center text-white shadow-lg shadow-warm-xs dark:shadow-none">
-                            <Building2 size={18} />
-                        </div> */}
-                        <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                            Organization
-                        </h1>
-                    </div>
+                    <h1 className="font-serif text-2xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight">
+                        Organization
+                    </h1>
                 </div>
             </div>
 
             {/* Form */}
-            <div className="space-y-7">
+            <div className="space-y-3.5">
                 {/* Company Logo */}
-                <div className="space-y-3 p-5 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <div className="space-y-2 p-3.5 rounded-xl border border-[#D6CDBC] dark:border-[#384232] bg-[#FBF9F5] dark:bg-[#252B20] shadow-warm-xs">
                     <FieldLabel optional>Company Logo</FieldLabel>
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                        <div className="h-16 w-16 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center overflow-hidden shrink-0">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                        <div className="h-12 w-12 rounded-xl border border-[#D6CDBC] dark:border-[#384232] bg-[#EEE8DD] dark:bg-[#1E2419] flex items-center justify-center overflow-hidden shrink-0">
                             {organization.logoUrl ? (
                                 <img
                                     src={resolveLogoSrc(organization.logoUrl)}
@@ -364,10 +361,10 @@ export function Organization() {
                                     className="h-full w-full object-contain p-1"
                                 />
                             ) : (
-                                <Building2 size={26} className="text-slate-400" />
+                                <Building2 size={20} className="text-[#777367]" />
                             )}
                         </div>
-                        <div className="flex-1 space-y-2">
+                        <div className="flex-1 space-y-1.5">
                             <div className="flex flex-wrap items-center gap-2">
                                 <input
                                     ref={fileInputRef}
@@ -381,9 +378,9 @@ export function Organization() {
                                         type="button"
                                         disabled={isUploadingLogo}
                                         onClick={() => fileInputRef.current?.click()}
-                                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#30382B] hover:bg-[#3C4536] dark:bg-[#B9955B] text-white text-xs font-bold transition-all disabled:opacity-50 cursor-pointer"
+                                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#30382B] hover:bg-[#3C4536] dark:bg-[#B9955B] text-white text-[11px] font-semibold transition-all disabled:opacity-50 cursor-pointer"
                                     >
-                                        <Upload size={14} />
+                                        <Upload size={12} />
                                         {isUploadingLogo ? 'Uploading...' : organization.logoUrl ? 'Replace Logo' : 'Upload Logo'}
                                     </button>
                                 )}
@@ -392,14 +389,14 @@ export function Organization() {
                                         type="button"
                                         disabled={isUploadingLogo}
                                         onClick={() => deleteLogo()}
-                                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/30 hover:bg-rose-100 text-rose-600 dark:text-rose-400 text-xs font-bold transition-all disabled:opacity-50 cursor-pointer"
+                                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/30 hover:bg-rose-100 text-rose-600 dark:text-rose-400 text-[11px] font-semibold transition-all disabled:opacity-50 cursor-pointer"
                                     >
-                                        <Trash2 size={14} />
+                                        <Trash2 size={12} />
                                         Delete Logo
                                     </button>
                                 )}
                             </div>
-                            <p className="text-[11px] text-slate-400">
+                            <p className="text-[10px] text-[#777367]">
                                 PNG, JPG, or WEBP up to 2MB. Displayed across workspace navigation.
                             </p>
                         </div>
@@ -577,15 +574,15 @@ export function Organization() {
                 </InfoBanner>
 
                 {/* Save Button Row */}
-                <div className="flex items-center gap-3 pt-2">
+                <div className="flex items-center gap-2.5 pt-1">
                     <button
                         onClick={handleSave}
                         disabled={!isDirty}
                         className={cn(
-                            'px-8 py-3.5 rounded-2xl text-xs font-black uppercase tracking-widest transition-all',
+                            'h-8 px-4 rounded-lg text-xs font-semibold transition-all cursor-pointer',
                             isDirty
-                                ? 'bg-[#30382B] hover:bg-[#3C4536] dark:bg-[#B9955B] dark:hover:bg-[#A17D45] text-white shadow-warm-sm text-white shadow-lg shadow-warm-xs dark:shadow-none  hover:scale-[1.02] active:scale-95'
-                                : 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-600 cursor-not-allowed'
+                                ? 'bg-[#30382B] hover:bg-[#3C4536] dark:bg-[#B9955B] dark:hover:bg-[#A17D45] text-white shadow-warm-xs'
+                                : 'bg-[#EEE8DD] dark:bg-[#1E2419] text-[#777367] cursor-not-allowed'
                         )}
                     >
                         Save changes
@@ -593,7 +590,7 @@ export function Organization() {
                     {isDirty && (
                         <button
                             onClick={handleReset}
-                            className="px-5 py-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs font-black uppercase tracking-widest text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all"
+                            className="h-8 px-3.5 rounded-lg border border-[#D6CDBC] dark:border-[#384232] text-xs font-semibold text-[#777367] hover:bg-[#EEE8DD] dark:hover:bg-[#1E2419] transition-all cursor-pointer"
                         >
                             Discard
                         </button>
@@ -602,14 +599,14 @@ export function Organization() {
             </div>
 
             {/* Office & Branch Premises (GPS Locations) */}
-            <div className="mt-12 pt-8 border-t border-slate-200 dark:border-slate-800 space-y-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-6 pt-5 border-t border-[#D6CDBC] dark:border-[#384232] space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
                     <div>
-                        <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                            <MapPin size={18} className="text-[#B9955B]" />
+                        <h2 className="font-serif text-base font-semibold text-[#29291F] dark:text-[#F5F1E9] flex items-center gap-2">
+                            <MapPin size={16} className="text-[#B9955B]" />
                             Office & Branch Premises (GPS)
                         </h2>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] mt-0.5">
                             Configure office coordinates and geofence radius. Assigned Office/Branch employees are compared against these coordinates on Clock In.
                         </p>
                     </div>
@@ -622,9 +619,9 @@ export function Organization() {
                                 setOfficeErrors({});
                                 setShowOfficeForm(true);
                             }}
-                            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#30382B] hover:bg-[#3C4536] dark:bg-[#B9955B] text-white text-xs font-bold transition-all cursor-pointer"
+                            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#30382B] hover:bg-[#3C4536] dark:bg-[#B9955B] text-white text-xs font-semibold transition-all cursor-pointer"
                         >
-                            <Plus size={14} />
+                            <Plus size={13} />
                             Add Office / Branch
                         </button>
                     )}
@@ -852,7 +849,7 @@ export function Organization() {
                 onConfirm={handleTzConfirm}
                 onCancel={handleTzCancel}
             />
-
+            </div>
         </div>
     );
 }

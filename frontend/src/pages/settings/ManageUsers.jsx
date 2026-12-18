@@ -536,45 +536,49 @@ export function ManageUsers() {
     };
 
     return (
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pb-20 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pb-8 animate-in fade-in slide-in-from-bottom-4 duration-500 relative">
+            <button
+                onClick={handleBack}
+                aria-label="Back"
+                className="mt-2 mb-2 sm:mb-0 sm:mt-0 sm:absolute sm:left-4 sm:top-3 h-8 w-8 rounded-lg bg-[#EEE8DD] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] flex items-center justify-center text-[#29291F] dark:text-[#F5F1E9] hover:border-[#B9955B] transition-all shadow-warm-xs group cursor-pointer z-10"
+            >
+                <ChevronLeft size={16} className="group-hover:-translate-x-0.5 transition-transform text-[#B9955B]" />
+            </button>
             {/* Header */}
-            <div className="flex items-center justify-between pt-8 pb-6">
-                <div className="flex items-center gap-4">
-                    <button onClick={handleBack} className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-all hover:scale-105 shadow-sm">
-                        <ChevronLeft size={20} />
-                    </button>
+            <div className="pt-3 pb-3 sm:pl-12">
+                <div className="flex items-center justify-between gap-2.5">
                     <div>
-                        <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">
-                            <span className="cursor-pointer hover:text-slate-600 dark:hover:text-slate-300 transition-colors" onClick={() => navigate(`${rolePath}/settings`)}>Settings</span>
-                            <span>/</span><span className="text-primary-600">Manage Users</span>
+                        <nav className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#777367] mb-0.5">
+                            <span className="cursor-pointer hover:text-[#29291F] dark:hover:text-[#F5F1E9] transition-colors" onClick={() => navigate(`${rolePath}/settings`)}>Settings</span>
+                            <span>/</span><span className="text-[#B9955B]">Manage Users</span>
                         </nav>
-                        <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Manage Users</h1>
+                        <h1 className="font-serif text-2xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight">Manage Users</h1>
                     </div>
+                    <AddNewDropdown onSelect={handleSelect} />
                 </div>
-                <AddNewDropdown onSelect={handleSelect} />
             </div>
 
             {/* Tabs */}
-            <div className="flex items-center gap-1 border-b border-slate-200 dark:border-slate-800 mb-6">
+            <div className="flex items-center gap-1 border-b border-[#D6CDBC]/70 dark:border-[#384232] mb-3.5">
                 {[{ id: 'users', label: 'Manage Users', path: `${rolePath}/settings/user-management/users` }, { id: 'orgGroups', label: 'Manage Org Groups', path: `${rolePath}/settings/user-management/org-groups` }].map((tab) => (
                     <button key={tab.id} onClick={() => { setActiveTab(tab.id); navigate(tab.path); }}
-                        className={cn('px-4 py-3 text-sm font-black border-b-2 transition-all', activeTab === tab.id ? 'border-primary-600 text-primary-600 dark:text-primary-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300')}>
+                        className={cn('px-3 py-2 text-xs font-bold border-b-2 transition-all cursor-pointer', activeTab === tab.id ? 'border-[#B9955B] text-[#29291F] dark:text-[#F5F1E9]' : 'border-transparent text-[#777367] hover:text-[#29291F] dark:hover:text-[#F5F1E9]')}>
                         {tab.label}
                     </button>
                 ))}
             </div>
 
             {/* Controls */}
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2 relative" ref={roleFilterRef}>
                     <button
                         onClick={() => setRoleDropdownOpen((o) => !o)}
-                        className="flex items-center gap-2 h-9 px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:border-primary-400 transition-all shadow-sm capitalize"
+                        className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-[#EEE8DD] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] text-[11px] font-semibold text-[#29291F] dark:text-[#F5F1E9] hover:border-[#B9955B] transition-all shadow-warm-xs capitalize cursor-pointer"
                     >
-                        <Users size={13} /> {roleFilter === 'all' ? 'Organization' : `${roleFilter}s`} <ChevronDown size={13} className="text-slate-400" />
+                        <Users size={12} className="text-[#B9955B]" /> {roleFilter === 'all' ? 'Organization' : `${roleFilter}s`} <ChevronDown size={12} className="text-[#777367]" />
                     </button>
                     {roleDropdownOpen && (
-                        <div className="absolute left-0 top-full mt-1.5 z-40 w-44 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-800 overflow-hidden">
+                        <div className="absolute left-0 top-full mt-1.5 z-40 w-44 bg-[#FBF9F5] dark:bg-[#252B20] rounded-xl shadow-xl border border-[#D6CDBC] dark:border-[#384232] overflow-hidden">
                             {[
                                 { value: 'all', label: 'All Organization' },
                                 { value: 'admin', label: 'Admins' },
@@ -586,10 +590,10 @@ export function ManageUsers() {
                                     key={opt.value}
                                     onClick={() => { setRoleFilter(opt.value); setRoleDropdownOpen(false); }}
                                     className={cn(
-                                        'w-full px-4 py-2.5 text-left text-xs font-bold transition-colors',
+                                        'w-full px-3.5 py-2 text-left text-xs font-semibold transition-colors cursor-pointer',
                                         roleFilter === opt.value
-                                            ? 'bg-primary-50 dark:bg-primary-950/30 text-primary-600 dark:text-primary-400'
-                                            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                                            ? 'bg-[#EEE8DD] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9]'
+                                            : 'text-[#777367] dark:text-[#B8B3A7] hover:bg-[#EEE8DD]/50 dark:hover:bg-[#1E2419]/50'
                                     )}
                                 >
                                     {opt.label}
@@ -598,22 +602,22 @@ export function ManageUsers() {
                         </div>
                     )}
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                     <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#777367]" size={13} />
                         <input type="text" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)}
-                            className="h-9 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl pl-9 pr-3 text-xs font-bold text-slate-900 dark:text-white placeholder:text-slate-400 outline-none shadow-sm" />
+                            className="h-8 w-44 bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] rounded-lg pl-8 pr-2.5 text-xs font-medium text-[#29291F] dark:text-[#F5F1E9] placeholder:text-[#777367] outline-none shadow-warm-xs" />
                     </div>
-                    <button onClick={handleDownload} className="flex items-center gap-2 h-9 px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:border-primary-400 transition-all shadow-sm">
-                        <Download size={13} /> Download
+                    <button onClick={handleDownload} className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-[#EEE8DD] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] text-[11px] font-semibold text-[#29291F] dark:text-[#F5F1E9] hover:border-[#B9955B] transition-all shadow-warm-xs cursor-pointer">
+                        <Download size={12} className="text-[#B9955B]" /> Download
                     </button>
                 </div>
             </div>
 
             {/* Table */}
-            <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden">
+            <div className="bg-[#FBF9F5] dark:bg-[#252B20] rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden">
                 {loading && filteredUsers.length === 0 ? (
-                    <div className="py-16 text-center text-sm font-bold text-slate-400">Loading organization users...</div>
+                    <div className="py-10 text-center text-xs font-semibold text-[#777367]">Loading organization users...</div>
                 ) : (
                     <UserTable
                         users={filteredUsers}

@@ -49,12 +49,12 @@ function OrgGroupCard({ group, users, employees, onEdit, onDelete }) {
             {/* Top Accent Bar */}
             <div className="h-1 w-full rounded-t-2xl bg-gradient-to-r from-[#30382B] via-[#B9955B] to-[#30382B]/40 dark:from-[#B9955B] dark:via-[#D3B98D] dark:to-transparent" />
 
-            <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3.5">
+            <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
                 {/* Header: Icon + Title + Action Menu */}
-                <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                        <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#30382B] to-[#46523E] dark:from-[#B9955B] dark:to-[#987743] text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
-                            <Users size={18} />
+                <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-[#30382B] to-[#46523E] dark:from-[#B9955B] dark:to-[#987743] text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+                            <Users size={15} />
                         </div>
                         <div className="min-w-0">
                             <h3 className="text-sm font-black text-[#29291F] dark:text-white truncate">{group.name}</h3>
@@ -198,35 +198,39 @@ export function ManageOrgGroups() {
     }, [users.length, fetchUsers]);
 
     return (
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pb-20 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pb-8 animate-in fade-in slide-in-from-bottom-4 duration-500 relative">
+            <button
+                onClick={handleBack}
+                aria-label="Back"
+                className="mt-2 mb-2 sm:mb-0 sm:mt-0 sm:absolute sm:left-4 sm:top-3 h-8 w-8 rounded-lg bg-[#EEE8DD] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] flex items-center justify-center text-[#29291F] dark:text-[#F5F1E9] hover:border-[#B9955B] transition-all shadow-warm-xs group cursor-pointer z-10"
+            >
+                <ChevronLeft size={16} className="group-hover:-translate-x-0.5 transition-transform text-[#B9955B]" />
+            </button>
             {/* Header */}
-            <div className="flex items-center justify-between pt-8 pb-6">
-                <div className="flex items-center gap-4">
-                    <button onClick={handleBack} className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-all hover:scale-105 shadow-sm">
-                        <ChevronLeft size={20} />
-                    </button>
+            <div className="pt-3 pb-3 sm:pl-12">
+                <div className="flex items-center justify-between gap-2.5">
                     <div>
-                        <nav className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">
-                            <span className="cursor-pointer hover:text-slate-600 dark:hover:text-slate-300 transition-colors" onClick={() => navigate(`${rolePath}/settings`)}>Settings</span>
-                            <span>/</span><span className="cursor-pointer hover:text-primary-600 transition-colors" onClick={() => navigate(`${rolePath}/settings/user-management/users`)}>Manage Users</span>
-                            <span>/</span><span className="text-primary-600">Org Groups</span>
+                        <nav className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#777367] mb-0.5">
+                            <span className="cursor-pointer hover:text-[#29291F] dark:hover:text-[#F5F1E9] transition-colors" onClick={() => navigate(`${rolePath}/settings`)}>Settings</span>
+                            <span>/</span><span className="cursor-pointer hover:text-[#B9955B] transition-colors" onClick={() => navigate(`${rolePath}/settings/user-management/users`)}>Manage Users</span>
+                            <span>/</span><span className="text-[#B9955B]">Org Groups</span>
                         </nav>
-                        <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Manage Users</h1>
+                        <h1 className="font-serif text-2xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight">Manage Users</h1>
                     </div>
+                    <button onClick={() => setModalOpen(true)} className="flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#30382B] hover:bg-[#3C4536] dark:bg-[#B9955B] dark:hover:bg-[#A17D45] text-white text-xs font-semibold shadow-warm-xs transition-all cursor-pointer">
+                        <Plus size={13} strokeWidth={2.5} /> Add New
+                    </button>
                 </div>
-                <button onClick={() => setModalOpen(true)} className="flex items-center gap-2 h-10 px-5 rounded-2xl bg-[#30382B] hover:bg-[#3C4536] dark:bg-[#B9955B] dark:hover:bg-[#A17D45] text-white shadow-warm-sm text-white text-xs font-black shadow-lg shadow-warm-xs dark:shadow-none hover:scale-[1.02] active:scale-95 transition-all">
-                    <Plus size={14} strokeWidth={3} /> Add New
-                </button>
             </div>
 
             {/* Tabs */}
-            <div className="flex items-center gap-1 border-b border-slate-200 dark:border-slate-800 mb-8">
+            <div className="flex items-center gap-1 border-b border-[#D6CDBC]/70 dark:border-[#384232] mb-4">
                 {[
                     { id: 'users', label: 'Manage Users', path: `${rolePath}/settings/user-management/users` },
                     { id: 'orgGroups', label: 'Manage Org Groups', path: `${rolePath}/settings/user-management/org-groups` },
                 ].map((tab) => (
                     <button key={tab.id} onClick={() => navigate(tab.path)}
-                        className={cn('px-4 py-3 text-sm font-black border-b-2 transition-all', tab.id === 'orgGroups' ? 'border-primary-600 text-primary-600 dark:text-primary-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300')}>
+                        className={cn('px-3 py-2 text-xs font-bold border-b-2 transition-all cursor-pointer', tab.id === 'orgGroups' ? 'border-[#B9955B] text-[#29291F] dark:text-[#F5F1E9]' : 'border-transparent text-[#777367] hover:text-[#29291F] dark:hover:text-[#F5F1E9]')}>
                         {tab.label}
                     </button>
                 ))}
@@ -234,18 +238,15 @@ export function ManageOrgGroups() {
 
             {/* Grid or Empty state */}
             {orgGroups.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-32 text-center">
-                    <div className="h-20 w-20 rounded-3xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-4">
-                        <Users size={36} className="text-slate-300 dark:text-slate-600" />
+                <div className="flex flex-col items-center justify-center py-12 text-center bg-[#FBF9F5] dark:bg-[#252B20] rounded-xl border border-[#D6CDBC] dark:border-[#384232]">
+                    <div className="h-12 w-12 rounded-xl bg-[#EEE8DD] dark:bg-[#1E2419] flex items-center justify-center mb-3">
+                        <Users size={24} className="text-[#777367]" />
                     </div>
-                    <h3 className="text-lg font-black text-slate-400 mb-2">No Org Groups Yet</h3>
-                    <p className="text-sm font-medium text-slate-400 mb-6">Create your first org group to organize employees into teams.</p>
-                    <button onClick={() => setModalOpen(true)} className="flex items-center gap-2 h-10 px-6 rounded-2xl bg-[#30382B] hover:bg-[#3C4536] dark:bg-[#B9955B] dark:hover:bg-[#A17D45] text-white shadow-warm-sm text-white text-xs font-black shadow-lg shadow-warm-xs dark:shadow-none hover:scale-[1.02] transition-all">
-                        <Plus size={14} strokeWidth={3} /> Create Org Group
-                    </button>
+                    <h3 className="text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] mb-1">No Org Groups Yet</h3>
+                    <p className="text-xs font-medium text-[#777367]">Create your first org group to organize employees into teams.</p>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {orgGroups.map((group) => (
                         <OrgGroupCard
                             key={group.id}
