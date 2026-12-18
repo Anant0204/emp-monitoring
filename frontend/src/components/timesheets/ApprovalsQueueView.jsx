@@ -255,8 +255,8 @@ export function ApprovalsQueueView() {
                                 <th className="p-4">Employee</th>
                                 <th className="p-4">Team</th>
                                 <th className="p-4">Week Period</th>
-                                <th className="p-4">Regular</th>
-                                <th className="p-4">Overtime</th>
+                                <th className="p-4">Hours</th>
+                                <th className="p-4">Paid Days</th>
                                 <th className="p-4">Total Pay</th>
                                 <th className="p-4">Status</th>
                                 <th className="p-4 text-right">Actions</th>
@@ -303,16 +303,10 @@ export function ApprovalsQueueView() {
                                             </div>
                                         </td>
                                         <td className="p-4 font-semibold text-[#29291F] dark:text-[#F5F1E9] tabular-nums">
-                                            {fmtH(ts.regularMinutes)}
+                                            {fmtH(ts.totalMinutes)}
                                         </td>
-                                        <td className="p-4 font-semibold">
-                                            {ts.overtimeMinutes > 0 ? (
-                                                <span className="text-[#C98A3C] dark:text-[#E5B56D] font-bold flex items-center gap-1 tabular-nums">
-                                                    <AlertTriangle size={11} /> +{fmtH(ts.overtimeMinutes)}
-                                                </span>
-                                            ) : (
-                                                <span className="text-[#777367] dark:text-[#B8B3A7]">0h</span>
-                                            )}
+                                        <td className="p-4 font-semibold text-[#29291F] dark:text-[#F5F1E9] tabular-nums">
+                                            {ts.payableDays ?? '-'}
                                         </td>
                                         <td className="p-4 font-bold text-[#5E7D64] dark:text-[#8BB394] tabular-nums">
                                             {fmtMoney(ts.totalPay)}

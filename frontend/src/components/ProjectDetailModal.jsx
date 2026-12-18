@@ -6,10 +6,10 @@ import {
     CheckCircle2, 
     Clock, 
     AlertCircle, 
-    DollarSign,
     Target
 } from 'lucide-react';
 import { cn } from '../utils/cn';
+import { formatINR } from '../utils/currency';
 import { useAuthStore } from '../store/authStore';
 import { projectStatusLabel, formatProjectDate, isProjectOverdue } from '../utils/projectStatus';
 
@@ -78,15 +78,15 @@ export function ProjectDetailModal({ isOpen, onClose, project }) {
                         <div className="bg-[#EEE8DD]/50 dark:bg-[#1E2419] p-4 rounded-xl border border-[#D6CDBC] dark:border-[#384232]">
                             <span className="text-[9px] font-black text-[#8C8270] dark:text-[#9E9789] uppercase tracking-widest block mb-1">Budget</span>
                             <div className="flex items-end gap-1">
-                                <span className="text-xl font-black text-[#29291F] dark:text-[#F5F1E9]">${project.totalCosts || 0}</span>
+                                <span className="text-xl font-black text-[#29291F] dark:text-[#F5F1E9]">{formatINR(Number(project.totalCosts) || 0)}</span>
                                 <span className="text-[10px] font-bold text-[#8C8270] dark:text-[#9E9789] mb-0.5">Total</span>
                             </div>
                         </div>
                         <div className="bg-emerald-50/40 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-200/50 dark:border-emerald-800/40">
                             <span className="text-[9px] font-black text-emerald-700 dark:text-emerald-400 uppercase tracking-widest block mb-1">Bill Rate</span>
                             <div className="flex items-end gap-1">
-                                <span className="text-xl font-black text-emerald-700 dark:text-emerald-400">${project.billRate || 0}</span>
-                                <span className="text-[10px] font-bold text-emerald-600/70 dark:text-emerald-500/70 mb-0.5">/ hour</span>
+                                <span className="text-xl font-black text-emerald-700 dark:text-emerald-400">{formatINR(project.billRate || 0)}</span>
+                                <span className="text-[10px] font-bold text-emerald-600/70 dark:text-emerald-500/70 mb-0.5">/ day</span>
                             </div>
                         </div>
                         </>)}

@@ -6,6 +6,7 @@ const {
     addManualTimeSchema,
     createShiftSchema,
     createTimeOffSchema,
+    reviewTimeOffSchema,
     formatZodError,
 } = require('./attendance.validation');
 
@@ -25,6 +26,16 @@ async function assertManagerTeamScope(req, targetEmployeeId, organizationId) {
         return { allowed: false, status: 403, message: 'Access denied: Employee is outside your team' };
     }
     return { allowed: true };
+}
+
+async function reviewerName(employeeId) {
+    if (!employeeId) return null;
+    try {
+        const emp = await prisma.employee.findUnique({ where: { id: employeeId }, select: { fullName: true } });
+        return emp?.fullName || null;
+    } catch {
+        return null;
+    }
 }
 
 function hasValidGpsCoords(body = {}) {
@@ -251,7 +262,7 @@ const attendanceController = {
                 return errorResponse(res, formatZodError(parsed.error), 400);
             }
 
-            const targetEmployeeId = parsed.data.employeeId || (role === 'EMPLOYEE' ? currentEmployeeId : undefined);
+            const targetEmployeeId = parsed.data.employeeId || (role === 'EMPLOYEE' || role === 'MANAGER' ? currentEmployeeId : undefined);
             if (!targetEmployeeId) {
                 return errorResponse(res, 'employeeId is required', 400);
             }
@@ -260,16 +271,109 @@ const attendanceController = {
                 return errorResponse(res, 'Access denied: You can only request time off for yourself', 403);
             }
 
-            if (role === 'MANAGER') {
+            // A manager's own leave needs no team; leave for someone else must be inside their team
+            if (role === 'MANAGER' && targetEmployeeId !== currentEmployeeId) {
                 const scope = await assertManagerTeamScope(req, targetEmployeeId, organizationId);
                 if (!scope.allowed) {
                     return errorResponse(res, scope.message, scope.status);
                 }
             }
 
-            const data = { ...parsed.data, employeeId: targetEmployeeId, organizationId };
+            const target = await prisma.employee.findUnique({
+                where: { id: targetEmployeeId },
+                select: { role: true, fullName: true }
+            });
+            const isSelf = targetEmployeeId === currentEmployeeId;
+
+            // An admin's entry, or a manager's entry for a team member, is approved at once.
+            // Everything else (an employee, or a manager asking for their own leave) waits for a decision.
+            let status = 'PENDING';
+            if (role === 'ADMIN') {
+                status = 'APPROVED';
+            } else if (role === 'MANAGER' && !isSelf) {
+                if (target && target.role === 'MANAGER') {
+                    return errorResponse(res, "Only an admin can add a manager's leave", 403);
+                }
+                status = 'APPROVED';
+            }
+
+            const data = { ...parsed.data, employeeId: targetEmployeeId, organizationId, status };
+            if (status === 'APPROVED') {
+                data.reviewedById = currentEmployeeId || null;
+                data.reviewedByName = await reviewerName(currentEmployeeId);
+            }
             const timeOff = await attendanceService.createTimeOff(data);
-            return successResponse(res, timeOff, 'Time off added successfully');
+            return successResponse(
+                res,
+                timeOff,
+                status === 'PENDING' ? 'Leave request sent for approval' : 'Time off added successfully'
+            );
+        } catch (error) {
+            const status = error.statusCode || 400;
+            return errorResponse(res, error.message, status);
+        }
+    },
+
+    // Approve or reject a leave. Admin: any leave. Manager: only an employee of their own team, never their own.
+    reviewTimeOff: async (req, res) => {
+        try {
+            const organizationId = await getOrganizationId(req);
+            const { role, employeeId: currentEmployeeId, teamId } = req.user;
+
+            const parsed = reviewTimeOffSchema.safeParse(req.body);
+            if (!parsed.success) {
+                return errorResponse(res, formatZodError(parsed.error), 400);
+            }
+
+            const leave = await prisma.timeOff.findFirst({
+                where: { id: req.params.id, organizationId },
+                include: { employee: { select: { role: true, teamId: true } } }
+            });
+            if (!leave) {
+                return errorResponse(res, 'Leave request not found', 404);
+            }
+            if (leave.status !== 'PENDING') {
+                return errorResponse(res, 'This leave request was already reviewed', 409);
+            }
+
+            if (role === 'MANAGER') {
+                if (leave.employeeId === currentEmployeeId) {
+                    return errorResponse(res, 'You cannot approve your own leave. Ask an admin.', 403);
+                }
+                if (leave.employee?.role !== 'EMPLOYEE') {
+                    return errorResponse(res, "Only an admin can review a manager's leave", 403);
+                }
+                if (!teamId || leave.employee?.teamId !== teamId) {
+                    return errorResponse(res, 'Access denied: Employee is outside your team', 403);
+                }
+            } else if (role !== 'ADMIN') {
+                return errorResponse(res, 'Access denied', 403);
+            }
+
+            const updated = await attendanceService.reviewTimeOff(
+                organizationId,
+                req.params.id,
+                { id: currentEmployeeId || null, name: await reviewerName(currentEmployeeId) },
+                parsed.data.decision,
+                parsed.data.note
+            );
+            return successResponse(res, updated, parsed.data.decision === 'APPROVED' ? 'Leave approved' : 'Leave rejected');
+        } catch (error) {
+            const status = error.statusCode || 400;
+            return errorResponse(res, error.message, status);
+        }
+    },
+
+    // An employee takes back their own request while it is still pending
+    cancelTimeOff: async (req, res) => {
+        try {
+            const organizationId = await getOrganizationId(req);
+            const { employeeId: currentEmployeeId } = req.user;
+            if (!currentEmployeeId) {
+                return errorResponse(res, 'Access denied', 403);
+            }
+            const result = await attendanceService.cancelTimeOff(organizationId, req.params.id, currentEmployeeId);
+            return successResponse(res, result, 'Leave request cancelled');
         } catch (error) {
             const status = error.statusCode || 400;
             return errorResponse(res, error.message, status);
@@ -292,9 +396,11 @@ const attendanceController = {
                     }
                 }
                 if (!teamId) {
-                    return successResponse(res, [], 'Time offs fetched successfully');
+                    // A manager without a team still sees their own leave
+                    filters.employeeId = currentEmployeeId;
+                } else {
+                    filters.teamId = teamId;
                 }
-                filters.teamId = teamId;
             }
 
             const timeOffs = await attendanceService.getTimeOffs(organizationId, filters);

@@ -75,6 +75,16 @@ const attendanceService = {
         return res.data;
     },
 
+    reviewTimeOff: async (id, data) => {
+        const res = await apiClient.patch(`/attendance/time-off/${id}/review`, data);
+        return res.data;
+    },
+
+    cancelTimeOff: async (id) => {
+        const res = await apiClient.delete(`/attendance/time-off/${id}`);
+        return res.data;
+    },
+
     startBreak: async () => {
         const res = await apiClient.post('/attendance/start-break');
         return res.data;

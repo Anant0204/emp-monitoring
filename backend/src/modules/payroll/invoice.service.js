@@ -44,6 +44,7 @@ const createInvoice = async (organizationId, invoiceData) => {
     return await prisma.invoice.create({
         data: {
             ...dataWithoutConflicts,
+            currency: 'INR',
             invoiceNumber,
             organizationId,
             dueDate: dueDateValue

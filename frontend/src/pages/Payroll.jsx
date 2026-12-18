@@ -1,5 +1,5 @@
 import {
-    DollarSign,
+    IndianRupee,
     FileText,
     Globe,
     UserCheck,
@@ -28,6 +28,7 @@ import {
 import { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import usePayrollStore from '../store/payrollStore';
+import { formatINR, formatINRPlain } from '../utils/currency';
 import { FilterDropdown } from '../components/FilterDropdown';
 import { GlobalCalendar } from '../components/GlobalCalendar';
 import { useFilterStore } from '../store/filterStore';
@@ -185,7 +186,7 @@ export function Payroll() {
 
         setTimeout(() => {
             setIsRunningPayroll(false);
-            addNotification(`Successfully processed payroll for ${employees.length} employees ($142,500).`, "success");
+            addNotification(`Successfully processed payroll for ${employees.length} employees.`, "success");
         }, 2000);
     };
 
@@ -199,14 +200,14 @@ export function Payroll() {
         doc.setTextColor(100);
         doc.text(`Generated on: ${dateStr}`, 14, 25);
 
-        const headers = [['Employee', 'Role', 'Period', 'Total Hours', 'Overtime', 'Gross Pay', 'Status']];
+        const headers = [['Employee', 'Role', 'Period', 'Days Worked', 'Daily Rate', 'Gross Pay', 'Status']];
         const rows = payrollTimesheets.map(p => [
             p.employee,
             p.role,
             p.period || 'Current',
-            `${p.totalHours}h`,
-            `${p.overTime || 0}h`,
-            typeof p.grossPay === 'string' ? p.grossPay : `$${(p.grossPay || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+            `${p.payableDays ?? 0}`,
+            formatINRPlain(p.dailyRate || 0),
+            formatINRPlain(p.grossPay || 0),
             p.status
         ]);
 
@@ -233,21 +234,19 @@ export function Payroll() {
         doc.text(`Employee: ${payslip.employee} (${payslip.role}${payslip.team ? ` • ${payslip.team}` : ''})`, 14, 28);
         doc.text(`Generated on: ${dateStr}`, 14, 34);
 
-        const grossFormatted = typeof payslip.grossPay === 'string'
-            ? payslip.grossPay
-            : `$${(payslip.grossPay || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-        const deductionsFormatted = `-$${(payslip.deductions || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        const grossFormatted = formatINRPlain(payslip.grossPay || 0);
+        const deductionsFormatted = `-${formatINRPlain(payslip.deductions || 0)}`;
         const netFormatted = payslip.netPay !== undefined
-            ? `$${(payslip.netPay || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+            ? formatINRPlain(payslip.netPay || 0)
             : grossFormatted;
 
         const rows = [
             ['Employee', payslip.employee],
             ['Role', payslip.role],
             ['Period', payslip.period || 'Current'],
-            ['Hourly Rate', `$${(payslip.hourlyRate || 0).toLocaleString()}/hr`],
-            ['Total Hours', `${payslip.totalHours}h`],
-            ['Overtime', `${payslip.overTime || 0}h`],
+            ['Daily Rate', `${formatINRPlain(payslip.dailyRate || 0)}/day`],
+            ['Paid Days', `${payslip.payableDays ?? 0} (${payslip.fullDays ?? 0} full, ${payslip.halfDays ?? 0} half, ${payslip.leaveDays ?? 0} leave)`],
+            ['Hours Tracked', `${payslip.totalHours}h`],
             ['Gross Pay', grossFormatted],
             ['Tax Deductions (20%)', deductionsFormatted],
             ['Net Payable', netFormatted],
@@ -270,24 +269,24 @@ export function Payroll() {
     const stats = useMemo(() => {
         if (summary) {
             return {
-                totalPayroll: `$${Math.round(summary.totalPayroll).toLocaleString()}`,
-                avgHourly: `$${Math.round(summary.avgHourlyRate * 10) / 10}`,
-                outstanding: `$${storeInvoices.filter(i => i.status !== 'PAID').reduce((acc, i) => acc + i.amount, 0).toLocaleString()}`,
-                profit: `$${Math.round(summary.totalPayroll * 0.6).toLocaleString()}`
+                totalPayroll: formatINR(Math.round(summary.totalPayroll)),
+                avgHourly: formatINR(Math.round(summary.avgDailyRate || 0)),
+                outstanding: formatINR(storeInvoices.filter(i => i.status !== 'PAID').reduce((acc, i) => acc + (Number(i.amount) || 0), 0)),
+                profit: formatINR(Math.round(summary.totalPayroll * 0.6))
             };
         }
 
         const totalGross = payrollTimesheets.reduce((acc, p) => acc + (parseFloat(p.grossPayValue || p.grossPay) || 0), 0);
-        const totalHours = payrollTimesheets.reduce((acc, p) => acc + (parseFloat(p.totalHours) || 0), 0);
-        const avgRate = totalHours > 0 ? totalGross / totalHours : 0;
+        const totalDays = payrollTimesheets.reduce((acc, p) => acc + (parseFloat(p.payableDays) || 0), 0);
+        const avgRate = totalDays > 0 ? totalGross / totalDays : 0;
         const totalOutstanding = storeInvoices.filter(i => i.status !== 'PAID').reduce((acc, i) => acc + (parseFloat(i.amount) || 0), 0);
         const totalProfit = totalGross * 0.6; // Simple 60% markup simulation
 
         return {
-            totalPayroll: `$${Math.round(totalGross || 0).toLocaleString()}`,
-            avgHourly: `$${Math.round((avgRate || 0) * 10) / 10}`,
-            outstanding: `$${Math.round(totalOutstanding || 0).toLocaleString()}`,
-            profit: `$${Math.round(totalProfit || 0).toLocaleString()}`
+            totalPayroll: formatINR(Math.round(totalGross || 0)),
+            avgHourly: formatINR(Math.round(avgRate || 0)),
+            outstanding: formatINR(Math.round(totalOutstanding || 0)),
+            profit: formatINR(Math.round(totalProfit || 0))
         };
     }, [payrollTimesheets, storeInvoices, summary]);
 
@@ -317,8 +316,8 @@ export function Payroll() {
 
             {/* Stats Overview */}
             <div className="grid gap-3.5 sm:gap-4 lg:gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 animate-slide-up mb-6">
-                <StatCard title="Total Payroll" value={stats.totalPayroll} subValue="Next run: Feb 28" trend={summary?.trend || 5.2} icon={DollarSign} color="bg-emerald-600 shadow-sm" />
-                <StatCard title="Avg Hourly Rate" value={stats.avgHourly} subValue={`Across ${employees.length} Staff`} trend={summary?.avgRateTrend || 1.2} icon={Clock} color="bg-blue-600 shadow-sm" />
+                <StatCard title="Total Payroll" value={stats.totalPayroll} subValue="Next run: Feb 28" trend={summary?.trend || 5.2} icon={IndianRupee} color="bg-emerald-600 shadow-sm" />
+                <StatCard title="Avg Daily Rate" value={stats.avgHourly} subValue={`Across ${employees.length} Staff`} trend={summary?.avgRateTrend || 1.2} icon={Clock} color="bg-blue-600 shadow-sm" />
                 <StatCard title="Outstanding Invoices" value={stats.outstanding} subValue={`${storeInvoices.filter(i => i.status !== 'PAID').length} Clients Pending`} trend={-8} icon={Receipt} color="bg-amber-500 shadow-sm" />
                 <StatCard title="Net Profit est." value={stats.profit} subValue="Based on 60% Margin" trend={12} icon={TrendingUp} color="bg-purple-600 shadow-sm" />
             </div>
@@ -346,7 +345,7 @@ export function Payroll() {
                                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                                         <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12, fontWeight: 600 }} stroke="#94a3b8" />
                                         <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }} />
-                                        <Area type="monotone" dataKey="earnings" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorEarnings)" name="Cost ($)" />
+                                        <Area type="monotone" dataKey="earnings" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorEarnings)" name="Cost (₹)" />
                                         <Area type="monotone" dataKey="hours" stroke="#3b82f6" strokeWidth={3} fillOpacity={1} fill="url(#colorHours)" name="Hours" />
                                     </AreaChart>
                                 </ResponsiveContainer>
@@ -406,13 +405,13 @@ export function Payroll() {
                                             <td className="px-0 py-1.5 md:px-6 md:py-4 block md:table-cell">
                                                 <div className="flex items-center md:block gap-2">
                                                     <span className="md:hidden opacity-50 uppercase text-[9px] font-bold">Hours:</span>
-                                                    <div className="text-sm font-black md:font-bold">{row.totalHours}h</div>
-                                                    {row.overTime > 0 && <div className="text-[10px] text-amber-500 font-black uppercase md:tracking-tighter">{row.overTime}h OT</div>}
+                                                    <div className="text-sm font-black md:font-bold">{row.payableDays ?? 0} days</div>
+                                                    <div className="text-[10px] text-slate-500 font-bold uppercase md:tracking-tighter">{row.totalHours}h tracked</div>
                                                 </div>
                                             </td>
                                              <td className="px-0 py-1.5 md:px-6 md:py-4 text-sm font-black md:font-bold text-slate-900 dark:text-slate-300 block md:table-cell">
                                                 <span className="md:hidden opacity-50 uppercase mr-2 text-[9px] font-bold">Gross:</span>
-                                                ${(row.grossPay || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                {formatINR(row.grossPay || 0)}
                                             </td>
                                             <td className="px-0 py-2 md:px-6 md:py-4 block md:table-cell">
                                                 {(() => {
@@ -513,7 +512,7 @@ export function Payroll() {
                                     </div>
                                     <div className="text-right shrink-0 ml-4">
                                         <p className="font-black text-sm md:text-base text-slate-900 dark:text-white">
-                                            {typeof inv.amount === 'string' ? inv.amount : `$${inv.amount?.toLocaleString()}`}
+                                            {typeof inv.amount === 'string' ? inv.amount : formatINR(inv.amount || 0)}
                                         </p>
                                         <p className={cn("text-[9px] md:text-[10px] font-bold uppercase tracking-wider",
                                             inv.status === 'PAID' ? "text-emerald-500" :
@@ -581,7 +580,7 @@ export function Payroll() {
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label className="text-[10px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider mb-1.5 block">Amount ($)</label>
+                                    <label className="text-[10px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider mb-1.5 block">Amount (₹)</label>
                                     <input 
                                         type="number" 
                                         placeholder="0.00"
@@ -664,16 +663,16 @@ export function Payroll() {
                                     <p className="text-xs md:text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] tracking-tight">{selectedPayslip.period || 'Current Month'}</p>
                                 </div>
                                 <div className="p-3.5 rounded-xl bg-[#EEE8DD]/50 dark:bg-[#252B20] border border-[#E5DED2]/80 dark:border-[#384232]/80 shadow-warm-xs">
-                                    <p className="text-[10px] md:text-[11px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider mb-1">Hourly Rate</p>
-                                    <p className="text-xs md:text-sm font-bold text-[#29291F] dark:text-[#F5F1E9]">${(selectedPayslip.hourlyRate || 0).toLocaleString()}/hr</p>
+                                    <p className="text-[10px] md:text-[11px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider mb-1">Daily Rate</p>
+                                    <p className="text-xs md:text-sm font-bold text-[#29291F] dark:text-[#F5F1E9]">{formatINR(selectedPayslip.dailyRate || 0)}/day</p>
                                 </div>
                                 <div className="p-3.5 rounded-xl bg-[#EEE8DD]/50 dark:bg-[#252B20] border border-[#E5DED2]/80 dark:border-[#384232]/80 shadow-warm-xs">
-                                    <p className="text-[10px] md:text-[11px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider mb-1">Total Hours</p>
-                                    <p className="text-xs md:text-sm font-bold text-[#29291F] dark:text-[#F5F1E9]">{selectedPayslip.totalHours}h</p>
+                                    <p className="text-[10px] md:text-[11px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider mb-1">Paid Days</p>
+                                    <p className="text-xs md:text-sm font-bold text-[#29291F] dark:text-[#F5F1E9]">{selectedPayslip.payableDays ?? 0} ({selectedPayslip.totalHours}h tracked)</p>
                                 </div>
                                 <div className="p-3.5 rounded-xl bg-[#EEE8DD]/50 dark:bg-[#252B20] border border-[#E5DED2]/80 dark:border-[#384232]/80 shadow-warm-xs">
-                                    <p className="text-[10px] md:text-[11px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider mb-1">Overtime</p>
-                                    <p className="text-xs md:text-sm font-bold text-[#C98A3C] dark:text-[#D4A359]">{selectedPayslip.overTime || 0}h</p>
+                                    <p className="text-[10px] md:text-[11px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider mb-1">Full / Half / Leave</p>
+                                    <p className="text-xs md:text-sm font-bold text-[#C98A3C] dark:text-[#D4A359]">{selectedPayslip.fullDays ?? 0} / {selectedPayslip.halfDays ?? 0} / {selectedPayslip.leaveDays ?? 0}</p>
                                 </div>
                             </div>
 
@@ -681,18 +680,12 @@ export function Payroll() {
                             <div className="space-y-1">
                                 <p className="text-[10px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider px-1 mb-2">Earnings Breakdown</p>
                                 <div className="flex justify-between items-center py-2.5 border-b border-[#E5DED2]/80 dark:border-[#384232]/80">
-                                    <span className="text-xs md:text-sm font-semibold text-[#777367] dark:text-[#B8B3A7]">Regular Pay ({selectedPayslip.totalHours}h × ${selectedPayslip.hourlyRate || 0}/hr)</span>
-                                    <span className="text-xs md:text-sm font-bold text-[#29291F] dark:text-[#F5F1E9]">${(selectedPayslip.grossPay || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                    <span className="text-xs md:text-sm font-semibold text-[#777367] dark:text-[#B8B3A7]">Gross Pay ({selectedPayslip.payableDays ?? 0} days × {formatINR(selectedPayslip.dailyRate || 0)}/day)</span>
+                                    <span className="text-xs md:text-sm font-bold text-[#29291F] dark:text-[#F5F1E9]">{formatINR(selectedPayslip.grossPay || 0)}</span>
                                 </div>
-                                {selectedPayslip.overTime > 0 && (
-                                    <div className="flex justify-between items-center py-2.5 border-b border-[#E5DED2]/80 dark:border-[#384232]/80">
-                                        <span className="text-xs md:text-sm font-semibold text-[#C98A3C]">Overtime ({selectedPayslip.overTime}h)</span>
-                                        <span className="text-xs md:text-sm font-bold text-[#C98A3C]">${((selectedPayslip.overTime || 0) * (selectedPayslip.hourlyRate || 0) * 1.5).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                                    </div>
-                                )}
                                 <div className="flex justify-between items-center py-2.5 border-b border-[#E5DED2]/80 dark:border-[#384232]/80 text-rose-600 dark:text-rose-400">
                                     <span className="text-xs md:text-sm font-bold uppercase tracking-tight">Tax Deductions (20%)</span>
-                                    <span className="text-xs md:text-sm font-bold">-${(selectedPayslip.deductions || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                    <span className="text-xs md:text-sm font-bold">-{formatINR(selectedPayslip.deductions || 0)}</span>
                                 </div>
                             </div>
 
@@ -700,7 +693,7 @@ export function Payroll() {
                             <div className="p-4 md:p-5 rounded-2xl bg-[#161C14] border border-[#C9A96E]/40 text-[#F5F1E9] flex flex-row justify-between items-center shadow-xl">
                                 <div>
                                     <p className="text-[10px] font-bold text-[#C9A96E] uppercase tracking-[0.2em] mb-1">Net Payable</p>
-                                    <p className="text-2xl md:text-3xl font-serif font-black text-[#F5F1E9]">${(selectedPayslip.netPay || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                                    <p className="text-2xl md:text-3xl font-serif font-black text-[#F5F1E9]">{formatINR(selectedPayslip.netPay || 0)}</p>
                                 </div>
                                 <button
                                     onClick={() => handleDownloadIndividualPayslip(selectedPayslip)}
@@ -723,8 +716,9 @@ export function Payroll() {
                                                 employeeId: selectedPayslip.id,
                                                 period: selectedPayslip.period,
                                                 totalHours: selectedPayslip.totalHours,
-                                                overTime: selectedPayslip.overTime,
-                                                hourlyRate: selectedPayslip.hourlyRate,
+                                                payableDays: selectedPayslip.payableDays,
+                                                dailyRate: selectedPayslip.dailyRate,
+                                                status: selectedPayslip.status,
                                                 grossPay: selectedPayslip.grossPay,
                                                 deductions: selectedPayslip.deductions,
                                                 netPay: selectedPayslip.netPay,

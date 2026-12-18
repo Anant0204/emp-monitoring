@@ -36,6 +36,11 @@ const createTimeOffSchema = z.object({
     singleDay: z.boolean().optional().default(false),
 }).passthrough();
 
+const reviewTimeOffSchema = z.object({
+    decision: z.enum(['APPROVED', 'REJECTED']),
+    note: z.string().max(500).optional().nullable(),
+});
+
 const formatZodError = (error) => {
     if (error?.errors && Array.isArray(error.errors)) {
         return error.errors.map((e) => `${e.path.join('.') || 'field'}: ${e.message}`).join(', ');
@@ -47,5 +52,6 @@ module.exports = {
     addManualTimeSchema,
     createShiftSchema,
     createTimeOffSchema,
+    reviewTimeOffSchema,
     formatZodError,
 };

@@ -208,10 +208,10 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
                         <div className="grid grid-cols-2 gap-3.5">
                             <div className="space-y-1.5">
                                 <label className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block">
-                                    Bill Rate ($/hr)
+                                    Bill Rate (₹/day)
                                 </label>
                                 <div className="relative">
-                                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777367] font-bold text-xs">$</span>
+                                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777367] font-bold text-xs">₹</span>
                                     <input
                                         type="number"
                                         min="0"
@@ -224,10 +224,10 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
                             </div>
                             <div className="space-y-1.5">
                                 <label className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block">
-                                    Estimated Costs ($)
+                                    Estimated Costs (₹)
                                 </label>
                                 <div className="relative">
-                                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777367] font-bold text-xs">$</span>
+                                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777367] font-bold text-xs">₹</span>
                                     <input
                                         type="number"
                                         min="0"

@@ -149,6 +149,7 @@ const alertsService = {
             const onLeave = await prisma.timeOff.findFirst({
                 where: {
                     employeeId,
+                    status: 'APPROVED',
                     startDate: { lte: endOfDay },
                     endDate: { gte: startOfDay }
                 }

@@ -23,6 +23,7 @@ import {
 import { GlobalCalendar } from '../components/GlobalCalendar';
 import { AddManualTimeModal } from '../components/AddManualTimeModal';
 import { AddTimeOffModal } from '../components/AddTimeOffModal';
+import { LeaveRequestsView } from '../components/leave/LeaveRequestsView';
 import { ImportTimeOffModal } from '../components/ImportTimeOffModal';
 import { Upload } from 'lucide-react';
 import { useRealTime } from '../hooks/RealTimeContext';
@@ -252,6 +253,7 @@ export function TimeAndAttendance() {
                         'Weekly Timesheets',
                         'Daily Attendance',
                         ...(role === 'ADMIN' || role === 'MANAGER' ? ['Approvals Queue'] : []),
+                        'Leaves',
                         'Attendance Matrix'
                     ].map(tab => (
                         <button
@@ -278,6 +280,11 @@ export function TimeAndAttendance() {
             {/* Approvals Queue Tab (Manager & Admin Workflow) */}
             {activeTab === 'Approvals Queue' && (
                 <ApprovalsQueueView />
+            )}
+
+            {/* Leaves Tab: apply, approve or reject */}
+            {activeTab === 'Leaves' && (
+                <LeaveRequestsView />
             )}
 
             {/* Filter Hub (For Daily Attendance & Matrix) */}

@@ -8,7 +8,7 @@ import {
     CheckCircle2,
     XCircle,
     Clock,
-    DollarSign,
+    IndianRupee,
     Calendar,
     Download,
     History,
@@ -139,7 +139,10 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                                 employeeName: emp.fullName || emp.name,
                                 employeeEmail: emp.email,
                                 teamName: emp.team?.name || 'Developer Team',
-                                hourlyRate: emp.hourlyRate || 0,
+                                dailyRate: emp.dailyRate || 0,
+                                fullDays: 0,
+                                halfDays: 0,
+                                payableDays: 0,
                                 weekStart,
                                 weekEnd: addDaysStr(weekStart, 6),
                                 status: 'DRAFT',
@@ -148,8 +151,6 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                                 regularMinutes: 0,
                                 overtimeMinutes: 0,
                                 overThreshold: false,
-                                regularPay: 0,
-                                overtimePay: 0,
                                 totalPay: 0,
                                 totalGrossMinutes: 0,
                                 totalBreakMinutes: 0,
@@ -345,14 +346,9 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                                         <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${STATUS_BADGE[data.status] || STATUS_BADGE.DRAFT}`}>
                                             {data.status}
                                         </span>
-                                        {data.overThreshold && (
-                                            <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[#FAF0E1] dark:bg-[#2C2415] text-[#C98A3C] dark:text-[#E5B56D] border border-[#E8D4B8] dark:border-[#5C4A28]">
-                                                <AlertTriangle size={11} /> {fmtH(data.overtimeMinutes)} OT
-                                            </span>
-                                        )}
                                     </div>
                                     <p className="text-xs text-[#777367] dark:text-[#B8B3A7] mt-1">
-                                        Team: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{data.teamName}</span> · Rate: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{fmtMoney(data.hourlyRate)}/h</span>
+                                        Team: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{data.teamName}</span> · Rate: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{fmtMoney(data.dailyRate)}/day</span> · Days: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{data.payableDays ?? 0}</span> <span className="text-[10px]">({data.fullDays ?? 0} full, {data.halfDays ?? 0} half, {data.leaveDays ?? 0} leave)</span>
                                     </p>
                                 </div>
 
@@ -367,7 +363,7 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                                     </div>
 
                                     <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
-                                        <DollarSign size={16} className="text-[#5E7D64] dark:text-[#8BB394]" />
+                                        <IndianRupee size={16} className="text-[#5E7D64] dark:text-[#8BB394]" />
                                         <div>
                                             <div className="text-[10px] uppercase font-bold text-[#777367] dark:text-[#B8B3A7] tracking-wider">Total Pay</div>
                                             <div className="text-sm font-bold text-[#5E7D64] dark:text-[#8BB394] tabular-nums">{fmtMoney(data.totalPay)}</div>
@@ -474,14 +470,14 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                     <div>
                         <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#777367] dark:text-[#B8B3A7] mb-3 flex items-center justify-between">
                             <span>Daily Breakdown (Monday to Sunday)</span>
-                            <span className="text-[10px] text-[#777367] dark:text-[#B8B3A7] font-semibold">Regular: {fmtH(data.regularMinutes)} · OT: {fmtH(data.overtimeMinutes)}</span>
+                            <span className="text-[10px] text-[#777367] dark:text-[#B8B3A7] font-semibold">Full day 8h+ · Half day 4h+ · Paid days: {data.payableDays ?? 0}</span>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
                             {data.days.map((day) => {
                                 const dayDate = new Date(day.date + 'T00:00:00Z');
                                 const dayName = dayDate.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
                                 const dateFormatted = day.date.slice(5); // MM-DD
-                                const isHeavy = day.minutes > 480; // > 8h
+                                const isHeavy = false;
 
                                 return (
                                     <div
@@ -504,9 +500,9 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                                             <div className="text-base font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums">
                                                 {day.minutes > 0 ? fmtH(day.minutes) : <span className="text-[#C5BEAF] dark:text-[#505A4A] text-sm">—</span>}
                                             </div>
-                                            {isHeavy && (
-                                                <span className="text-[9px] font-bold text-[#C98A3C] dark:text-[#E5B56D] flex items-center gap-0.5 mt-0.5">
-                                                    <AlertTriangle size={10} /> {fmtH(day.minutes - 480)} OT
+                                            {(day.minutes > 0 || day.leave) && (
+                                                <span className="text-[9px] font-bold text-[#5E7D64] dark:text-[#8BB394] mt-0.5 block">
+                                                    {day.leave ? 'Paid leave' : day.dayValue === 1 ? 'Full day' : day.dayValue === 0.5 ? 'Half day' : 'Not paid (under 4h)'}
                                                 </span>
                                             )}
                                         </div>

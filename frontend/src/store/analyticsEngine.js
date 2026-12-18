@@ -50,13 +50,13 @@ export function teamProductivity(employees, teamName, activityLogs) {
 }
 
 /**
- * Payroll Total = Σ (Active Hours × Hourly Rate)
+ * Payroll Total = Σ (Active Days × Daily Rate), 8 active hours = 1 day
  */
 export function payrollTotal(employees, activityLogs) {
     return employees.reduce((total, emp) => {
         const empLogs = activityLogs.filter(l => l.employeeId === emp.id);
         const activeH = empLogs.reduce((s, l) => s + l.activeHours, 0);
-        return total + Math.round(activeH * (emp.hourlyRate || 0));
+        return total + Math.round((activeH / 8) * (emp.dailyRate || 0));
     }, 0);
 }
 

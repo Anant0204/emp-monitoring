@@ -184,7 +184,6 @@ class ProjectsService {
                 .reduce((acc, log) => acc + (log.duration || 0), 0);
 
             const totalHours = totalSeconds / 3600;
-            const billableCost = totalHours * (project.billableRate || 0);
 
             // Combine both project assignments and task assignees
             const allAssigneeIds = new Set([

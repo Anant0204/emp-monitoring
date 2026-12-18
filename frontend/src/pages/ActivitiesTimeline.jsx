@@ -13,7 +13,6 @@ import {
   Play,
   Pause,
   Briefcase,
-  DollarSign,
   TrendingUp,
   User,
   Users,
@@ -1502,7 +1501,7 @@ export function ActivitiesTimeline() {
               </div>
               <div className="flex items-center gap-1.5 px-3 py-1 bg-[#FDF8F0] dark:bg-[#1E2419] text-[#C98A3C] rounded-xl border border-[#FAF0DE] dark:border-[#384232] font-bold text-xs">
                 <span>Billable Costs:</span>
-                <span className="text-[#A17D45] dark:text-[#D3B98D]">{data?.projectsSummary?.totalBillableCost || '$0.00'}</span>
+                <span className="text-[#A17D45] dark:text-[#D3B98D]">{data?.projectsSummary?.totalBillableCost || '₹0.00'}</span>
               </div>
             </div>
 

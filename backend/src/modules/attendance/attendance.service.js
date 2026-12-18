@@ -99,6 +99,9 @@ function normalizeGpsPayload(gps = {}) {
     };
 }
 
+const leaveDay = (d) => new Date(d).toISOString().slice(0, 10);
+const formatLeaveDates = (t) => (leaveDay(t.startDate) === leaveDay(t.endDate) ? leaveDay(t.startDate) : leaveDay(t.startDate) + ' to ' + leaveDay(t.endDate));
+
 const attendanceService = {
     clockIn: async (employeeId, organizationId, gpsPayload = {}) => {
         // Check if employee is deactivated & fetch workMode/workZone for office geofence comparison
@@ -894,20 +897,53 @@ const attendanceService = {
             throw err;
         }
 
+        const startDate = new Date(data.startDate);
+        const endDate = new Date(data.endDate);
+        if (endDate < startDate) {
+            const err = new Error('End date cannot be before the start date');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        // One leave at a time: no overlap with a pending or approved leave
+        const overlap = await prisma.timeOff.findFirst({
+            where: {
+                employeeId: data.employeeId,
+                status: { in: ['PENDING', 'APPROVED'] },
+                startDate: { lte: endDate },
+                endDate: { gte: startDate }
+            }
+        });
+        if (overlap) {
+            const err = new Error('This employee already has a leave request for these dates');
+            err.statusCode = 409;
+            throw err;
+        }
+
+        const status = data.status === 'PENDING' ? 'PENDING' : 'APPROVED';
         const timeOff = await prisma.timeOff.create({
             data: {
                 employeeId: data.employeeId,
                 organizationId: data.organizationId,
-                startDate: new Date(data.startDate),
-                endDate: new Date(data.endDate),
+                startDate,
+                endDate,
+                status,
+                reviewedById: status === 'APPROVED' ? (data.reviewedById || null) : null,
+                reviewedByName: status === 'APPROVED' ? (data.reviewedByName || null) : null,
+                reviewedAt: status === 'APPROVED' ? new Date() : null,
                 type: data.type || 'Days',
                 timeOffType: data.timeOffType || null,
                 timezone: data.timezone || null,
                 note: data.note || null,
                 singleDay: data.singleDay || false,
             },
-            include: { employee: { select: { fullName: true } } }
+            include: { employee: { select: { fullName: true, role: true, teamId: true } } }
         });
+
+        // Admin (and the team manager) are told about a request that needs a decision
+        if (status === 'PENDING') {
+            await attendanceService.notifyLeave(timeOff, 'Leave request', `${timeOff.employee?.fullName || 'An employee'} requested ${timeOff.timeOffType || 'leave'} (${formatLeaveDates(timeOff)}). Waiting for approval.`, 'info');
+        }
 
         // Emit real-time event
         const io = getIO();
@@ -918,10 +954,91 @@ const attendanceService = {
         return timeOff;
     },
 
+    // Notification is addressed to the employee: the admin sees all, the team manager sees the team's
+    notifyLeave: async (timeOff, title, description, type) => {
+        try {
+            await prisma.notification.create({
+                data: {
+                    organizationId: timeOff.organizationId,
+                    title,
+                    description,
+                    type,
+                    targetUserId: timeOff.employeeId,
+                    metadata: JSON.stringify({ employeeId: timeOff.employeeId, timeOffId: timeOff.id, event: 'leave' }),
+                    unread: true
+                }
+            });
+        } catch (ne) {
+            console.error('[AttendanceService] Notification create error on leave:', ne.message);
+        }
+    },
+
+    // Approve or reject a pending leave. Who may decide is checked by the controller.
+    reviewTimeOff: async (organizationId, timeOffId, reviewer, decision, note) => {
+        const existing = await prisma.timeOff.findFirst({
+            where: { id: timeOffId, organizationId },
+            include: { employee: { select: { fullName: true, role: true, teamId: true } } }
+        });
+        if (!existing) {
+            const err = new Error('Leave request not found');
+            err.statusCode = 404;
+            throw err;
+        }
+        const decided = await prisma.timeOff.updateMany({
+            where: { id: timeOffId, organizationId, status: 'PENDING' },
+            data: {
+                status: decision,
+                reviewedById: reviewer.id || null,
+                reviewedByName: reviewer.name || null,
+                reviewedAt: new Date(),
+                reviewNote: note || null
+            }
+        });
+        if (!decided.count) {
+            const err = new Error('This leave request was already reviewed');
+            err.statusCode = 409;
+            throw err;
+        }
+        const updated = { ...existing, status: decision, reviewedById: reviewer.id || null, reviewedByName: reviewer.name || null, reviewNote: note || null };
+
+        await attendanceService.notifyLeave(
+            updated,
+            decision === 'APPROVED' ? 'Leave approved' : 'Leave rejected',
+            decision === 'APPROVED'
+                ? `${existing.employee?.fullName || 'Employee'}'s leave (${formatLeaveDates(existing)}) was approved. It is a paid leave.`
+                : `${existing.employee?.fullName || 'Employee'}'s leave (${formatLeaveDates(existing)}) was rejected${note ? `: ${note}` : ''}.`,
+            decision === 'APPROVED' ? 'success' : 'warning'
+        );
+
+        const io = getIO();
+        if (io) {
+            io.to(`org_${organizationId}`).emit('attendance:update', { employeeId: existing.employeeId, type: 'time-off-review' });
+        }
+        return updated;
+    },
+
+    // The employee withdraws a request that is still waiting
+    cancelTimeOff: async (organizationId, timeOffId, employeeId) => {
+        const removed = await prisma.timeOff.deleteMany({
+            where: { id: timeOffId, organizationId, employeeId, status: 'PENDING' }
+        });
+        if (!removed.count) {
+            const err = new Error('Only your own pending leave request can be cancelled');
+            err.statusCode = 409;
+            throw err;
+        }
+        const io = getIO();
+        if (io) {
+            io.to(`org_${organizationId}`).emit('attendance:update', { employeeId, type: 'time-off-cancel' });
+        }
+        return { id: timeOffId };
+    },
+
     getTimeOffs: async (organizationId, filters = {}) => {
         const where = { organizationId };
         if (filters.employeeId) where.employeeId = filters.employeeId;
         if (filters.teamId) where.employee = { ...(where.employee || {}), teamId: filters.teamId };
+        if (filters.status) where.status = String(filters.status).toUpperCase();
         if (filters.startDate && filters.endDate) {
             where.startDate = { lte: new Date(filters.endDate) };
             where.endDate = { gte: new Date(filters.startDate) };
@@ -929,7 +1046,7 @@ const attendanceService = {
 
         return await prisma.timeOff.findMany({
             where,
-            include: { employee: { select: { fullName: true } } },
+            include: { employee: { select: { fullName: true, role: true, teamId: true } } },
             orderBy: { startDate: 'asc' }
         });
     },

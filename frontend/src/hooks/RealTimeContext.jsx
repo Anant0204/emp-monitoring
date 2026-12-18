@@ -1258,7 +1258,7 @@ export function RealTimeProvider({ children }) {
         }));
 
         const totalPayroll = (state.payrollData || []).reduce((s, p) => s + (p.grossPayValue || 0), 0);
-        const avgHourlyRate = employees.length > 0 ? Math.round(employees.reduce((s, e) => s + (e.hourlyRate || 0), 0) / employees.length) : 0;
+        const avgDailyRate = employees.length > 0 ? Math.round(employees.reduce((s, e) => s + (e.dailyRate || 0), 0) / employees.length) : 0;
 
         return {
             ...live,
@@ -1271,7 +1271,7 @@ export function RealTimeProvider({ children }) {
             empMetrics,
             topProductive: [...empMetrics].sort((a, b) => b.productivity - a.productivity).slice(0, 5),
             topUnproductive: [...empMetrics].sort((a, b) => a.productivity - b.productivity).slice(0, 5),
-            payroll: { total: totalPayroll, avgHourlyRate, formatted: `$${totalPayroll.toLocaleString()}` },
+            payroll: { total: totalPayroll, avgDailyRate, formatted: `₹${totalPayroll.toLocaleString('en-IN')}` },
         };
     }, [state.employees, state.activityLogs, state.appUsageLogs, state.payrollData, state.selectedDate]);
 
@@ -1286,6 +1286,7 @@ export function RealTimeProvider({ children }) {
             status: employee.status || 'active',
             avatar: employee.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(employee.name || 'User')}&background=random`,
             hourlyRate: employee.hourlyRate || 0,
+            dailyRate: employee.dailyRate || 0,
             productivityScore: employee.productivityScore || 0,
             utilizationScore: employee.utilizationScore || 0,
             team: employee.team || 'General',

@@ -7,7 +7,6 @@ import {
     TrendingDown,
     Building2,
     Clock,
-    DollarSign,
     ShieldAlert,
     CheckCircle2,
     AlertTriangle,

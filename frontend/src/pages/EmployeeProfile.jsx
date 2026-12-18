@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-    User, Mail, Users, MapPin, DollarSign,
+    User, Mail, Users, MapPin, IndianRupee,
     Calendar, Clock, Shield, ArrowLeft,
     TrendingUp, Monitor, Globe
 } from 'lucide-react';
@@ -12,6 +12,7 @@ import activityService from '../services/activityService';
 import agentService from '../services/agentService';
 import api from '../services/apiClient';
 import { formatFriendlyDuration } from '../store/taskStore';
+import { formatINR } from '../utils/currency';
 
 export function EmployeeProfile() {
     const { id } = useParams();
@@ -257,8 +258,8 @@ export function EmployeeProfile() {
                             <span>{employee.location || 'Remote'}</span>
                         </div>
                         <div className="flex items-center text-xs font-medium text-[#29291F] dark:text-[#E2E8DE]">
-                            <DollarSign className="w-4 h-4 mr-3 text-[#B9955B] dark:text-[#D3B98D] shrink-0" />
-                            <span>${employee.hourlyRate || 0.00} / hour</span>
+                            <IndianRupee className="w-4 h-4 mr-3 text-[#B9955B] dark:text-[#D3B98D] shrink-0" />
+                            <span>{formatINR(employee.dailyRate)} / day</span>
                         </div>
                     </div>
                 </div>

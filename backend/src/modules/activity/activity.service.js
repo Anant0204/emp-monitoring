@@ -1,5 +1,6 @@
 const prisma = require('../../config/db');
 const { resolveEmployeePresence } = require('../../utils/presenceStatus');
+const { formatINR } = require('../../utils/money');
 
 const activityService = {
     createActivityLog: async (data) => {
@@ -933,11 +934,11 @@ const activityService = {
             const mins = Math.floor((projSecs % 3600) / 60);
             const hoursFormatted = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')} h`;
 
-            // Billable rate: project billableRate or fallback to 25
-            const rate = p.billableRate > 0 ? p.billableRate : 25;
-            const costVal = hours * rate;
+            // Project bill rate is per day (8 tracked hours = 1 day). No rate set = no cost.
+            const rate = p.billableRate > 0 ? p.billableRate : 0;
+            const costVal = (hours / 8) * rate;
             totalOrgCost += costVal;
-            const costFormatted = `$${costVal.toFixed(2)}`;
+            const costFormatted = formatINR(costVal);
 
             return {
                 id: p.id,
@@ -950,7 +951,7 @@ const activityService = {
             };
         });
 
-        const totalBillableCost = `$${totalOrgCost.toFixed(2)}`;
+        const totalBillableCost = formatINR(totalOrgCost);
 
         const projectsSummary = {
             totalBillableCost,

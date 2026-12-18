@@ -3,9 +3,10 @@ const {
     mondayOf,
     addDays,
     buildDailyBreakdown,
-    summarizeWeek,
-    calculatePay
+    summarizeWeek
 } = require('../../utils/timesheetCalc');
+const { calculateDayPay, leaveDateKeys } = require('../../utils/dayPay');
+const { tzOffsetMinutes } = require('../../utils/orgTime');
 
 const timesheetsService = {
     /**
@@ -117,9 +118,22 @@ const timesheetsService = {
         const otConfig = await timesheetsService.getOvertimeConfig(organizationId, employeeId, options);
 
         // Compute 7-day breakdown and week rollup with break deductions & interval merging
-        const days = buildDailyBreakdown(attendance, manualTimes, breakLogs, weekStart);
+        const org = await prisma.organization.findUnique({ where: { id: organizationId }, select: { timeZone: true, workDays: true } });
+        const days = buildDailyBreakdown(attendance, manualTimes, breakLogs, weekStart, Date.now(), tzOffsetMinutes(org && org.timeZone, startMs));
         const summary = summarizeWeek(days, otConfig.thresholdMinutes);
-        const pay = calculatePay(summary.regularMinutes, summary.overtimeMinutes, employee.hourlyRate, otConfig.multiplierPct);
+        // Approved leave on working days is paid as a full day
+        const leaves = await prisma.timeOff.findMany({
+            where: {
+                employeeId,
+                organizationId,
+                status: 'APPROVED',
+                startDate: { lte: endMs },
+                endDate: { gte: startMs }
+            }
+        });
+        const leaveDates = leaveDateKeys(leaves, weekStart, weekEnd, org && org.workDays);
+        const dayPay = calculateDayPay(days.map(day => ({ date: day.date, minutes: day.minutes, leave: leaveDates.has(day.date) })), employee.dailyRate);
+        const pay = { totalPay: dayPay.totalPay };
 
         // Find or create Timesheet record
         let timesheet = await prisma.timesheet.findUnique({
@@ -155,8 +169,9 @@ const timesheetsService = {
                     }
                 }
             });
-        } else if (timesheet.status === 'DRAFT' || timesheet.status === 'REJECTED') {
-            // Keep DRAFT / REJECTED timesheet metrics synchronized with current live tracked hours
+        } else if (timesheet.status === 'DRAFT' || timesheet.status === 'REJECTED' || (options.refresh && timesheet.status === 'SUBMITTED')) {
+            // Keep DRAFT / REJECTED timesheet metrics synchronized with current live tracked hours.
+            // A SUBMITTED one is refreshed only when it is about to be approved (a leave may have been approved since).
             timesheet = await prisma.timesheet.update({
                 where: { id: timesheet.id },
                 data: {
@@ -173,7 +188,7 @@ const timesheetsService = {
             });
         }
 
-        const isLive = timesheet.status === 'DRAFT' || timesheet.status === 'REJECTED';
+        const isLive = timesheet.status === 'DRAFT' || timesheet.status === 'REJECTED' || (options.refresh && timesheet.status === 'SUBMITTED');
 
         return {
             timesheetId: timesheet.id,
@@ -181,18 +196,20 @@ const timesheetsService = {
             employeeName: employee.fullName,
             employeeEmail: employee.email,
             teamName: employee.team?.name || 'General',
-            hourlyRate: employee.hourlyRate,
+            dailyRate: dayPay.dailyRate,
+            fullDays: dayPay.fullDays,
+            halfDays: dayPay.halfDays,
+            leaveDays: dayPay.leaveDays,
+            payableDays: dayPay.payableDays,
             weekStart,
             weekEnd: addDays(weekStart, 6),
             status: timesheet.status,
             submittedAt: timesheet.submittedAt,
-            days,
+            days: days.map((day, index) => ({ ...day, dayValue: dayPay.days[index].value, leave: dayPay.days[index].leave })),
             totalMinutes: isLive ? summary.totalMinutes : timesheet.totalMinutes,
             regularMinutes: isLive ? summary.regularMinutes : timesheet.regularMinutes,
             overtimeMinutes: isLive ? summary.overtimeMinutes : timesheet.overtimeMinutes,
             overThreshold: (isLive ? summary.overtimeMinutes : timesheet.overtimeMinutes) > 0,
-            regularPay: pay.regularPay,
-            overtimePay: pay.overtimePay,
             totalPay: isLive ? pay.totalPay : timesheet.totalPay,
             totalGrossMinutes: summary.totalGrossMinutes,
             totalBreakMinutes: summary.totalBreakMinutes,
@@ -437,6 +454,11 @@ const timesheetsService = {
             throw new Error('A rejection comment is required when rejecting a timesheet');
         }
 
+        // Freeze the latest numbers on approval, so leave approved after the submit is paid
+        if (normalizedDecision === 'APPROVED') {
+            await timesheetsService.getWeeklyTimesheet(organizationId, timesheet.employeeId, timesheet.weekStart, { refresh: true });
+        }
+
         // Update status and append approval record in a transaction
         await prisma.$transaction([
             prisma.timesheet.update({
@@ -495,13 +517,13 @@ const timesheetsService = {
             'Period End',
             'Gross Hours',
             'Break Hours',
-            'Regular Hours',
-            'Overtime Hours',
             'Total Hours',
-            'Hourly Rate',
-            'Regular Pay',
-            'Overtime Pay',
-            'Total Pay',
+            'Daily Rate (INR)',
+            'Full Days',
+            'Half Days',
+            'Paid Leave Days',
+            'Payable Days',
+            'Total Pay (INR)',
             'Status'
         ];
 
@@ -513,12 +535,12 @@ const timesheetsService = {
             t.weekEnd,
             (((t.totalGrossMinutes != null ? t.totalGrossMinutes : t.totalMinutes)) / 60).toFixed(2),
             (((t.totalBreakMinutes || 0)) / 60).toFixed(2),
-            (t.regularMinutes / 60).toFixed(2),
-            (t.overtimeMinutes / 60).toFixed(2),
             (t.totalMinutes / 60).toFixed(2),
-            t.hourlyRate.toFixed(2),
-            t.regularPay.toFixed(2),
-            t.overtimePay.toFixed(2),
+            t.dailyRate.toFixed(2),
+            t.fullDays,
+            t.halfDays,
+            t.leaveDays || 0,
+            t.payableDays,
             t.totalPay.toFixed(2),
             t.status
         ]);

@@ -235,11 +235,11 @@ const TOOLS = [
     {
         name: 'get_pay_and_budgets',
         flag: 'allowPayroll',
-        description: 'Hourly pay rates of employees and budgets and billing rates of projects.',
+        description: 'Daily pay rates of employees (in Indian rupees per day) and budgets (INR) and daily billing rates (INR per day) of projects.',
         parameters: {},
         run: async (organizationId) => {
             const [employees, projects] = await Promise.all([
-                prisma.employee.findMany({ where: { organizationId }, select: { fullName: true, hourlyRate: true, payRateType: true } }),
+                prisma.employee.findMany({ where: { organizationId }, select: { fullName: true, dailyRate: true } }),
                 prisma.project.findMany({ where: { organizationId }, select: { name: true, budget: true, billableRate: true } })
             ]);
             return { data: { employees, projects } };

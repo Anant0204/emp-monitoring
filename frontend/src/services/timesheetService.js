@@ -1,4 +1,5 @@
 import api from './apiClient';
+import { formatINR } from '../utils/currency';
 
 export const timesheetService = {
     /**
@@ -101,8 +102,7 @@ export function addDaysStr(dateStr, n) {
 }
 
 export function fmtMoney(val) {
-    const num = Number(val) || 0;
-    return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return formatINR(val);
 }
 
 export function fmtH(min) {

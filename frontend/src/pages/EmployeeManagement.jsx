@@ -313,7 +313,7 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
         workMode: 'Remote',
         workZoneId: '',
         location: '',
-        hourlyRate: 0,
+        dailyRate: 0,
         status: '',
         password: '',
         shiftStartTime: '',
@@ -355,7 +355,7 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
                 workMode: resolvedWorkMode,
                 workZoneId: employee.workZoneId || '',
                 location: initialLocation,
-                hourlyRate: employee.hourlyRate || 0,
+                dailyRate: employee.dailyRate || 0,
                 status: normalizedStatus,
                 password: '',
                 shiftStartTime: employee.shiftStartTime || '',
@@ -399,8 +399,8 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
             delete submitData.password;
         }
 
-        // Ensure hourlyRate is a valid number
-        submitData.hourlyRate = isNaN(submitData.hourlyRate) ? 0 : submitData.hourlyRate;
+        // Ensure dailyRate is a valid number
+        submitData.dailyRate = isNaN(submitData.dailyRate) ? 0 : submitData.dailyRate;
 
         try {
             await onUpdate(employee.id, submitData);
@@ -498,14 +498,14 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                        <label className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider px-1">Hourly Rate ($)</label>
+                        <label className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider px-1">Daily Rate (₹/day)</label>
                         <input
                             type="number"
                             step="0.01"
-                            value={formData.hourlyRate || 0}
+                            value={formData.dailyRate || 0}
                             onChange={(e) => {
                                 const val = e.target.value === '' ? 0 : parseFloat(e.target.value);
-                                setFormData({ ...formData, hourlyRate: val });
+                                setFormData({ ...formData, dailyRate: val });
                             }}
                             className="w-full h-11 px-4 rounded-xl border border-[#E5DED2] dark:border-[#384232] bg-[#F5F1E9] dark:bg-[#1E2419] text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] outline-none focus:border-[#B9955B] transition-all"
                         />

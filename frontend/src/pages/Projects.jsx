@@ -20,6 +20,7 @@ import { useRealTime } from '../hooks/RealTimeContext';
 import { useAuthStore } from '../store/authStore';
 import { useProjectStore } from '../store/projectStore';
 import { cn } from '../utils/cn';
+import { formatINR, formatINRPlain } from '../utils/currency';
 import { projectStatusLabel, formatProjectDate, isProjectOverdue } from '../utils/projectStatus';
 
 export function Projects() {
@@ -45,10 +46,10 @@ export function Projects() {
 
     const handleDownload = () => {
         const rows = [
-            ['Project Name', 'Client', 'Status', 'Deadline', 'Manager', 'Assignees', 'Tasks', 'Bill Rate', 'Total Costs'],
+            ['Project Name', 'Client', 'Status', 'Deadline', 'Manager', 'Assignees', 'Tasks', 'Bill Rate (₹/day)', 'Total Costs (₹)'],
             ...projects.map(p => [
                 p.projectName, p.clientName || '', projectStatusLabel(p.status), p.dueDate ? String(p.dueDate).slice(0, 10) : '',
-                p.managerName || '', p.assignees, p.tasks, `$${p.billRate}`, `$${p.totalCosts}`
+                p.managerName || '', p.assignees, p.tasks, formatINRPlain(p.billRate || 0), formatINRPlain(Number(p.totalCosts) || 0)
             ])
         ];
         // Quote every cell, and stop text being run as a spreadsheet formula
@@ -61,7 +62,7 @@ export function Projects() {
     };
 
     const tableHeaders = [
-        'Project Name', 'Assignees', 'Tasks', 'Bill Rate', 'Total Costs'
+        'Project Name', 'Assignees', 'Tasks', 'Bill Rate (₹/day)', 'Total Costs (₹)'
     ];
 
     return (
@@ -202,12 +203,12 @@ export function Projects() {
                                                 {/* Bill Rate */}
                                                 <div className="flex flex-col lg:items-center gap-0.5 lg:col-span-1">
                                                     <span className="lg:hidden text-[9px] font-bold text-[#5E7D64] uppercase tracking-wider">Rate</span>
-                                                    <span className="text-xs font-bold text-[#5E7D64] dark:text-[#8BB394]">${project.billRate}</span>
+                                                    <span className="text-xs font-bold text-[#5E7D64] dark:text-[#8BB394]">{formatINR(project.billRate || 0)}</span>
                                                 </div>
                                                 {/* Total Costs */}
                                                 <div className="flex flex-col lg:items-center gap-0.5 lg:col-span-1">
                                                     <span className="lg:hidden text-[9px] font-bold text-[#B9955B] uppercase tracking-wider">Costs</span>
-                                                    <span className="text-xs font-bold text-[#B9955B]">${project.totalCosts}</span>
+                                                    <span className="text-xs font-bold text-[#B9955B]">{formatINR(Number(project.totalCosts) || 0)}</span>
                                                 </div>
 
                                                 {/* Actions */}
