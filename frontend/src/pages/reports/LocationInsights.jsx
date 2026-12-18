@@ -35,15 +35,15 @@ const cleanLocation = (loc) => {
 
 // Circular Gauge Component (Insightful Style)
 const CircularUtilizationGauge = ({ percentage = 0, location, color, trackColor }) => {
-    const radius = 64;
-    const strokeWidth = 14;
+    const radius = 44;
+    const strokeWidth = 9;
     const normalizedRadius = radius - strokeWidth / 2;
     const circumference = normalizedRadius * 2 * Math.PI;
     const strokeDashoffset = circumference - (percentage / 100) * circumference;
 
     return (
-        <div className="flex items-center gap-5 p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm flex-1">
-            <div className="relative flex items-center justify-center">
+        <div className="flex items-center gap-3 p-3 bg-[#F5F1E9]/60 dark:bg-[#1E2419]/60 rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs flex-1 min-w-0">
+            <div className="relative flex items-center justify-center shrink-0">
                 <svg height={radius * 2} width={radius * 2} className="rotate-[-90deg]">
                     <circle
                         stroke={trackColor || "#e2e8f0"}
@@ -66,19 +66,19 @@ const CircularUtilizationGauge = ({ percentage = 0, location, color, trackColor 
                     />
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center rotate-0">
-                    <span className="text-xl font-black text-slate-900 dark:text-white tabular-nums">
+                    <span className="text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums leading-none">
                         {percentage}%
                     </span>
-                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tight">
+                    <span className="text-[8px] font-bold text-[#777367] uppercase tracking-tight mt-0.5">
                         Utilization
                     </span>
                 </div>
             </div>
-            <div>
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+            <div className="min-w-0">
+                <span className="text-[9px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider block">
                     LOCATION
                 </span>
-                <span className="text-xl font-black text-slate-900 dark:text-white">
+                <span className="text-base font-bold text-[#29291F] dark:text-[#F5F1E9] truncate block">
                     {location}
                 </span>
             </div>
@@ -186,18 +186,18 @@ export function LocationInsights() {
     const timelineData = locationReport?.timeline || [];
 
     return (
-        <div className="space-y-6 pb-12 animate-in fade-in duration-500">
+        <div className="space-y-3.5 pb-6 animate-in fade-in duration-500">
             {/* ── Top Insightful Module Switcher ────────────────────────────────────── */}
             <InsightfulModuleSwitcher activeTab="location" />
 
             {/* ── Top Header ──────────────────────────────────────────────────────── */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-[#D6CDBC]/70 dark:border-[#384232] pb-3">
                 <div>
-                    <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-3">
-                        <Building2 className="text-sky-500" size={28} />
+                    <h1 className="font-serif text-2xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight flex items-center gap-2.5">
+                        <Building2 className="text-sky-500" size={22} />
                         Office vs Remote
                     </h1>
-                    <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                    <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] mt-0.5 font-medium">
                         Compare productivity, utilization, and activity patterns between in-office and remote team members.
                     </p>
                 </div>
@@ -224,24 +224,24 @@ export function LocationInsights() {
             </div>
 
             {/* ── Main Two-Column Layout ────────────────────────────────────────── */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                 {/* ── Left Column: Employee Location Table (5 Cols) ─────────────────── */}
-                <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
-                    <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                <div className="lg:col-span-5 bg-[#FBF9F5] dark:bg-[#252B20] rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden">
+                    <div className="p-3 border-b border-[#E5DED2] dark:border-[#384232] flex items-center justify-between gap-2">
                         <div className="relative flex-1">
-                            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#777367]" />
                             <input
                                 type="text"
                                 placeholder="Search employees..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full pl-9 pr-3 py-2 text-xs font-medium bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200/80 dark:border-slate-700 outline-none focus:ring-2 focus:ring-sky-500/20"
+                                className="w-full pl-8 pr-3 py-1.5 text-xs font-medium bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9] rounded-lg border border-[#D6CDBC] dark:border-[#384232] outline-none focus:ring-2 focus:ring-sky-500/20"
                             />
                         </div>
                         <select
                             value={selectedLocationFilter}
                             onChange={(e) => setSelectedLocationFilter(e.target.value)}
-                            className="text-xs font-bold px-3 py-2 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 outline-none"
+                            className="text-xs font-bold px-2.5 py-1.5 bg-[#F5F1E9] dark:bg-[#1E2419] rounded-lg border border-[#D6CDBC] dark:border-[#384232] text-[#29291F] dark:text-[#F5F1E9] outline-none"
                         >
                             <option value="ALL">All</option>
                             <option value="OFFICE">Office</option>
@@ -249,28 +249,28 @@ export function LocationInsights() {
                         </select>
                     </div>
 
-                    <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[560px] overflow-y-auto">
+                    <div className="divide-y divide-[#E5DED2]/70 dark:divide-[#384232]/70 max-h-[440px] overflow-y-auto">
                         {filteredEmployees.length === 0 ? (
-                            <div className="p-8 text-center text-xs text-slate-400 font-semibold">
+                            <div className="p-6 text-center text-xs text-[#777367] dark:text-[#B8B3A7] font-semibold">
                                 No employees found for this filter.
                             </div>
                         ) : (
                             filteredEmployees.map((emp) => (
-                                <div key={emp.id} className="p-4 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors flex items-center justify-between">
-                                    <div className="flex items-center gap-3">
-                                        <div className="h-9 w-9 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center font-black text-xs text-slate-700 dark:text-slate-300">
+                                <div key={emp.id} className="px-3.5 py-2 hover:bg-[#EEE8DD]/40 dark:hover:bg-[#1E2419]/50 transition-colors flex items-center justify-between">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                        <div className="h-7 w-7 rounded-full bg-[#EEE8DD] dark:bg-[#1E2419] border border-[#D6CDBC] dark:border-[#384232] flex items-center justify-center font-bold text-[11px] text-[#29291F] dark:text-[#F5F1E9] shrink-0">
                                             {emp.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
                                         </div>
-                                        <div>
-                                            <p className="text-xs font-bold text-slate-900 dark:text-white">
+                                        <div className="min-w-0">
+                                            <p className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] truncate">
                                                 {emp.name}
                                             </p>
-                                            <p className="text-[10px] text-slate-400 font-medium">
+                                            <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] font-medium">
                                                 Work: {emp.workTime} • Prod: {emp.productiveTime}
                                             </p>
                                         </div>
                                     </div>
-                                    <span className={`text-[10px] font-black px-2.5 py-1 rounded-full ${
+                                    <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shrink-0 ${
                                         emp.location === 'Office'
                                             ? 'bg-sky-50 text-sky-600 dark:bg-sky-900/30 dark:text-sky-400'
                                             : 'bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400'
@@ -284,24 +284,24 @@ export function LocationInsights() {
                 </div>
 
                 {/* ── Right Column: Comparative Gauges & Metric Bars (7 Cols) ───────── */}
-                <div className="lg:col-span-7 space-y-6">
-                    <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-8">
+                <div className="lg:col-span-7 space-y-3.5">
+                    <div className="bg-[#FBF9F5] dark:bg-[#252B20] rounded-xl border border-[#D6CDBC] dark:border-[#384232] p-4 shadow-warm-xs space-y-4">
                         <div className="flex items-center justify-between">
-                            <h2 className="text-base font-black text-slate-900 dark:text-white tracking-tight">
+                            <h2 className="font-serif text-base font-semibold text-[#29291F] dark:text-[#F5F1E9] tracking-tight">
                                 Office vs Remote
                             </h2>
-                            <div className="flex items-center gap-4 text-xs font-bold text-slate-500">
+                            <div className="flex items-center gap-3 text-[11px] font-bold text-[#777367] dark:text-[#B8B3A7]">
                                 <span className="flex items-center gap-1.5">
-                                    <span className="h-2.5 w-2.5 rounded-full bg-[#0284c7]" /> Office
+                                    <span className="h-2 w-2 rounded-full bg-[#0284c7]" /> Office
                                 </span>
                                 <span className="flex items-center gap-1.5">
-                                    <span className="h-2.5 w-2.5 rounded-full bg-[#f59e0b]" /> Remote
+                                    <span className="h-2 w-2 rounded-full bg-[#f59e0b]" /> Remote
                                 </span>
                             </div>
                         </div>
 
                         {/* Comparative Utilization Gauges */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <CircularUtilizationGauge
                                 percentage={officeData.utilization}
                                 location="Office"
@@ -317,7 +317,7 @@ export function LocationInsights() {
                         </div>
 
                         {/* Metric Comparison Bars */}
-                        <div className="space-y-5 pt-4 border-t border-slate-100 dark:border-slate-800/80">
+                        <div className="space-y-3 pt-3 border-t border-[#E5DED2] dark:border-[#384232]">
                             <MetricCompareBar
                                 label="Work Time"
                                 officeVal={officeData.workVal}
@@ -343,22 +343,22 @@ export function LocationInsights() {
                     </div>
 
                     {/* Timeline - Location Stacked Bar Chart */}
-                    <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
-                        <div className="flex items-center justify-between mb-6">
-                            <h3 className="text-base font-black text-slate-900 dark:text-white tracking-tight">
+                    <div className="bg-[#FBF9F5] dark:bg-[#252B20] rounded-xl border border-[#D6CDBC] dark:border-[#384232] p-4 shadow-warm-xs">
+                        <div className="flex items-center justify-between mb-3">
+                            <h3 className="font-serif text-base font-semibold text-[#29291F] dark:text-[#F5F1E9] tracking-tight">
                                 Timeline - Location
                             </h3>
-                            <div className="flex items-center gap-4 text-xs font-bold text-slate-500">
+                            <div className="flex items-center gap-3 text-[11px] font-bold text-[#777367] dark:text-[#B8B3A7]">
                                 <span className="flex items-center gap-1.5">
-                                    <span className="h-2.5 w-2.5 rounded-full bg-[#38bdf8]" /> Office
+                                    <span className="h-2 w-2 rounded-full bg-[#38bdf8]" /> Office
                                 </span>
                                 <span className="flex items-center gap-1.5">
-                                    <span className="h-2.5 w-2.5 rounded-full bg-[#fde047]" /> Remote
+                                    <span className="h-2 w-2 rounded-full bg-[#fde047]" /> Remote
                                 </span>
                             </div>
                         </div>
 
-                        <div className="h-64 w-full">
+                        <div className="h-44 w-full">
                             {timelineData.length > 0 ? (
                                 <ResponsiveContainer width="100%" height="100%">
                                     <BarChart data={timelineData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>

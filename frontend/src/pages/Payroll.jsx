@@ -56,15 +56,15 @@ import autoTable from 'jspdf-autotable';
 
 const cn = (...inputs) => twMerge(clsx(inputs));
 
-const StatCard = ({ title, value, subValue, icon: Icon, color, trend }) => (
-    <div className="rounded-xl border border-[#D6CDBC] dark:border-[#384232] bg-[#FBF9F5] dark:bg-[#252B20] p-3.5 sm:p-4 shadow-warm-xs transition-all hover:border-[#B9955B]/60 hover:shadow-warm-md group flex flex-col justify-between">
-        <div className="flex items-center justify-between mb-2.5">
-            <div className={cn("h-9 w-9 rounded-lg flex items-center justify-center transition-transform group-hover:scale-105 shadow-xs text-white", color)}>
-                <Icon size={17} />
+const StatCard = ({ title, value, subValue, icon: Icon, color, accentClass = "border-l-[#5E7D64]", trend }) => (
+    <div className={cn("rounded-xl border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] bg-[#FBF9F5] dark:bg-[#252B20] p-3 shadow-warm-xs transition-all hover:border-[#B9955B]/60 hover:shadow-warm-md group flex flex-col justify-between", accentClass)}>
+        <div className="flex items-center justify-between mb-1.5">
+            <div className={cn("h-7 w-7 rounded-lg flex items-center justify-center transition-transform group-hover:scale-105 shadow-xs text-white", color)}>
+                <Icon size={14} />
             </div>
             {trend !== undefined && (
                 <div className={cn(
-                    "flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider",
+                    "flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider",
                     trend >= 0 
                         ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20" 
                         : "bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20"
@@ -74,9 +74,9 @@ const StatCard = ({ title, value, subValue, icon: Icon, color, trend }) => (
             )}
         </div>
         <div>
-            <h3 className="text-[10px] sm:text-[11px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-[0.14em] mb-0.5">{title}</h3>
-            <p className="text-xl sm:text-2xl font-black text-[#29291F] dark:text-[#F5F1E9] leading-tight tracking-tight">{value}</p>
-            <p className="text-[11px] font-medium text-[#777367] dark:text-[#9E988A] truncate mt-0.5">{subValue}</p>
+            <h3 className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider mb-0.5">{title}</h3>
+            <p className="text-lg sm:text-xl font-bold text-[#29291F] dark:text-[#F5F1E9] leading-tight tracking-tight tabular-nums">{value}</p>
+            <p className="text-[10px] font-medium text-[#777367] dark:text-[#9E988A] truncate mt-0.5">{subValue}</p>
         </div>
     </div>
 );
@@ -111,7 +111,7 @@ export function Payroll() {
     const [activeTab, setActiveTab] = useState('payroll'); // payroll, invoices
     const [searchQuery, setSearchQuery] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 12;
+    const itemsPerPage = 25;
 
     useEffect(() => {
         const loadPayroll = () => {
@@ -291,45 +291,45 @@ export function Payroll() {
     }, [payrollTimesheets, storeInvoices, summary]);
 
     return (
-        <div className="space-y-6 pb-20 max-w-full overflow-x-hidden box-border px-4 md:px-0">
+        <div className="space-y-3.5 pb-6 max-w-full overflow-x-hidden box-border px-4 md:px-0">
             {/* Header */}
-            <div className="relative z-30 flex flex-col md:flex-row md:items-center justify-between gap-4 animate-fade-in mb-6 md:mb-0">
+            <div className="relative z-30 flex flex-col md:flex-row md:items-center justify-between gap-2.5 animate-fade-in">
                 <div>
-                    <div className="flex items-center gap-2 mb-1">
-                        <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Financials</h1>
-                        <span className="hidden xs:inline-block px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[10px] md:text-xs font-bold border border-emerald-200">System Healthy</span>
+                    <div className="flex items-center gap-2 mb-0.5">
+                        <h1 className="font-serif text-2xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight">Financials</h1>
+                        <span className="hidden xs:inline-block px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[10px] font-bold border border-emerald-200">System Healthy</span>
                     </div>
-                    <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400 font-medium">Payroll processing & invoice management.</p>
+                    <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] font-medium">Payroll processing & invoice management.</p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                <div className="flex flex-wrap items-center gap-2">
                     <GlobalCalendar />
                     <button
                         onClick={handleDownloadReports}
-                        className="h-9 px-3.5 border border-[#D6CDBC] dark:border-[#384232] text-[#29291F] dark:text-[#F5F1E9] rounded-xl bg-[#F5F1E9] dark:bg-[#1E2419] flex items-center justify-center gap-2 hover:border-[#B9955B] hover:text-[#B9955B] transition-all active:scale-95 shadow-warm-xs text-xs font-bold"
+                        className="h-8 px-2.5 border border-[#D6CDBC] dark:border-[#384232] text-[#29291F] dark:text-[#F5F1E9] rounded-lg bg-[#EEE8DD] dark:bg-[#1E2419] flex items-center justify-center gap-1.5 hover:border-[#B9955B] hover:text-[#B9955B] transition-all active:scale-95 shadow-warm-xs text-[11px] font-semibold cursor-pointer"
                         title="Download payroll consolidated report as CSV"
                     >
-                        <Download size={14} strokeWidth={2.2} />
+                        <Download size={13} strokeWidth={2.2} />
                         <span>Reports</span>
                     </button>
                 </div>
             </div>
 
             {/* Stats Overview */}
-            <div className="grid gap-3.5 sm:gap-4 lg:gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 animate-slide-up mb-6">
-                <StatCard title="Total Payroll" value={stats.totalPayroll} subValue="Next run: Feb 28" trend={summary?.trend || 5.2} icon={IndianRupee} color="bg-emerald-600 shadow-sm" />
-                <StatCard title="Avg Daily Rate" value={stats.avgHourly} subValue={`Across ${employees.length} Staff`} trend={summary?.avgRateTrend || 1.2} icon={Clock} color="bg-blue-600 shadow-sm" />
-                <StatCard title="Outstanding Invoices" value={stats.outstanding} subValue={`${storeInvoices.filter(i => i.status !== 'PAID').length} Clients Pending`} trend={-8} icon={Receipt} color="bg-amber-500 shadow-sm" />
-                <StatCard title="Net Profit est." value={stats.profit} subValue="Based on 60% Margin" trend={12} icon={TrendingUp} color="bg-purple-600 shadow-sm" />
+            <div className="grid gap-2.5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 animate-slide-up">
+                <StatCard title="Total Payroll" value={stats.totalPayroll} subValue="Next run: Feb 28" trend={summary?.trend || 5.2} icon={IndianRupee} color="bg-emerald-600 shadow-sm" accentClass="border-l-[#5E7D64]" />
+                <StatCard title="Avg Daily Rate" value={stats.avgHourly} subValue={`Across ${employees.length} Staff`} trend={summary?.avgRateTrend || 1.2} icon={Clock} color="bg-blue-600 shadow-sm" accentClass="border-l-blue-500" />
+                <StatCard title="Outstanding Invoices" value={stats.outstanding} subValue={`${storeInvoices.filter(i => i.status !== 'PAID').length} Clients Pending`} trend={-8} icon={Receipt} color="bg-amber-500 shadow-sm" accentClass="border-l-[#B9955B]" />
+                <StatCard title="Net Profit est." value={stats.profit} subValue="Based on 60% Margin" trend={12} icon={TrendingUp} color="bg-purple-600 shadow-sm" accentClass="border-l-purple-500" />
             </div>
 
             {/* Main Content Area */}
             {activeTab === 'payroll' && (
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fade-in">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 animate-fade-in">
                     {/* Charts & Graphs */}
                     <div className="lg:col-span-3">
-                        <div className="rounded-2xl border border-[#D6CDBC] bg-[#FBF9F5] p-5 dark:border-[#384232] dark:bg-[#252B20] shadow-warm-xs">
-                            <h3 className="text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] mb-4">Payroll Cost vs Hours</h3>
-                            <div className="h-[250px] w-full">
+                        <div className="rounded-xl border border-[#D6CDBC] bg-[#FBF9F5] p-4 dark:border-[#384232] dark:bg-[#252B20] shadow-warm-xs">
+                            <h3 className="font-serif text-base font-semibold text-[#29291F] dark:text-[#F5F1E9] mb-2.5">Payroll Cost vs Hours</h3>
+                            <div className="h-[175px] w-full">
                                 <ResponsiveContainer width="100%" height="100%">
                                     <AreaChart data={earningsData}>
                                         <defs>
@@ -354,66 +354,68 @@ export function Payroll() {
                     </div>
 
                     {/* Employee Payroll List */}
-                    <div className="lg:col-span-3 rounded-2xl border border-[#D6CDBC] bg-[#EEE8DD] overflow-visible dark:border-[#384232] dark:bg-[#252B20] shadow-warm-xs">
-                        <div className="p-4 md:p-6 border-b border-[#D6CDBC] dark:border-[#384232] bg-[#E5DDCF]/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                            <h3 className="text-base md:text-lg font-bold">Employee Timesheets & Payslips</h3>
-                            <div className="relative w-full sm:w-64">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-                                <input
-                                    type="text"
-                                    placeholder="Search by employee..."
-                                    className="w-full h-11 md:h-10 pl-10 pr-4 rounded-xl border border-[#D6CDBC] bg-[#F5F1E9] dark:bg-[#1E2419] dark:border-[#384232] focus:border-[#B9955B] focus:outline-none font-medium text-[11px] md:text-xs text-[#29291F] dark:text-[#F5F1E9]"
-                                    value={searchQuery}
-                                    onChange={(e) => {
-                                        setSearchQuery(e.target.value);
-                                        setCurrentPage(1);
-                                    }}
-                                />
+                    <div className="lg:col-span-3 rounded-xl border border-[#D6CDBC] bg-[#FBF9F5] overflow-visible dark:border-[#384232] dark:bg-[#252B20] shadow-warm-xs">
+                        <div className="px-4 py-2.5 border-b border-[#D6CDBC] dark:border-[#384232] bg-[#F5F1E9]/60 dark:bg-[#1E2419]/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+                            <h3 className="font-serif text-base font-semibold text-[#29291F] dark:text-[#F5F1E9]">Employee Timesheets & Payslips</h3>
+                            <div className="flex items-center gap-2 w-full sm:w-auto">
+                                <div className="relative flex-1 sm:w-60">
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#777367]" size={13} />
+                                    <input
+                                        type="text"
+                                        placeholder="Search by employee..."
+                                        className="w-full h-8 pl-8 pr-3 rounded-lg border border-[#D6CDBC] bg-[#FBF9F5] dark:bg-[#1E2419] dark:border-[#384232] focus:border-[#B9955B] focus:outline-none font-medium text-xs text-[#29291F] dark:text-[#F5F1E9]"
+                                        value={searchQuery}
+                                        onChange={(e) => {
+                                            setSearchQuery(e.target.value);
+                                            setCurrentPage(1);
+                                        }}
+                                    />
+                                </div>
+                                <FilterDropdown />
                             </div>
-                            <FilterDropdown />
                         </div>
                         <div className="overflow-x-hidden md:overflow-x-auto">
                             <table className="w-full text-left block md:table">
-                                <thead className="bg-[#E5DDCF]/70 dark:bg-[#1E2419] border-b border-[#D6CDBC] dark:border-[#384232] hidden md:table-header-group">
+                                <thead className="bg-[#EEE8DD]/70 dark:bg-[#1E2419] border-b border-[#D6CDBC] dark:border-[#384232] hidden md:table-header-group">
                                     <tr>
-                                        <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-slate-400">Employee</th>
-                                        <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-slate-400">Period</th>
-                                        <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-slate-400">Hours</th>
-                                        <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-slate-400">Gross Pay</th>
-                                        <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-slate-400">Status</th>
-                                        <th className="px-6 py-4 text-xs font-black uppercase tracking-wider text-slate-400 text-right">Actions</th>
+                                        <th className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Employee</th>
+                                        <th className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Period</th>
+                                        <th className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Hours</th>
+                                        <th className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Gross Pay</th>
+                                        <th className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Status</th>
+                                        <th className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7] text-right">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-[#D6CDBC]/60 dark:divide-[#384232] block md:table-row-group">
                                     {paginatedPayroll.map((row) => (
-                                        <tr key={row.id} className="bg-[#F5F1E9] dark:bg-[#1E2419] hover:bg-[#EAE2D3] dark:hover:bg-[#252B20] transition-colors border-b border-[#D6CDBC]/50 group flex flex-col md:table-row p-4 md:p-0">
-                                            <td className="px-0 py-2 md:px-6 md:py-4 block md:table-cell">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="h-10 w-10 md:h-8 md:w-8 rounded-full bg-slate-100 overflow-hidden ring-2 ring-white dark:ring-slate-800">
+                                        <tr key={row.id} className="bg-[#FBF9F5] dark:bg-[#1E2419] hover:bg-[#EEE8DD]/40 dark:hover:bg-[#252B20] transition-colors border-b border-[#D6CDBC]/50 group flex flex-col md:table-row p-3 md:p-0">
+                                            <td className="px-0 py-1.5 md:px-4 md:py-2 block md:table-cell">
+                                                <div className="flex items-center gap-2.5">
+                                                    <div className="h-7 w-7 rounded-full bg-[#EEE8DD] overflow-hidden ring-1 ring-[#D6CDBC] dark:ring-[#384232] shrink-0">
                                         <img src={row.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(row.employee)}&background=random`} alt={row.employee} className="w-full h-full object-cover" />
                                     </div>
                                                     <div>
-                                                        <p className="text-sm md:text-sm font-black md:font-bold text-slate-900 dark:text-white leading-tight">{row.employee}</p>
-                                                        <p className="text-[10px] text-slate-500 font-bold uppercase tracking-tight">{row.role}</p>
+                                                        <p className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] leading-tight">{row.employee}</p>
+                                                        <p className="text-[10px] text-[#777367] font-semibold uppercase tracking-tight">{row.role}</p>
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="px-0 py-1.5 md:px-6 md:py-4 text-[11px] md:text-sm font-bold text-slate-400 md:text-slate-500 block md:table-cell">
+                                            <td className="px-0 py-1 md:px-4 md:py-2 text-[11px] md:text-xs font-semibold text-[#777367] dark:text-[#B8B3A7] block md:table-cell">
                                                 <span className="md:hidden opacity-50 uppercase mr-2 text-[9px]">Period:</span>
                                                 {row.period || 'Current'}
                                             </td>
-                                            <td className="px-0 py-1.5 md:px-6 md:py-4 block md:table-cell">
+                                            <td className="px-0 py-1 md:px-4 md:py-2 block md:table-cell">
                                                 <div className="flex items-center md:block gap-2">
                                                     <span className="md:hidden opacity-50 uppercase text-[9px] font-bold">Hours:</span>
-                                                    <div className="text-sm font-black md:font-bold">{row.payableDays ?? 0} days</div>
-                                                    <div className="text-[10px] text-slate-500 font-bold uppercase md:tracking-tighter">{row.totalHours}h tracked</div>
+                                                    <div className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">{row.payableDays ?? 0} days</div>
+                                                    <div className="text-[10px] text-[#777367] font-medium">{row.totalHours}h tracked</div>
                                                 </div>
                                             </td>
-                                             <td className="px-0 py-1.5 md:px-6 md:py-4 text-sm font-black md:font-bold text-slate-900 dark:text-slate-300 block md:table-cell">
+                                             <td className="px-0 py-1 md:px-4 md:py-2 text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums block md:table-cell">
                                                 <span className="md:hidden opacity-50 uppercase mr-2 text-[9px] font-bold">Gross:</span>
                                                 {formatINR(row.grossPay || 0)}
                                             </td>
-                                            <td className="px-0 py-2 md:px-6 md:py-4 block md:table-cell">
+                                            <td className="px-0 py-1.5 md:px-4 md:py-2 block md:table-cell">
                                                 {(() => {
                                                     const isRejected = row.timesheetStatus === 'REJECTED';
                                                     const isApproved = row.status === 'Approved' || row.status === 'Ready';
@@ -424,23 +426,23 @@ export function Payroll() {
                                                         : isApproved
                                                         ? "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-900/25 dark:text-emerald-400 dark:border-emerald-800/40"
                                                         : isNoHours
-                                                        ? "bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800/50 dark:text-slate-400 dark:border-slate-700/50"
+                                                        ? "bg-[#EEE8DD] text-[#777367] border border-[#D6CDBC] dark:bg-[#1E2419] dark:text-[#B8B3A7] dark:border-[#384232]"
                                                         : "bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-900/25 dark:text-amber-400 dark:border-amber-800/40";
 
                                                     const Icon = isRejected ? X : isApproved ? CheckCircle2 : isNoHours ? Clock : Timer;
 
                                                     return (
-                                                        <span className={cn("inline-flex items-center gap-1.5 px-3 py-1.5 md:px-2.5 md:py-1 rounded-lg text-[9px] md:text-[10px] font-black uppercase tracking-widest md:tracking-wide", badgeClass)}>
-                                                            <Icon size={12} />
+                                                        <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider", badgeClass)}>
+                                                            <Icon size={11} />
                                                             {isRejected ? 'Rejected' : row.status}
                                                         </span>
                                                     );
                                                 })()}
                                             </td>
-                                            <td className="px-0 py-3 md:px-6 md:py-4 text-right block md:table-cell">
+                                            <td className="px-0 py-2 md:px-4 md:py-2 text-right block md:table-cell">
                                                 <button
                                                     onClick={() => setSelectedPayslip(row)}
-                                                    className="w-full md:w-auto px-4 py-2.5 md:px-3 md:py-1.5 rounded-xl md:rounded-lg bg-[#30382B] text-[#FDFBF7] text-[10px] md:text-xs font-semibold hover:bg-[#3C4536] transition-all shadow-warm-xs uppercase tracking-wider cursor-pointer"
+                                                    className="w-full md:w-auto px-2.5 py-1 rounded-lg bg-[#30382B] text-[#FDFBF7] text-[10px] font-semibold hover:bg-[#3C4536] transition-all shadow-warm-xs uppercase tracking-wider cursor-pointer"
                                                 >
                                                     View Slip
                                                 </button>
@@ -452,7 +454,7 @@ export function Payroll() {
                         </div>
 
                         {totalPages > 1 && (
-                            <div className="px-4 md:px-6 py-4 md:py-6 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between bg-white dark:bg-slate-900 gap-4">
+                            <div className="px-4 py-2.5 border-t border-[#D6CDBC]/60 dark:border-[#384232] flex flex-col sm:flex-row items-center justify-between bg-[#FBF9F5] dark:bg-[#252B20] gap-2.5">
                                 <p className="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-widest text-center sm:text-left">
                                     Showing <span className="text-slate-900 dark:text-white">{(currentPage - 1) * itemsPerPage + 1}</span> to <span className="text-slate-900 dark:text-white">{Math.min(currentPage * itemsPerPage, filteredPayroll.length)}</span> of <span className="text-slate-900 dark:text-white">{filteredPayroll.length}</span> entries
                                 </p>

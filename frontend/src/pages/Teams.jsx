@@ -20,7 +20,7 @@ const formatHours = (hours) => {
 
 export function Teams() {
     const { teams: contextTeams, fetchTeams, addTeam, updateTeam, deleteTeam, isLoading } = useTeamStore();
-    const { employees, fetchEmployees } = useEmployeeStore();
+    const { employees, fetchEmployees, updateEmployee } = useEmployeeStore();
     const { user } = useAuthStore();
     const { organization, fetchOrganization } = useOrganizationStore();
     const [teamSummaries, setTeamSummaries] = useState({});
@@ -29,6 +29,8 @@ export function Teams() {
     const [teamToDelete, setTeamToDelete] = useState(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const [search, setSearch] = useState('');
+    const [teamPage, setTeamPage] = useState(1);
+    const TEAM_PAGE_SIZE = 25;
     const { toast } = useToast();
     const [selectedTeam, setSelectedTeam] = useState(null);
 
@@ -131,9 +133,20 @@ export function Teams() {
     }).filter(t => !search || t.name.toLowerCase().includes(search.toLowerCase())), [contextTeams, search, teamSummaries, employees]);
 
     const handleCreateTeam = async (teamData) => {
+        const { employeeIds = [], ...payload } = teamData;
         if (editingTeam) {
             try {
-                await updateTeam(editingTeam.id, teamData);
+                await updateTeam(editingTeam.id, payload);
+                const prevIds = (employees || [])
+                    .filter((e) => String(e.teamId || '') === String(editingTeam.id))
+                    .map((e) => e.id);
+                const toAssign = employeeIds.filter((id) => !prevIds.includes(id));
+                const toUnassign = prevIds.filter((id) => !employeeIds.includes(id));
+                await Promise.allSettled([
+                    ...toAssign.map((id) => updateEmployee(id, { teamId: editingTeam.id })),
+                    ...toUnassign.map((id) => updateEmployee(id, { teamId: null }))
+                ]);
+                await Promise.all([fetchEmployees(), fetchTeams()]);
                 if (toast?.success) toast.success('Team updated successfully');
             } catch (err) {
                 console.error('Failed to update team:', err);
@@ -145,7 +158,14 @@ export function Teams() {
             }
         } else {
             try {
-                await addTeam(teamData);
+                const res = await addTeam(payload);
+                const newTeamId = res?.data?.id;
+                if (newTeamId && employeeIds.length > 0) {
+                    await Promise.allSettled(
+                        employeeIds.map((id) => updateEmployee(id, { teamId: newTeamId }))
+                    );
+                    await Promise.all([fetchEmployees(), fetchTeams()]);
+                }
                 if (toast?.success) toast.success('Team created successfully');
             } catch (err) {
                 console.error('Failed to create team:', err);
@@ -193,39 +213,53 @@ export function Teams() {
                 )}
             </div>
 
-            {/* Top Summary Cards (Compact & Luxury) */}
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
-                {teamsData.slice(0, 4).map(team => (
-                    <div
-                        key={team.id}
-                        className="bg-[#FBF9F5] dark:bg-[#252B20] p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border border-[#E5DED2] dark:border-[#384232] shadow-warm-xs hover:border-[#B9955B]/60 transition-all flex flex-col justify-between"
-                    >
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="h-7 w-7 rounded-lg bg-[#EEE8DD] text-[#30382B] border border-[#E5DED2] flex items-center justify-center text-[10px] font-bold shrink-0">
-                                    {team.initials}
+            {/* Top Summary Cards (Attractive & Realistic) */}
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                {teamsData.slice(0, 4).map(team => {
+                    const prod = team.productivity || 0;
+                    const accentColor = prod >= 75 ? '#5E7D64' : prod >= 45 ? '#B9955B' : '#A84B4B';
+                    const isLive = (team.onlineCount || 0) > 0;
+                    return (
+                        <div
+                            key={team.id}
+                            onClick={() => setSelectedTeam(team)}
+                            style={{ borderLeftColor: accentColor }}
+                            className="bg-[#FBF9F5] dark:bg-[#252B20] p-3.5 rounded-xl border border-[#E5DED2] dark:border-[#384232] border-l-[3px] shadow-warm-xs hover:border-[#B9955B] hover:shadow-warm-md transition-all flex flex-col justify-between cursor-pointer"
+                        >
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                    <div className="h-7 w-7 rounded-lg bg-[#EEE8DD] dark:bg-[#30382B] text-[#30382B] dark:text-[#D3B98D] border border-[#E5DED2] dark:border-[#384232] flex items-center justify-center text-[10px] font-bold shrink-0">
+                                        {team.initials}
+                                    </div>
+                                    <span className="font-serif text-sm font-semibold text-[#29291F] dark:text-[#F5F1E9] truncate">{team.name}</span>
                                 </div>
-                                <span className="font-serif text-sm font-semibold text-[#29291F] dark:text-[#F5F1E9] truncate">{team.name}</span>
+                                <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold shrink-0 ${
+                                    isLive ? 'bg-[#5E7D64]/15 text-[#5E7D64]' : 'bg-[#EEE8DD] dark:bg-[#1E2419] text-[#777367]'
+                                }`}>
+                                    <span className={`h-1.5 w-1.5 rounded-full ${isLive ? 'bg-[#5E7D64] animate-pulse' : 'bg-[#9E988A]'}`} />
+                                    {team.onlineCount || 0}
+                                </span>
                             </div>
-                            <div className="h-2 w-2 rounded-full bg-[#5E7D64] shrink-0" />
-                        </div>
 
-                        <div className="flex items-end justify-between my-1">
-                            <div>
-                                <p className="text-[10px] font-bold text-[#777367] uppercase tracking-wider">{team.memberCount || 0} Members</p>
-                                <p className="text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] mt-0.5">{team.onlineCount || 0} Online</p>
+                            <div className="flex items-end justify-between my-1">
+                                <div>
+                                    <p className="text-[10px] font-bold text-[#777367] uppercase tracking-wider">{team.memberCount || 0} Members</p>
+                                    <p className="text-[11px] font-semibold text-[#29291F] dark:text-[#F5F1E9] mt-0.5 tabular-nums">
+                                        Work {team.stats.work}h
+                                    </p>
+                                </div>
+                                <div className="text-right">
+                                    <p className="text-[10px] font-bold text-[#777367] uppercase tracking-wider">Prod.</p>
+                                    <p className="text-sm font-bold mt-0.5 tabular-nums" style={{ color: accentColor }}>{prod}%</p>
+                                </div>
                             </div>
-                            <div className="text-right">
-                                <p className="text-[10px] font-bold text-[#777367] uppercase tracking-wider">Prod.</p>
-                                <p className="text-xs font-bold text-[#B9955B] mt-0.5 tabular-nums">{team.productivity || 0}%</p>
-                            </div>
-                        </div>
 
-                        <div className="mt-2 h-1.5 bg-[#EEE8DD] dark:bg-[#1E2419] rounded-full overflow-hidden">
-                            <div className="h-full bg-[#B9955B] rounded-full transition-all duration-700" style={{ width: `${team.productivity || 0}%` }} />
+                            <div className="mt-2 h-1.5 bg-[#EEE8DD] dark:bg-[#1E2419] rounded-full overflow-hidden">
+                                <div className="h-full rounded-full transition-all duration-700" style={{ width: `${prod}%`, backgroundColor: accentColor }} />
+                            </div>
                         </div>
-                    </div>
-                ))}
+                    );
+                })}
             </div>
 
             {/* Search Bar */}
@@ -249,41 +283,41 @@ export function Teams() {
                     <table className="w-full text-left text-xs">
                         <thead className="bg-[#EEE8DD]/40 dark:bg-[#1E2419] border-b border-[#E5DED2] dark:border-[#384232] text-[#777367] dark:text-[#B8B3A7]">
                             <tr>
-                                <th className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-wider">Team Architecture</th>
-                                <th className="px-3 py-3.5 text-center text-[10px] font-bold uppercase tracking-wider">Work</th>
-                                <th className="px-3 py-3.5 text-center text-[10px] font-bold uppercase tracking-wider">Comp</th>
-                                <th className="px-3 py-3.5 text-center text-[10px] font-bold uppercase tracking-wider">Manual</th>
-                                <th className="px-3 py-3.5 text-center text-[10px] font-bold uppercase tracking-wider">Prod</th>
-                                <th className="px-3 py-3.5 text-center text-[10px] font-bold uppercase tracking-wider">Unprod</th>
-                                <th className="px-4 py-3.5 text-center text-[10px] font-bold uppercase tracking-wider">Productivity</th>
-                                <th className="px-6 py-3.5 text-right text-[10px] font-bold uppercase tracking-wider">Actions</th>
+                                <th className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider">Team Architecture</th>
+                                <th className="px-3 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider">Work</th>
+                                <th className="px-3 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider">Comp</th>
+                                <th className="px-3 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider">Manual</th>
+                                <th className="px-3 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider">Prod</th>
+                                <th className="px-3 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider">Unprod</th>
+                                <th className="px-4 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider">Productivity</th>
+                                <th className="px-4 py-2.5 text-right text-[10px] font-bold uppercase tracking-wider">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-[#E5DED2]/60 dark:divide-[#384232]/60">
-                            {teamsData.map((team) => (
+                            {teamsData.slice((Math.min(teamPage, Math.max(1, Math.ceil(teamsData.length / TEAM_PAGE_SIZE))) - 1) * TEAM_PAGE_SIZE, Math.min(teamPage, Math.max(1, Math.ceil(teamsData.length / TEAM_PAGE_SIZE))) * TEAM_PAGE_SIZE).map((team) => (
                                 <tr key={team.id} className="hover:bg-[#EEE8DD]/30 dark:hover:bg-[#1E2419] transition-colors">
-                                    <td className="px-6 py-4">
-                                        <div className="flex items-center gap-3">
-                                            <div className="h-9 w-9 rounded-xl bg-[#EEE8DD] text-[#30382B] border border-[#E5DED2] flex items-center justify-center font-bold text-xs tracking-wider shrink-0">
+                                    <td className="px-4 py-2">
+                                        <div className="flex items-center gap-2.5">
+                                            <div className="h-7 w-7 rounded-lg bg-[#EEE8DD] text-[#30382B] border border-[#E5DED2] flex items-center justify-center font-bold text-[10px] tracking-wider shrink-0">
                                                 {team.initials}
                                             </div>
-                                            <div className="min-w-0">
-                                                <h3 className="font-serif text-sm font-semibold text-[#29291F] dark:text-[#F5F1E9] truncate">{team.name}</h3>
-                                                <p className="text-[11px] font-medium text-[#777367]">{team.memberCount} Members · {team.onlineCount} Online</p>
+                                            <div className="min-w-0 leading-tight">
+                                                <h3 className="font-serif text-xs sm:text-sm font-semibold text-[#29291F] dark:text-[#F5F1E9] truncate">{team.name}</h3>
+                                                <p className="text-[10px] font-medium text-[#777367]">{team.memberCount} Members · {team.onlineCount} Online</p>
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="px-3 py-4 text-center font-sans font-medium text-xs text-[#29291F] dark:text-[#F5F1E9] tabular-nums">{team.stats.work}</td>
-                                    <td className="px-3 py-4 text-center font-sans font-medium text-xs text-[#29291F] dark:text-[#F5F1E9] tabular-nums">{team.stats.comp}</td>
-                                    <td className="px-3 py-4 text-center font-sans font-medium text-xs text-[#29291F] dark:text-[#F5F1E9] tabular-nums">{team.stats.manual}</td>
-                                    <td className="px-3 py-4 text-center font-sans font-semibold text-xs text-[#5E7D64] tabular-nums">{team.stats.prod}</td>
-                                    <td className="px-3 py-4 text-center font-sans font-semibold text-xs text-[#A84B4B] tabular-nums">{team.stats.unprod}</td>
-                                    <td className="px-4 py-4 text-center">
+                                    <td className="px-3 py-2 text-center font-sans font-medium text-xs text-[#29291F] dark:text-[#F5F1E9] tabular-nums">{team.stats.work}</td>
+                                    <td className="px-3 py-2 text-center font-sans font-medium text-xs text-[#29291F] dark:text-[#F5F1E9] tabular-nums">{team.stats.comp}</td>
+                                    <td className="px-3 py-2 text-center font-sans font-medium text-xs text-[#29291F] dark:text-[#F5F1E9] tabular-nums">{team.stats.manual}</td>
+                                    <td className="px-3 py-2 text-center font-sans font-semibold text-xs text-[#5E7D64] tabular-nums">{team.stats.prod}</td>
+                                    <td className="px-3 py-2 text-center font-sans font-semibold text-xs text-[#A84B4B] tabular-nums">{team.stats.unprod}</td>
+                                    <td className="px-4 py-2 text-center">
                                         <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-[#B9955B]/15 text-[#A17D45]">
                                             {team.productivity || 0}%
                                         </span>
                                     </td>
-                                    <td className="px-6 py-4 text-right">
+                                    <td className="px-4 py-2 text-right">
                                         <div className="flex items-center justify-end gap-1.5">
                                             <button
                                                 onClick={() => setSelectedTeam(team)}
@@ -388,6 +422,36 @@ export function Teams() {
                 {teamsData.length === 0 && (
                     <div className="py-16 text-center text-[#777367] font-medium text-sm">No teams found.</div>
                 )}
+
+                {teamsData.length > TEAM_PAGE_SIZE && (() => {
+                    const totalTeamPages = Math.max(1, Math.ceil(teamsData.length / TEAM_PAGE_SIZE));
+                    const safeTeamPage = Math.min(teamPage, totalTeamPages);
+                    return (
+                        <div className="px-4 py-2.5 border-t border-[#E5DED2] dark:border-[#384232] bg-[#EEE8DD]/40 dark:bg-[#1E2419]/60 flex items-center justify-between text-xs">
+                            <span className="text-[11px] font-medium text-[#777367] dark:text-[#B8B3A7]">
+                                Sheet {safeTeamPage} of {totalTeamPages} · Showing {(safeTeamPage - 1) * TEAM_PAGE_SIZE + 1}–{Math.min(safeTeamPage * TEAM_PAGE_SIZE, teamsData.length)} of {teamsData.length}
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    disabled={safeTeamPage <= 1}
+                                    onClick={() => setTeamPage(p => Math.max(1, p - 1))}
+                                    className="px-2.5 py-1 rounded-lg border border-[#D6CDBC] dark:border-[#384232] bg-[#F5F1E9] dark:bg-[#252B20] text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                                >
+                                    Previous
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={safeTeamPage >= totalTeamPages}
+                                    onClick={() => setTeamPage(p => Math.min(totalTeamPages, p + 1))}
+                                    className="px-2.5 py-1 rounded-lg border border-[#D6CDBC] dark:border-[#384232] bg-[#30382B] text-[11px] font-bold text-white disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                                >
+                                    Next Sheet
+                                </button>
+                            </div>
+                        </div>
+                    );
+                })()}
             </div>
 
             <CreateTeamModal
@@ -395,6 +459,7 @@ export function Teams() {
                 onClose={handleCloseModal}
                 onCreateTeam={handleCreateTeam}
                 initialData={editingTeam}
+                employees={employees}
             />
 
             <TeamDetailModal

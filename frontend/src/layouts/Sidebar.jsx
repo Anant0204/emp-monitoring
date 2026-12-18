@@ -30,14 +30,14 @@ const cn = (...inputs) => twMerge(clsx(inputs));
 const navItems = [
     { name: 'Dashboard', icon: LayoutDashboard, path: '/', key: 'dashboard' },
     { name: 'Monitoring Agents', icon: Monitor, path: '/agents', key: 'agents' },
-    { name: 'Real-time Insights', icon: Zap, path: '/real-time', key: 'realtime' },
-    { name: 'Alerts & Incidents', icon: Bell, path: '/alerts', key: 'alerts' },
+    { name: 'Real-Time Insights', icon: Zap, path: '/real-time', key: 'realtime' },
+    { name: 'Visual Monitoring', icon: Monitor, path: '/screenshots', key: 'screenshots' },
     { name: 'Employees', icon: Users, path: '/employees', key: 'employees' },
     { name: 'Teams', icon: Users, path: '/teams', key: 'teams' },
-    { name: 'Screenshots', icon: Monitor, path: '/screenshots', key: 'screenshots' },
-    { name: 'Time & Attendance', icon: Clock, path: '/time-attendance', key: 'timeAttendance' },
     { name: 'Projects', icon: CheckSquare, path: '/projects', key: 'projects' },
     { name: 'Tasks', icon: CheckSquare, path: '/tasks', key: 'tasks' },
+    { name: 'Time & Attendance', icon: Clock, path: '/time-attendance', key: 'timeAttendance' },
+    { name: 'Alerts & Incidents', icon: Bell, path: '/alerts', key: 'alerts' },
     { name: 'Payroll', icon: CreditCard, path: '/payroll', key: 'payroll' },
     // { name: 'Compliance', icon: ShieldCheck, path: '/compliance', key: 'compliance' },
     { name: 'Settings', icon: Settings, path: '/settings', key: 'settings' },
@@ -144,7 +144,7 @@ export function Sidebar({ collapsed, setCollapsed, onMobileClose }) {
             <nav className="flex-1 mt-4 flex flex-col gap-1.5 px-3 overflow-y-auto scrollbar-thin pb-8">
                 {allowedNavItems.map((item) => {
                     const isReportsAllowed = hasAccess('reports');
-                    const isLastItemInGroup = item.key === 'tasks';
+                    const isLastItemInGroup = item.key === 'alerts';
 
                     return (
                         <React.Fragment key={item.key}>

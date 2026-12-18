@@ -702,32 +702,32 @@ const GoalStreamModal = ({ goal, onClose }) => {
 
 const KPICard = ({ title, value, subValue, trend, icon: Icon, color, delay }) => (
     <div
-        className="group relative rounded-2xl border border-[#D6CDBC] dark:border-[#384232] bg-[#EEE8DD] dark:bg-[#252B20] p-4 sm:p-5 shadow-warm-xs transition-all hover:border-[#B9955B]/60 flex flex-col justify-between hover:-translate-y-0.5 animate-slide-up"
+        className="group relative rounded-xl border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#B9955B] bg-[#FBF9F5] dark:bg-[#252B20] p-3 shadow-warm-xs transition-all hover:border-[#B9955B]/80 flex flex-col justify-between animate-slide-up"
         style={{ animationDelay: delay }}
     >
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between mb-1.5 gap-2">
             <div className={cn(
-                "h-10 w-10 sm:h-11 sm:w-11 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105 shadow-xs shrink-0",
-                color ? cn(color, "text-white") : "bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#D6CDBC] dark:border-[#384232] text-[#B9955B] dark:text-[#D3B98D]"
+                "h-7 w-7 rounded-lg flex items-center justify-center shadow-xs shrink-0",
+                color ? cn(color, "text-white") : "bg-[#EEE8DD] dark:bg-[#1E2419] text-[#B9955B]"
             )}>
-                <Icon size={18} className={color ? "text-white" : "currentColor"} />
+                <Icon size={14} className={color ? "text-white" : "currentColor"} />
             </div>
             {trend !== undefined && trend !== null && (
                 <div className={cn(
-                    "flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold tracking-wider",
-                    Number(trend) >= 0 
-                        ? "bg-[#3C4536]/10 text-[#30382B] dark:text-[#D3B98D] border border-[#3C4536]/20" 
-                        : "bg-[#8C4A38]/10 text-[#8C4A38] dark:text-[#E07A5F] border border-[#8C4A38]/20"
+                    "flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wider",
+                    Number(trend) >= 0
+                        ? "bg-[#5E7D64]/12 text-[#5E7D64] dark:text-[#8BB394] border border-[#5E7D64]/20"
+                        : "bg-[#A84B4B]/12 text-[#A84B4B] dark:text-[#E07A5F] border border-[#A84B4B]/20"
                 )}>
-                    {Number(trend) >= 0 ? <TrendingUp size={11} /> : <TrendingUp size={11} className="rotate-180" />}
+                    {Number(trend) >= 0 ? <TrendingUp size={10} /> : <TrendingUp size={10} className="rotate-180" />}
                     <span>{Number(trend) > 0 ? `+${trend}` : trend}%</span>
                 </div>
             )}
         </div>
-        <div>
-            <h3 className="text-[10px] sm:text-[11px] font-semibold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider mb-0.5 truncate">{title}</h3>
-            <p className="font-serif text-2xl sm:text-3xl font-normal text-[#29291F] dark:text-[#F5F1E9] leading-tight mb-1">{value}</p>
-            <p className="text-[11px] text-[#777367] dark:text-[#A8A295] truncate tracking-tight">{subValue}</p>
+        <div className="leading-tight">
+            <h3 className="text-[10px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider truncate">{title}</h3>
+            <p className="font-sans text-xl font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums mt-0.5">{value}</p>
+            <p className="text-[10px] text-[#777367] dark:text-[#A8A295] truncate mt-0.5">{subValue}</p>
         </div>
     </div>
 );
@@ -1703,7 +1703,7 @@ export function TasksProjects() {
             </div>
 
             {/* Global Context Stats */}
-            <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-2.5 grid-cols-2 lg:grid-cols-4">
                 <KPICard 
                     title="Tasks Completed" 
                     value={derivedStats.completedTasks} 
@@ -1895,22 +1895,22 @@ export function TasksProjects() {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                             {/* Intelligence by Client/Project */}
-                            <div className="bg-[#FBF9F5] dark:bg-[#252B20] p-4 sm:p-6 rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
-                                <h3 className="text-base sm:text-lg font-bold text-[#29291F] dark:text-[#F5F1E9] mb-4">Intelligence By Client</h3>
-                                <div className="h-[280px] sm:h-[340px]">
+                            <div className="bg-[#FBF9F5] dark:bg-[#252B20] p-3.5 sm:p-4 rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
+                                <h3 className="text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] mb-2">Intelligence By Client</h3>
+                                <div className="h-[175px]">
                                     <ResponsiveContainer width="100%" height="100%">
-                                        <BarChart data={dynamicProjectProductivity} margin={{ top: 10, right: 20, left: 10, bottom: 10 }}>
+                                        <BarChart data={dynamicProjectProductivity} margin={{ top: 8, right: 12, left: 6, bottom: 4 }}>
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#D6CDBC" opacity={0.3} />
-                                            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', fill: '#777367' }} dy={10} />
+                                            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', fill: '#777367' }} dy={6} />
                                             <YAxis hide />
                                             <Tooltip
                                                 cursor={{ fill: 'rgba(0,0,0,0.03)' }}
-                                                contentStyle={{ borderRadius: '16px', border: '1px solid #D6CDBC', background: '#FBF9F5', boxShadow: '0 10px 25px rgba(0,0,0,0.08)', padding: '12px' }}
+                                                contentStyle={{ borderRadius: '12px', border: '1px solid #D6CDBC', background: '#FBF9F5', boxShadow: '0 10px 25px rgba(0,0,0,0.08)', padding: '8px' }}
                                                 formatter={(value) => [`${value}%`, 'Score Index']}
                                             />
-                                            <Bar dataKey="productivityScore" name="Score Index" radius={[8, 8, 0, 0]} barSize={32}>
+                                            <Bar dataKey="productivityScore" name="Score Index" radius={[6, 6, 0, 0]} barSize={24}>
                                                 {dynamicProjectProductivity.map((entry, index) => (
                                                     <Cell key={`cell-${index}`} fill={['#6366f1', '#8b5cf6', '#10b981', '#f59e0b', '#ec4899'][index % 5]} />
                                                 ))}
@@ -1918,13 +1918,13 @@ export function TasksProjects() {
                                         </BarChart>
                                     </ResponsiveContainer>
                                 </div>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-6 pt-4 border-t border-[#D6CDBC]/50 dark:border-[#384232]">
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 pt-2.5 border-t border-[#D6CDBC]/50 dark:border-[#384232]">
                                     {dynamicProjectProductivity.map((p, idx) => (
-                                        <div key={p.name} className="flex flex-col gap-1">
-                                            <span className="text-[10px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider truncate">{p.name}</span>
-                                            <div className="flex items-end gap-1.5 text-lg sm:text-xl font-bold text-[#29291F] dark:text-[#F5F1E9]">
+                                        <div key={p.name} className="flex flex-col">
+                                            <span className="text-[9px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider truncate">{p.name}</span>
+                                            <div className="flex items-end gap-1 text-sm font-bold text-[#29291F] dark:text-[#F5F1E9]">
                                                 {p.productivityScore}%
-                                                <span className="text-[10px] text-emerald-600 font-bold mb-0.5">{p.trend}</span>
+                                                <span className="text-[9px] text-emerald-600 font-bold">{p.trend}</span>
                                             </div>
                                         </div>
                                     ))}
@@ -1932,19 +1932,19 @@ export function TasksProjects() {
                             </div>
 
                             {/* Resource Exposure / Time Spent */}
-                            <div className="bg-[#FBF9F5] dark:bg-[#252B20] p-4 sm:p-6 rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs flex flex-col justify-between">
+                            <div className="bg-[#FBF9F5] dark:bg-[#252B20] p-3.5 sm:p-4 rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs flex flex-col justify-between">
                                 <div>
-                                    <h3 className="text-base sm:text-lg font-bold text-[#29291F] dark:text-[#F5F1E9] mb-1">Resource Exposure</h3>
-                                    <p className="text-xs text-[#777367] dark:text-[#A8A295] font-medium mb-3">Allocated effort & tracked duration per project</p>
-                                    <div className="h-[250px] sm:h-[280px]">
+                                    <h3 className="text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] mb-0.5">Resource Exposure</h3>
+                                    <p className="text-[11px] text-[#777367] dark:text-[#A8A295] font-medium mb-2">Allocated effort &amp; tracked duration per project</p>
+                                    <div className="h-[175px]">
                                         <ResponsiveContainer width="100%" height="100%">
                                             <PieChart>
                                                 <Pie
                                                     data={dynamicProjectProductivity}
                                                     cx="50%" cy="50%"
-                                                    innerRadius={60}
-                                                    outerRadius={105}
-                                                    paddingAngle={6}
+                                                    innerRadius={42}
+                                                    outerRadius={68}
+                                                    paddingAngle={4}
                                                     dataKey="allocationWeight"
                                                     nameKey="name"
                                                 >
@@ -1984,44 +1984,43 @@ export function TasksProjects() {
                             </div>
                         </div>
 
-                        {/* Detailed Project Cards */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
+                        {/* Detailed Project Cards (Compact & Realistic) */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                             {dynamicProjectProductivity.map(project => (
-                                <div key={project.id} className="group relative bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden hover:-translate-y-1 transition-all duration-300">
-                                    <div className={cn("absolute top-0 right-0 h-28 w-28 translate-x-8 -translate-y-8 rounded-full opacity-[0.06] transition-transform group-hover:scale-150 duration-700", project.color)} />
-                                    <div className="flex items-center justify-between mb-4">
-                                        <div className={cn("h-11 w-11 rounded-xl flex items-center justify-center text-white shadow-sm", project.color)}>
-                                            <Activity size={20} />
+                                <div key={project.id} className="group relative bg-[#FBF9F5] dark:bg-slate-900 rounded-xl p-3.5 border border-[#D6CDBC] dark:border-slate-800 border-l-[3px] border-l-[#B9955B] shadow-warm-xs overflow-hidden hover:border-[#B9955B] transition-all">
+                                    <div className="flex items-center justify-between mb-2">
+                                        <div className={cn("h-8 w-8 rounded-lg flex items-center justify-center text-white shadow-xs", project.color)}>
+                                            <Activity size={15} />
                                         </div>
                                         <div className="flex flex-col items-end">
-                                            <span className="text-[10px] font-bold text-slate-400 tracking-wider uppercase mb-1">{project.status}</span>
-                                            <div className="h-1.5 w-16 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                            <span className="text-[9px] font-bold text-[#777367] tracking-wider uppercase mb-1">{project.status}</span>
+                                            <div className="h-1.5 w-16 bg-[#EEE8DD] dark:bg-slate-800 rounded-full overflow-hidden">
                                                 <div className={cn("h-full rounded-full transition-all duration-1000", project.color)} style={{ width: `${project.progress}%` }} />
                                             </div>
                                         </div>
                                     </div>
-                                    <h4 className="text-lg font-black text-slate-900 dark:text-white mb-1 group-hover:text-indigo-600 transition-colors uppercase tracking-tight truncate" title={project.name}>{project.name}</h4>
-                                    <p className="text-xs font-semibold text-slate-400 mb-1">Client: <span className="text-slate-800 dark:text-slate-200 font-bold">{project.client}</span></p>
+                                    <h4 className="text-sm font-bold text-[#29291F] dark:text-white mb-0.5 uppercase tracking-tight truncate" title={project.name}>{project.name}</h4>
+                                    <p className="text-[11px] font-semibold text-[#777367] mb-0.5">Client: <span className="text-[#29291F] dark:text-slate-200 font-bold">{project.client}</span></p>
                                     {role !== 'EMPLOYEE' && (
-                                        <p className="text-[10px] font-bold text-indigo-500 mb-4 uppercase tracking-wider">Rate: ${project.billableRate}/h</p>
+                                        <p className="text-[10px] font-bold text-[#5E7D64] mb-2.5 uppercase tracking-wider">Rate: ₹{project.billableRate}/h</p>
                                     )}
 
-                                    <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-                                        <div className="flex items-center justify-between text-xs">
-                                            <span className="font-bold text-slate-400 text-[10px] uppercase tracking-wider">Efficiency</span>
-                                            <span className="font-bold text-slate-900 dark:text-white">{project.efficiency}%</span>
+                                    <div className="space-y-1.5 pt-2.5 border-t border-[#D6CDBC]/60 dark:border-slate-800">
+                                        <div className="flex items-center justify-between text-[11px]">
+                                            <span className="font-bold text-[#777367] text-[10px] uppercase tracking-wider">Efficiency</span>
+                                            <span className="font-bold text-[#29291F] dark:text-white">{project.efficiency}%</span>
                                         </div>
-                                        <div className="flex items-center justify-between text-xs">
-                                            <span className="font-bold text-slate-400 text-[10px] uppercase tracking-wider">Active Milestones</span>
-                                            <span className="font-bold text-slate-900 dark:text-white">{project.activeMilestones}</span>
+                                        <div className="flex items-center justify-between text-[11px]">
+                                            <span className="font-bold text-[#777367] text-[10px] uppercase tracking-wider">Active Milestones</span>
+                                            <span className="font-bold text-[#29291F] dark:text-white">{project.activeMilestones}</span>
                                         </div>
-                                        <div className="flex items-center justify-between text-xs">
-                                            <span className="font-bold text-slate-400 text-[10px] uppercase tracking-wider">Lead Stakeholder</span>
+                                        <div className="flex items-center justify-between text-[11px]">
+                                            <span className="font-bold text-[#777367] text-[10px] uppercase tracking-wider">Lead Stakeholder</span>
                                             <div className="flex items-center gap-1.5">
-                                                <div className="h-6 w-6 rounded-full border border-white dark:border-slate-800 bg-slate-100 overflow-hidden shadow-xs">
-                                                    <img src={`https://ui-avatars.com/api/?background=6366f1&color=fff&name=${encodeURIComponent(project.leadStakeholder || 'Project')}`} className="h-full w-full object-cover" alt="" />
+                                                <div className="h-5 w-5 rounded-full border border-white dark:border-slate-800 bg-slate-100 overflow-hidden">
+                                                    <img src={`https://ui-avatars.com/api/?background=30382B&color=D3B98D&name=${encodeURIComponent(project.leadStakeholder || 'Project')}`} className="h-full w-full object-cover" alt="" />
                                                 </div>
-                                                <span className="text-xs font-bold text-slate-800 dark:text-slate-200">{project.leadStakeholder}</span>
+                                                <span className="text-[11px] font-bold text-[#29291F] dark:text-slate-200">{project.leadStakeholder}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -2037,48 +2036,48 @@ export function TasksProjects() {
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
                             {/* Detailed Performance Table with high-fidelity scores */}
                             <div className="lg:col-span-2 bg-[#FBF9F5] dark:bg-[#252B20] border border-[#E5DED2] dark:border-[#384232] rounded-2xl shadow-warm-xs overflow-hidden">
-                                <div className="p-4 sm:p-5 border-b border-[#E5DED2] dark:border-[#384232] flex items-center justify-between bg-[#F5F1E9]/40 dark:bg-[#1E2419]/40">
-                                    <h3 className="text-base sm:text-lg font-bold font-serif text-[#29291F] dark:text-[#F5F1E9]">Performance Audit Board</h3>
-                                    <div className="h-8 w-8 bg-[#EEE8DD] dark:bg-[#1E2419] flex items-center justify-center rounded-lg text-[#777367] dark:text-[#B8B3A7] border border-[#E5DED2] dark:border-[#384232]"><Filter size={15} /></div>
+                                <div className="px-4 py-3 border-b border-[#E5DED2] dark:border-[#384232] flex items-center justify-between bg-[#F5F1E9]/40 dark:bg-[#1E2419]/40">
+                                    <h3 className="text-sm sm:text-base font-bold font-serif text-[#29291F] dark:text-[#F5F1E9]">Performance Audit Board</h3>
+                                    <div className="h-7 w-7 bg-[#EEE8DD] dark:bg-[#1E2419] flex items-center justify-center rounded-lg text-[#777367] dark:text-[#B8B3A7] border border-[#E5DED2] dark:border-[#384232]"><Filter size={13} /></div>
                                 </div>
                                 <div className="overflow-x-auto">
                                     <table className="w-full text-left">
                                         <thead className="bg-[#EEE8DD]/50 dark:bg-[#1E2419] border-b border-[#E5DED2] dark:border-[#384232]">
                                             <tr>
-                                                <th className="px-4 sm:px-6 py-3 text-[10px] font-bold uppercase text-[#777367] dark:text-[#B8B3A7] tracking-wider whitespace-nowrap">Employee</th>
-                                                <th className="px-3 sm:px-4 py-3 text-[10px] font-bold uppercase text-[#777367] dark:text-[#B8B3A7] tracking-wider text-center whitespace-nowrap">Quality</th>
-                                                <th className="px-3 sm:px-4 py-3 text-[10px] font-bold uppercase text-[#777367] dark:text-[#B8B3A7] tracking-wider text-center whitespace-nowrap">Punctuality</th>
-                                                <th className="px-3 sm:px-4 py-3 text-[10px] font-bold uppercase text-[#777367] dark:text-[#B8B3A7] tracking-wider text-center whitespace-nowrap">Output</th>
-                                                <th className="px-4 sm:px-6 py-3 text-[10px] font-bold uppercase text-[#777367] dark:text-[#B8B3A7] tracking-wider text-center whitespace-nowrap">Composite</th>
+                                                <th className="px-4 py-2.5 text-[10px] font-bold uppercase text-[#777367] dark:text-[#B8B3A7] tracking-wider whitespace-nowrap">Employee</th>
+                                                <th className="px-3 py-2.5 text-[10px] font-bold uppercase text-[#777367] dark:text-[#B8B3A7] tracking-wider text-center whitespace-nowrap">Quality</th>
+                                                <th className="px-3 py-2.5 text-[10px] font-bold uppercase text-[#777367] dark:text-[#B8B3A7] tracking-wider text-center whitespace-nowrap">Punctuality</th>
+                                                <th className="px-3 py-2.5 text-[10px] font-bold uppercase text-[#777367] dark:text-[#B8B3A7] tracking-wider text-center whitespace-nowrap">Output</th>
+                                                <th className="px-4 py-2.5 text-[10px] font-bold uppercase text-[#777367] dark:text-[#B8B3A7] tracking-wider text-center whitespace-nowrap">Composite</th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-[#E5DED2]/60 dark:divide-[#384232]/60">
                                             {enhancedPerformanceKPIs.map(kpi => (
                                                 <tr key={kpi.id} className="group hover:bg-[#EEE8DD]/30 dark:hover:bg-[#1E2419] transition-all">
-                                                    <td className="px-4 sm:px-6 py-3.5 whitespace-nowrap">
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="h-9 w-9 rounded-xl bg-[#EEE8DD] dark:bg-[#384232] overflow-hidden shadow-xs border border-[#E5DED2] dark:border-[#4A5742] shrink-0 flex items-center justify-center font-bold text-xs text-[#29291F] dark:text-[#F5F1E9]">
+                                                    <td className="px-4 py-2 whitespace-nowrap">
+                                                        <div className="flex items-center gap-2.5">
+                                                            <div className="h-7 w-7 rounded-lg bg-[#EEE8DD] dark:bg-[#384232] overflow-hidden border border-[#E5DED2] dark:border-[#4A5742] shrink-0 flex items-center justify-center font-bold text-[10px] text-[#29291F] dark:text-[#F5F1E9]">
                                                                 {kpi.avatar ? (
                                                                     <img src={kpi.avatar} alt={kpi.employee} className="h-full w-full object-cover" />
                                                                 ) : (
                                                                     (kpi.employee || 'User').split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
                                                                 )}
                                                             </div>
-                                                            <div className="flex flex-col min-w-0">
-                                                                <span className="text-xs sm:text-sm font-semibold text-[#29291F] dark:text-[#F5F1E9] leading-tight truncate">{kpi.employee}</span>
-                                                                <span className="text-[10px] text-[#777367] dark:text-[#9E988A] uppercase tracking-wider mt-0.5">{kpi.role}</span>
+                                                            <div className="flex flex-col min-w-0 leading-tight">
+                                                                <span className="text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] truncate">{kpi.employee}</span>
+                                                                <span className="text-[9px] text-[#777367] dark:text-[#9E988A] uppercase tracking-wider">{kpi.role}</span>
                                                             </div>
                                                         </div>
                                                     </td>
-                                                    <td className="px-3 sm:px-4 py-3.5 text-center whitespace-nowrap"><span className="px-2.5 py-1 rounded-lg bg-[#EEE8DD]/70 dark:bg-[#1E2419] text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] border border-[#E5DED2] dark:border-[#384232]">{kpi.quality}%</span></td>
-                                                    <td className="px-3 sm:px-4 py-3.5 text-center whitespace-nowrap"><span className="px-2.5 py-1 rounded-lg bg-[#EEE8DD]/70 dark:bg-[#1E2419] text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] border border-[#E5DED2] dark:border-[#384232]">{kpi.punctuality}%</span></td>
-                                                    <td className="px-3 sm:px-4 py-3.5 text-center whitespace-nowrap"><span className="px-2.5 py-1 rounded-lg bg-[#EEE8DD]/70 dark:bg-[#1E2419] text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] border border-[#E5DED2] dark:border-[#384232]">{kpi.output}%</span></td>
-                                                    <td className="px-4 sm:px-6 py-3.5 whitespace-nowrap">
-                                                        <div className="flex items-center justify-center gap-3">
+                                                    <td className="px-3 py-2 text-center whitespace-nowrap"><span className="px-2 py-0.5 rounded-md bg-[#EEE8DD]/70 dark:bg-[#1E2419] text-[11px] font-semibold text-[#29291F] dark:text-[#F5F1E9] border border-[#E5DED2] dark:border-[#384232]">{kpi.quality}%</span></td>
+                                                    <td className="px-3 py-2 text-center whitespace-nowrap"><span className="px-2 py-0.5 rounded-md bg-[#EEE8DD]/70 dark:bg-[#1E2419] text-[11px] font-semibold text-[#29291F] dark:text-[#F5F1E9] border border-[#E5DED2] dark:border-[#384232]">{kpi.punctuality}%</span></td>
+                                                    <td className="px-3 py-2 text-center whitespace-nowrap"><span className="px-2 py-0.5 rounded-md bg-[#EEE8DD]/70 dark:bg-[#1E2419] text-[11px] font-semibold text-[#29291F] dark:text-[#F5F1E9] border border-[#E5DED2] dark:border-[#384232]">{kpi.output}%</span></td>
+                                                    <td className="px-4 py-2 whitespace-nowrap">
+                                                        <div className="flex items-center justify-center gap-2.5">
                                                             <div className="w-16 h-1.5 bg-[#E5DED2] dark:bg-[#384232] rounded-full overflow-hidden">
                                                                 <div className={cn("h-full rounded-full transition-all duration-1000", kpi.overall >= 80 ? "bg-[#5E7D64]" : (kpi.overall >= 50 ? "bg-[#B9955B]" : "bg-[#C98A3C]"))} style={{ width: `${kpi.overall}%` }} />
                                                             </div>
-                                                            <span className="text-xs sm:text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] leading-none">{kpi.overall}</span>
+                                                            <span className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] leading-none">{kpi.overall}</span>
                                                         </div>
                                                     </td>
                                                 </tr>
@@ -2089,9 +2088,9 @@ export function TasksProjects() {
                             </div>
 
                             {/* Radar Visualization */}
-                            <div className="bg-[#FBF9F5] dark:bg-[#252B20] p-4 sm:p-5 rounded-2xl border border-[#E5DED2] dark:border-[#384232] shadow-warm-xs flex flex-col items-center">
-                                <h3 className="text-xs sm:text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] mb-4 uppercase tracking-wider text-center">Global Competency Radar</h3>
-                                <div className="h-[280px] sm:h-[300px] w-full">
+                            <div className="bg-[#FBF9F5] dark:bg-[#252B20] p-3.5 sm:p-4 rounded-xl border border-[#E5DED2] dark:border-[#384232] shadow-warm-xs flex flex-col items-center">
+                                <h3 className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] mb-2 uppercase tracking-wider text-center">Global Competency Radar</h3>
+                                <div className="h-[210px] w-full">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <RadarChart cx="50%" cy="50%" outerRadius="75%" data={radarData}>
                                             <PolarGrid stroke="#D6CDBC" strokeDasharray="3 3" className="dark:opacity-20" />
@@ -2137,43 +2136,43 @@ export function TasksProjects() {
                             )}
                         </div>
 
-                        {/* Milestones Cards Grid */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                        {/* Milestones Cards Grid (Compact) */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                             {goals.map(goal => (
-                                <div key={goal.id} className="bg-[#FBF9F5] dark:bg-[#252B20] rounded-2xl p-5 border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs relative overflow-hidden group hover:shadow-md transition-all">
-                                    <div className="flex items-center justify-between mb-4">
-                                        <div className={cn("h-10 w-10 sm:h-11 sm:w-11 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105 shadow-xs", goal.color || "text-[#B9955B] bg-[#EEE8DD] dark:bg-[#30382B]")}>
-                                            <Target size={20} />
+                                <div key={goal.id} className="bg-[#FBF9F5] dark:bg-[#252B20] rounded-xl p-3.5 border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#B9955B] shadow-warm-xs relative overflow-hidden group hover:shadow-md transition-all">
+                                    <div className="flex items-center justify-between mb-2">
+                                        <div className={cn("h-8 w-8 rounded-lg flex items-center justify-center shadow-xs", goal.color || "text-[#B9955B] bg-[#EEE8DD] dark:bg-[#30382B]")}>
+                                            <Target size={16} />
                                         </div>
                                         {role !== 'EMPLOYEE' && (
-                                            <div className="absolute top-4 right-4 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <div className="absolute top-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                                 <button
                                                     onClick={(e) => { e.stopPropagation(); handleEditGoal(goal); }}
-                                                    className="p-1.5 bg-indigo-600 text-white rounded-lg shadow-sm hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                                                    className="p-1 bg-indigo-600 text-white rounded-md shadow-sm hover:scale-105 active:scale-95 transition-all cursor-pointer"
                                                 >
-                                                    <Edit2 size={12} strokeWidth={2.5} />
+                                                    <Edit2 size={11} strokeWidth={2.5} />
                                                 </button>
                                                 <button
                                                     onClick={(e) => { e.stopPropagation(); handleDeleteGoal(goal.id); }}
-                                                    className="p-1.5 bg-rose-500 text-white rounded-lg shadow-sm hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                                                    className="p-1 bg-rose-500 text-white rounded-md shadow-sm hover:scale-105 active:scale-95 transition-all cursor-pointer"
                                                 >
-                                                    <Trash2 size={12} strokeWidth={2.5} />
+                                                    <Trash2 size={11} strokeWidth={2.5} />
                                                 </button>
                                             </div>
                                         )}
                                         <div className="flex flex-col items-end">
-                                            <span className="text-[10px] font-bold uppercase text-slate-400 tracking-wider leading-none mb-1">{goal.targetDate || "No Date"}</span>
-                                            <span className="text-base font-black text-slate-900 dark:text-white leading-none">{goal.progress}%</span>
+                                            <span className="text-[9px] font-bold uppercase text-slate-400 tracking-wider leading-none mb-0.5">{goal.targetDate || "No Date"}</span>
+                                            <span className="text-sm font-bold text-[#29291F] dark:text-white leading-none">{goal.progress}%</span>
                                         </div>
                                     </div>
-                                    <h4 className="text-base font-black text-slate-900 dark:text-white mb-1 leading-tight tracking-tight">{goal.title}</h4>
-                                    <p className="text-[10px] font-bold uppercase text-indigo-500 tracking-wider mb-4">{goal.sub}</p>
+                                    <h4 className="text-sm font-bold text-[#29291F] dark:text-white mb-0.5 leading-tight tracking-tight">{goal.title}</h4>
+                                    <p className="text-[10px] font-bold uppercase text-[#B9955B] tracking-wider mb-2.5">{goal.sub}</p>
 
-                                    <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                        <div className={cn("h-full rounded-full transition-all duration-1000", goal.color ? goal.color.split(' ')[0] : "bg-indigo-600")} style={{ width: `${goal.progress}%` }} />
+                                    <div className="h-1.5 w-full bg-[#EEE8DD] dark:bg-slate-800 rounded-full overflow-hidden">
+                                        <div className={cn("h-full rounded-full transition-all duration-1000", goal.color ? goal.color.split(' ')[0] : "bg-[#B9955B]")} style={{ width: `${goal.progress}%` }} />
                                     </div>
 
-                                    <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                                    <div className="mt-2.5 pt-2.5 border-t border-[#D6CDBC]/50 dark:border-slate-800 flex items-center justify-between">
                                         <div className="flex -space-x-2">
                                             {goal.stakeholders?.map((s, i) => (
                                                 <div key={s.id} className="h-7 w-7 rounded-lg border-2 border-white dark:border-slate-900 bg-slate-100 overflow-hidden shadow-xs">

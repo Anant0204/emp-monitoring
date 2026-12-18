@@ -205,63 +205,63 @@ export function CycleTimeAnalyticsView({ employees = [], projects = [], role }) 
                 </div>
             ) : (
                 <>
-                    {/* Top KPI Cards */}
-                    <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
+                    {/* Top KPI Cards (Compact) */}
+                    <div className="grid gap-2.5 grid-cols-2 lg:grid-cols-4">
                         {/* Total Cycle Time */}
-                        <div className="p-4 sm:p-5 rounded-2xl bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs relative overflow-hidden">
-                            <div className="flex items-center justify-between mb-2">
+                        <div className="p-3 rounded-xl bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#B9955B] shadow-warm-xs relative overflow-hidden">
+                            <div className="flex items-center justify-between mb-1">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Total Avg Cycle Time</span>
-                                <div className="h-8 w-8 rounded-lg bg-[#EEE8DD] dark:bg-[#1E2419] text-[#B9955B] flex items-center justify-center">
-                                    <Clock size={16} />
+                                <div className="h-6 w-6 rounded-lg bg-[#EEE8DD] dark:bg-[#1E2419] text-[#B9955B] flex items-center justify-center">
+                                    <Clock size={13} />
                                 </div>
                             </div>
                             <div className="flex items-baseline gap-1.5">
-                                <span className="text-2xl sm:text-3xl font-black text-[#29291F] dark:text-[#F5F1E9]">
+                                <span className="text-xl font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums">
                                     {analytics?.averageCycleTime?.days || 0}
                                 </span>
-                                <span className="text-xs font-semibold text-[#777367] dark:text-[#B8B3A7]">days ({analytics?.averageCycleTime?.hours || 0}h)</span>
+                                <span className="text-[11px] font-semibold text-[#777367] dark:text-[#B8B3A7]">days ({analytics?.averageCycleTime?.hours || 0}h)</span>
                             </div>
-                            <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] font-medium mt-1 truncate">Active start to completion</p>
+                            <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] font-medium mt-0.5 truncate">Active start to completion</p>
                         </div>
 
                         {/* Bottleneck Stage */}
-                        <div className="p-4 sm:p-5 rounded-2xl bg-amber-500/10 dark:bg-amber-950/20 border border-amber-500/30 dark:border-amber-900/40 shadow-warm-xs relative overflow-hidden">
-                            <div className="flex items-center justify-between mb-2">
+                        <div className="p-3 rounded-xl bg-amber-500/10 dark:bg-amber-950/20 border border-amber-500/30 dark:border-amber-900/40 border-l-[3px] border-l-amber-500 shadow-warm-xs relative overflow-hidden">
+                            <div className="flex items-center justify-between mb-1">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">Primary Bottleneck</span>
-                                <div className="h-8 w-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shadow-xs">
-                                    <AlertTriangle size={16} />
+                                <div className="h-6 w-6 rounded-lg bg-amber-500 text-white flex items-center justify-center shadow-xs">
+                                    <AlertTriangle size={13} />
                                 </div>
                             </div>
                             <div className="flex items-baseline gap-1.5">
-                                <span className="text-xl sm:text-2xl font-black text-amber-900 dark:text-amber-200 truncate">
+                                <span className="text-lg font-bold text-amber-900 dark:text-amber-200 truncate">
                                     {analytics?.bottleneckStage?.label || 'None Detected'}
                                 </span>
                             </div>
-                            <p className="text-[10px] text-amber-700/80 dark:text-amber-400 font-medium mt-1 truncate">
+                            <p className="text-[10px] text-amber-700/80 dark:text-amber-400 font-medium mt-0.5 truncate">
                                 Avg {analytics?.bottleneckStage?.days || 0} days spent in this stage
                             </p>
                         </div>
 
                         {/* Completed Tasks */}
-                        <div className="p-4 sm:p-5 rounded-2xl bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs relative overflow-hidden">
-                            <div className="flex items-center justify-between mb-2">
+                        <div className="p-3 rounded-xl bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#5E7D64] shadow-warm-xs relative overflow-hidden">
+                            <div className="flex items-center justify-between mb-1">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Tasks Completed</span>
-                                <div className="h-8 w-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 flex items-center justify-center">
-                                    <CheckCircle2 size={16} />
+                                <div className="h-6 w-6 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 flex items-center justify-center">
+                                    <CheckCircle2 size={13} />
                                 </div>
                             </div>
                             <div className="flex items-baseline gap-1.5">
-                                <span className="text-2xl sm:text-3xl font-black text-[#29291F] dark:text-[#F5F1E9]">
+                                <span className="text-xl font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums">
                                     {analytics?.completedTasksCount || 0}
                                 </span>
-                                <span className="text-xs font-semibold text-[#777367] dark:text-[#B8B3A7]">of {analytics?.tasksAnalyzed || 0} tasks</span>
+                                <span className="text-[11px] font-semibold text-[#777367] dark:text-[#B8B3A7]">of {analytics?.tasksAnalyzed || 0} tasks</span>
                             </div>
-                            <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] font-medium mt-1 truncate">Finalized workflow items</p>
+                            <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] font-medium mt-0.5 truncate">Finalized workflow items</p>
                         </div>
 
                         {/* Workflow Efficiency */}
-                        <div className="p-4 sm:p-5 rounded-2xl bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs relative overflow-hidden">
-                            <div className="flex items-center justify-between mb-2">
+                        <div className="p-3 rounded-xl bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#30382B] shadow-warm-xs relative overflow-hidden">
+                            <div className="flex items-center justify-between mb-1">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Operations Focus</span>
                                 <div className="h-8 w-8 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-600 flex items-center justify-center">
                                     <TrendingUp size={16} />
@@ -293,23 +293,23 @@ export function CycleTimeAnalyticsView({ employees = [], projects = [], role }) 
                     )}
 
                     {/* Visualizations Grid */}
-                    <div className="grid gap-4 sm:gap-6 grid-cols-1 lg:grid-cols-3">
+                    <div className="grid gap-3 grid-cols-1 lg:grid-cols-3">
                         {/* Bar Chart: Stage Duration */}
-                        <div className="lg:col-span-2 p-4 sm:p-5 rounded-2xl bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
-                            <div className="flex items-center justify-between mb-4">
+                        <div className="lg:col-span-2 p-3.5 rounded-xl bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
+                            <div className="flex items-center justify-between mb-2">
                                 <div>
-                                    <h3 className="text-sm sm:text-base font-serif font-bold text-[#29291F] dark:text-[#F5F1E9]">
+                                    <h3 className="text-sm font-serif font-bold text-[#29291F] dark:text-[#F5F1E9]">
                                         Average Duration per Workflow Stage
                                     </h3>
-                                    <p className="text-xs text-[#777367] dark:text-[#B8B3A7] font-semibold">Measured in elapsed days</p>
+                                    <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] font-medium">Measured in elapsed days</p>
                                 </div>
-                                <div className="flex items-center gap-2">
-                                    <span className="h-2.5 w-2.5 rounded-full bg-[#B9955B]" />
+                                <div className="flex items-center gap-1.5">
+                                    <span className="h-2 w-2 rounded-full bg-[#B9955B]" />
                                     <span className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider">Stage Duration</span>
                                 </div>
                             </div>
 
-                            <div className="h-56 sm:h-64 w-full">
+                            <div className="h-40 w-full">
                                 <ResponsiveContainer width="100%" height="100%">
                                     <BarChart data={barChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5DED2" opacity={0.5} />
@@ -351,23 +351,23 @@ export function CycleTimeAnalyticsView({ employees = [], projects = [], role }) 
                         </div>
 
                         {/* Pie Chart: Stage Distribution */}
-                        <div className="p-4 sm:p-5 rounded-2xl bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs flex flex-col justify-between">
+                        <div className="p-3.5 rounded-xl bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs flex flex-col justify-between">
                             <div>
-                                <h3 className="text-sm sm:text-base font-serif font-bold text-[#29291F] dark:text-[#F5F1E9] mb-0.5">
+                                <h3 className="text-sm font-serif font-bold text-[#29291F] dark:text-[#F5F1E9] mb-0.5">
                                     Cycle Time Distribution
                                 </h3>
-                                <p className="text-xs text-[#777367] dark:text-[#B8B3A7] font-semibold mb-3">Share of active workflow time</p>
+                                <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] font-medium mb-2">Share of active workflow time</p>
 
-                                <div className="h-40 w-full relative flex items-center justify-center">
+                                <div className="h-32 w-full relative flex items-center justify-center">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <PieChart>
                                             <Pie
                                                 data={pieChartData}
                                                 cx="50%"
                                                 cy="50%"
-                                                innerRadius={40}
-                                                outerRadius={65}
-                                                paddingAngle={4}
+                                                innerRadius={32}
+                                                outerRadius={52}
+                                                paddingAngle={3}
                                                 dataKey="value"
                                             >
                                                 {pieChartData.map((entry, index) => (
@@ -409,16 +409,16 @@ export function CycleTimeAnalyticsView({ employees = [], projects = [], role }) 
 
                     {/* Task Breakdown Table */}
                     <div className="bg-[#FBF9F5] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden">
-                        <div className="p-4 sm:p-5 border-b border-[#D6CDBC]/50 dark:border-[#384232] flex items-center justify-between">
+                        <div className="px-4 py-3 border-b border-[#D6CDBC]/50 dark:border-[#384232] flex items-center justify-between">
                             <div>
-                                <h3 className="text-sm sm:text-base font-serif font-bold text-[#29291F] dark:text-[#F5F1E9]">
+                                <h3 className="text-sm font-serif font-bold text-[#29291F] dark:text-[#F5F1E9]">
                                     Individual Task Stage Breakdown
                                 </h3>
-                                <p className="text-xs text-[#777367] dark:text-[#B8B3A7] font-semibold">
+                                <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] font-medium">
                                     Duration spent across each workflow stage
                                 </p>
                             </div>
-                            <span className="px-2.5 py-1 rounded-full bg-[#EEE8DD] dark:bg-[#1E2419] text-[10px] font-bold uppercase text-[#777367] dark:text-[#B8B3A7] border border-[#D6CDBC]/60 dark:border-[#384232]">
+                            <span className="px-2 py-0.5 rounded-full bg-[#EEE8DD] dark:bg-[#1E2419] text-[10px] font-bold uppercase text-[#777367] dark:text-[#B8B3A7] border border-[#D6CDBC]/60 dark:border-[#384232]">
                                 {analytics?.taskMetrics?.length || 0} Tasks
                             </span>
                         </div>
@@ -427,25 +427,25 @@ export function CycleTimeAnalyticsView({ employees = [], projects = [], role }) 
                             <table className="w-full text-left text-xs">
                                 <thead>
                                     <tr className="border-b border-[#D6CDBC]/50 dark:border-[#384232] bg-[#EEE8DD]/50 dark:bg-[#1E2419]/50 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">
-                                        <th className="py-3 px-6">Task</th>
-                                        <th className="py-3 px-4">Status</th>
-                                        <th className="py-3 px-4">Project</th>
-                                        <th className="py-3 px-4">Assignee</th>
-                                        <th className="py-3 px-4 text-center">Backlog</th>
-                                        <th className="py-3 px-4 text-center">Operations</th>
-                                        <th className="py-3 px-4 text-center">QA</th>
-                                        <th className="py-3 px-6 text-right">Cycle Time</th>
+                                        <th className="py-2 px-4">Task</th>
+                                        <th className="py-2 px-3">Status</th>
+                                        <th className="py-2 px-3">Project</th>
+                                        <th className="py-2 px-3">Assignee</th>
+                                        <th className="py-2 px-3 text-center">Backlog</th>
+                                        <th className="py-2 px-3 text-center">Operations</th>
+                                        <th className="py-2 px-3 text-center">QA</th>
+                                        <th className="py-2 px-4 text-right">Cycle Time</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-[#D6CDBC]/30 dark:divide-[#384232]/50 font-medium">
                                     {analytics?.taskMetrics?.map(task => (
                                         <tr key={task.id} className="hover:bg-[#EEE8DD]/30 dark:hover:bg-[#1E2419]/30 transition-colors">
-                                            <td className="py-4 px-6 font-bold text-[#29291F] dark:text-[#F5F1E9]">
+                                            <td className="py-2 px-4 font-bold text-[#29291F] dark:text-[#F5F1E9]">
                                                 {task.title}
                                             </td>
-                                            <td className="py-4 px-4">
+                                            <td className="py-2 px-3">
                                                 <span className={cn(
-                                                    "px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider",
+                                                    "px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider whitespace-nowrap",
                                                     task.status === 'FINALIZED' ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30" :
                                                     task.status === 'IN_OPERATIONS' ? "bg-blue-50 text-blue-600 dark:bg-blue-900/30" :
                                                     task.status === 'QUALITY_ASSURANCE' ? "bg-amber-50 text-amber-600 dark:bg-amber-900/30" :
@@ -454,18 +454,18 @@ export function CycleTimeAnalyticsView({ employees = [], projects = [], role }) 
                                                     {task.status.replace(/_/g, ' ')}
                                                 </span>
                                             </td>
-                                            <td className="py-4 px-4 text-[#777367] dark:text-[#B8B3A7] font-semibold">{task.project}</td>
-                                            <td className="py-4 px-4 text-[#29291F] dark:text-[#F5F1E9] font-semibold">{task.assignee}</td>
-                                            <td className="py-4 px-4 text-center text-[#777367] dark:text-[#B8B3A7] font-bold">
+                                            <td className="py-2 px-3 text-[#777367] dark:text-[#B8B3A7] font-semibold">{task.project}</td>
+                                            <td className="py-2 px-3 text-[#29291F] dark:text-[#F5F1E9] font-semibold">{task.assignee}</td>
+                                            <td className="py-2 px-3 text-center text-[#777367] dark:text-[#B8B3A7] font-bold">
                                                 {task.stageDurations.BACKLOG.days}d
                                             </td>
-                                            <td className="py-4 px-4 text-center text-blue-600 dark:text-blue-400 font-bold">
+                                            <td className="py-2 px-3 text-center text-blue-600 dark:text-blue-400 font-bold">
                                                 {task.stageDurations.IN_OPERATIONS.days}d
                                             </td>
-                                            <td className="py-4 px-4 text-center text-amber-600 dark:text-amber-400 font-bold">
+                                            <td className="py-2 px-3 text-center text-amber-600 dark:text-amber-400 font-bold">
                                                 {task.stageDurations.QUALITY_ASSURANCE.days}d
                                             </td>
-                                            <td className="py-4 px-6 text-right font-black text-[#29291F] dark:text-[#F5F1E9]">
+                                            <td className="py-2 px-4 text-right font-bold text-[#29291F] dark:text-[#F5F1E9] whitespace-nowrap">
                                                 {task.cycleTime.days}d ({task.cycleTime.hours}h)
                                             </td>
                                         </tr>

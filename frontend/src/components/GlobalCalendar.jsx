@@ -10,6 +10,7 @@ const PRESETS = [
     { label: 'Last 7 Days', value: 'last_7' },
     { label: 'Last 30 Days', value: 'last_30' },
     { label: 'This Month', value: 'this_month' },
+    { label: 'All Dates', value: 'all' },
     { label: 'Custom', value: 'custom' },
 ];
 
@@ -24,7 +25,7 @@ function toYMD(d) {
     return `${y}-${m}-${day}`;
 }
 
-function CalendarGrid({ viewDate, setViewDate, rangeStart, rangeEnd, onPickDate }) {
+export function CalendarGrid({ viewDate, setViewDate, rangeStart, rangeEnd, onPickDate }) {
     const year = viewDate.getFullYear();
     const month = viewDate.getMonth();
     const first = new Date(year, month, 1);
@@ -166,7 +167,7 @@ export function GlobalCalendar({ label, className }) {
             setDateRange(ymd, ymd);
             setPickerStep('end');
         } else {
-            const { start } = dateRange;
+            const start = dateRange?.start || ymd;
             if (ymd < start) setDateRange(ymd, start);
             else setDateRange(start, ymd);
             setOpen(false);
@@ -182,6 +183,7 @@ export function GlobalCalendar({ label, className }) {
             if (quickFilter === 'last_7') return 'Last 7 Days';
             if (quickFilter === 'last_30') return 'Last 30 Days';
             if (quickFilter === 'this_month') return 'This Month';
+            if (quickFilter === 'all' || (!dateRange?.start && !dateRange?.end)) return 'All Dates';
             if (dateRange.start === dateRange.end) return dateRange.start;
             return `${dateRange.start} → ${dateRange.end}`;
         })();

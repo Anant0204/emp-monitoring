@@ -100,6 +100,13 @@ export function AdminExecutiveDashboard({
     const [staffFilter, setStaffFilter] = useState('ALL'); // 'ALL' | 'ACTIVE' | 'IDLE' | 'OFFLINE'
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [chartTab, setChartTab] = useState('Productivity'); // 'Activities' | 'Productivity' | 'Timeline'
+    const [animateCharts, setAnimateCharts] = useState(true);
+
+    useEffect(() => {
+        setAnimateCharts(true);
+        const timer = setTimeout(() => setAnimateCharts(false), 1100);
+        return () => clearTimeout(timer);
+    }, [chartTab]);
 
     // Load approvals queue count for executive alert badge with real-time sync
     const fetchApprovals = useCallback(async () => {
@@ -495,21 +502,14 @@ export function AdminExecutiveDashboard({
                         <span className="hidden sm:inline">Sync</span>
                     </button>
                     <button
-                        onClick={() => navigate('/admin/time-attendance')}
-                        className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] text-xs font-semibold uppercase tracking-wider transition shadow-warm-xs cursor-pointer active:scale-95"
-                    >
-                        <ShieldAlert size={14} className="text-[#D3B98D]" />
-                        <span>Approvals Queue ({pendingApprovals.length})</span>
-                    </button>
-                    <button
                         onClick={() => {
                             if (onExport) onExport();
                             else toast.info('Exporting organization analytics report...');
                         }}
-                        className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9] border border-[#D6CDBC] dark:border-[#384232] hover:bg-[#E5DDCF] dark:hover:bg-[#252B20] text-xs font-semibold transition cursor-pointer shadow-warm-xs"
+                        title="Export Report"
+                        className="p-2.5 rounded-xl bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9] border border-[#D6CDBC] dark:border-[#384232] hover:bg-[#E5DDCF] dark:hover:bg-[#252B20] transition cursor-pointer shadow-warm-xs"
                     >
-                        <Download size={14} className="text-[#B9955B]" />
-                        <span>Export Report</span>
+                        <Download size={15} className="text-[#B9955B]" />
                     </button>
                 </div>
             </div>
@@ -924,15 +924,15 @@ export function AdminExecutiveDashboard({
                                 <Tooltip content={<CustomStackedTooltip chartTab={chartTab} />} cursor={{ fill: 'rgba(185, 149, 91, 0.08)' }} />
                                 {chartTab === 'Productivity' ? (
                                     <>
-                                        <Bar dataKey="productive" name="Productive Time" stackId="stack" fill="#5E7D64" maxBarSize={28} />
-                                        <Bar dataKey="unproductive" name="Unproductive Time" stackId="stack" fill="#A84B4B" maxBarSize={28} />
-                                        <Bar dataKey="neutral" name="Neutral Time" stackId="stack" fill="#D3B98D" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                                        <Bar dataKey="productive" name="Productive Time" stackId="stack" fill="#5E7D64" maxBarSize={28} isAnimationActive={animateCharts} animationDuration={800} animationEasing="ease-out" />
+                                        <Bar dataKey="unproductive" name="Unproductive Time" stackId="stack" fill="#A84B4B" maxBarSize={28} isAnimationActive={animateCharts} animationDuration={800} animationEasing="ease-out" />
+                                        <Bar dataKey="neutral" name="Neutral Time" stackId="stack" fill="#D3B98D" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={animateCharts} animationDuration={800} animationEasing="ease-out" />
                                     </>
                                 ) : (
                                     <>
-                                        <Bar dataKey="active" name="Active Time" stackId="stack" fill="#5E7D64" maxBarSize={28} />
-                                        <Bar dataKey="idle" name="Idle Time" stackId="stack" fill="#D3B98D" maxBarSize={28} />
-                                        <Bar dataKey="breakTime" name="Break Time" stackId="stack" fill="#C98A3C" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                                        <Bar dataKey="active" name="Active Time" stackId="stack" fill="#5E7D64" maxBarSize={28} isAnimationActive={animateCharts} animationDuration={800} animationEasing="ease-out" />
+                                        <Bar dataKey="idle" name="Idle Time" stackId="stack" fill="#D3B98D" maxBarSize={28} isAnimationActive={animateCharts} animationDuration={800} animationEasing="ease-out" />
+                                        <Bar dataKey="breakTime" name="Break Time" stackId="stack" fill="#C98A3C" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={animateCharts} animationDuration={800} animationEasing="ease-out" />
                                     </>
                                 )}
                             </BarChart>

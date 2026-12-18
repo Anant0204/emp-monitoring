@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { HelpCircle } from 'lucide-react';
 import {
     ResponsiveContainer,
@@ -56,6 +56,13 @@ export function ProductivityStackedChart({
     onExport
 }) {
     const [activeTab, setActiveTab] = useState('Productivity');
+    const [animateCharts, setAnimateCharts] = useState(true);
+
+    useEffect(() => {
+        setAnimateCharts(true);
+        const timer = setTimeout(() => setAnimateCharts(false), 1100);
+        return () => clearTimeout(timer);
+    }, [activeTab]);
 
     const handleExport = () => {
         if (onExport) {
@@ -153,9 +160,9 @@ export function ProductivityStackedChart({
                                     tickFormatter={(val) => `${val}h`}
                                 />
                                 <Tooltip content={<ProductivityTooltip />} cursor={{ fill: 'rgba(185, 149, 91, 0.08)' }} />
-                                <Bar dataKey="productive" name="Productive Time" stackId="a" fill="#5E7D64" maxBarSize={28} />
-                                <Bar dataKey="unproductive" name="Unproductive Time" stackId="a" fill="#A84B4B" maxBarSize={28} />
-                                <Bar dataKey="neutral" name="Neutral Time" stackId="a" fill="#D3B98D" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                                <Bar dataKey="productive" name="Productive Time" stackId="a" fill="#5E7D64" maxBarSize={28} isAnimationActive={animateCharts} animationDuration={800} animationEasing="ease-out" />
+                                <Bar dataKey="unproductive" name="Unproductive Time" stackId="a" fill="#A84B4B" maxBarSize={28} isAnimationActive={animateCharts} animationDuration={800} animationEasing="ease-out" />
+                                <Bar dataKey="neutral" name="Neutral Time" stackId="a" fill="#D3B98D" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={animateCharts} animationDuration={800} animationEasing="ease-out" />
                             </BarChart>
                         ) : (
                             <div className="h-full flex flex-col items-center justify-center text-[#777367]">
@@ -199,13 +206,16 @@ export function ProductivityStackedChart({
                                     stroke="#B9955B"
                                     fill="rgba(185, 149, 91, 0.2)"
                                     strokeWidth={2.5}
+                                    isAnimationActive={animateCharts}
+                                    animationDuration={850}
+                                    animationEasing="ease-out"
                                 />
                             ) : (
                                 <>
-                                    <Bar dataKey="active" name="Active Time" stackId="act" fill="#5E7D64" maxBarSize={18} />
-                                    <Bar dataKey="idle" name="Idle Time" stackId="act" fill="#D3B98D" maxBarSize={18} />
-                                    <Bar dataKey="break" name="Break Time" stackId="act" fill="#C98A3C" maxBarSize={18} />
-                                    <Bar dataKey="manual" name="Manual Time" stackId="act" fill="#B9955B" radius={[2, 2, 0, 0]} maxBarSize={18} />
+                                    <Bar dataKey="active" name="Active Time" stackId="act" fill="#5E7D64" maxBarSize={18} isAnimationActive={animateCharts} animationDuration={800} animationEasing="ease-out" />
+                                    <Bar dataKey="idle" name="Idle Time" stackId="act" fill="#D3B98D" maxBarSize={18} isAnimationActive={animateCharts} animationDuration={800} animationEasing="ease-out" />
+                                    <Bar dataKey="break" name="Break Time" stackId="act" fill="#C98A3C" maxBarSize={18} isAnimationActive={animateCharts} animationDuration={800} animationEasing="ease-out" />
+                                    <Bar dataKey="manual" name="Manual Time" stackId="act" fill="#B9955B" radius={[2, 2, 0, 0]} maxBarSize={18} isAnimationActive={animateCharts} animationDuration={800} animationEasing="ease-out" />
                                 </>
                             )}
                         </ComposedChart>

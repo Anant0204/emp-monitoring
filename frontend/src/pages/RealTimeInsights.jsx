@@ -63,19 +63,22 @@ const LiveTimer = ({ startTime, status }) => {
     );
 };
 
-const InsightStatCard = ({ title, value, total, icon: Icon, subLabel }) => (
-    <div className="bg-[#FBF9F5] dark:bg-[#252B20] p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border border-[#E5DED2] dark:border-[#384232] shadow-warm-xs flex flex-col justify-between hover:border-[#B9955B]/60 transition-all">
-        <div className="flex justify-between items-center mb-1.5 sm:mb-2 gap-1.5">
-            <span className="text-[10px] sm:text-[11px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider truncate">{title}</span>
-            <div className="h-6 w-6 sm:h-7 sm:w-7 rounded-lg bg-[#EEE8DD]/70 dark:bg-[#30382B] flex items-center justify-center text-[#B9955B] shrink-0">
-                <Icon size={13} strokeWidth={2} />
+const InsightStatCard = ({ title, value, total, icon: Icon, subLabel, accent = '#B9955B', iconBg = 'bg-[#EEE8DD]/80 dark:bg-[#30382B]', iconColor = 'text-[#B9955B]' }) => (
+    <div
+        className="bg-[#FBF9F5] dark:bg-[#252B20] p-2.5 sm:p-3 rounded-xl border border-[#E5DED2] dark:border-[#384232] border-l-[3px] shadow-warm-xs flex flex-col justify-between hover:border-[#B9955B]/60 transition-all min-w-0"
+        style={{ borderLeftColor: accent }}
+    >
+        <div className="flex justify-between items-center gap-1.5">
+            <span className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wide whitespace-nowrap">{title}</span>
+            <div className={`h-5 w-5 rounded-md ${iconBg} flex items-center justify-center ${iconColor} shrink-0`}>
+                <Icon size={12} strokeWidth={2.2} />
             </div>
         </div>
-        <div className="my-0.5 sm:my-1 flex items-baseline gap-1">
-            <h3 className="font-sans text-lg sm:text-2xl font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums tracking-tight">{value}</h3>
-            {total && <span className="text-xs font-semibold text-[#777367] dark:text-[#9E988A]">/ {total}</span>}
+        <div className="mt-1 flex items-baseline gap-1">
+            <h3 className="font-sans text-lg sm:text-xl font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums leading-tight">{value}</h3>
+            {total !== undefined && <span className="text-[11px] font-semibold text-[#777367] dark:text-[#9E988A]">/ {total}</span>}
         </div>
-        {subLabel && <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] font-medium pt-1.5 border-t border-[#E5DED2]/60 dark:border-[#384232]/60 mt-1 truncate">{subLabel}</p>}
+        {subLabel && <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] font-medium pt-1 border-t border-[#E5DED2]/60 dark:border-[#384232]/60 mt-1 truncate">{subLabel}</p>}
     </div>
 );
 
@@ -191,9 +194,9 @@ export function RealTimeInsights() {
     };
 
     return (
-        <div className="w-full space-y-6">
+        <div className="w-full space-y-3.5">
             {/* Top Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div>
                     <h1 className="font-serif text-3xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight">Real-Time Insights</h1>
                     <div className="flex items-center gap-2 mt-1 text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-widest">
@@ -227,12 +230,12 @@ export function RealTimeInsights() {
             </div>
 
             {/* Stat Cards */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
-                <InsightStatCard title="Present Today" value={presentToday} total={nonAdminEmps.length} icon={Users} subLabel={`${nonAdminEmps.length} total team`} />
-                <InsightStatCard title="Currently Active" value={onlineEmps.length} icon={Zap} subLabel={`${onlineEmps.length} online`} />
-                <InsightStatCard title="Idle" value={idleEmps.length} icon={Clock} subLabel="Inactive now" />
-                <InsightStatCard title="Offline" value={offlineEmps.length} icon={TrendingDown} subLabel="Not tracked today" />
-                <InsightStatCard title="Productivity Today" value={`${avgProductivity}%`} icon={Activity} subLabel="vs. active time" />
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5">
+                <InsightStatCard title="Present Today" value={presentToday} total={nonAdminEmps.length} icon={Users} subLabel={`${nonAdminEmps.length} total team`} accent="#30382B" iconColor="text-[#30382B] dark:text-[#D3B98D]" />
+                <InsightStatCard title="Currently Active" value={onlineEmps.length} icon={Zap} subLabel={`${onlineEmps.length} online`} accent="#5E7D64" iconBg="bg-[#5E7D64]/15" iconColor="text-[#5E7D64]" />
+                <InsightStatCard title="Idle" value={idleEmps.length} icon={Clock} subLabel="Inactive now" accent="#C98A3C" iconBg="bg-[#C98A3C]/15" iconColor="text-[#C98A3C]" />
+                <InsightStatCard title="Offline" value={offlineEmps.length} icon={TrendingDown} subLabel="Not tracked today" accent="#9E988A" iconBg="bg-[#9E988A]/15" iconColor="text-[#777367]" />
+                <InsightStatCard title="Productivity" value={`${avgProductivity}%`} icon={Activity} subLabel="vs. active time" accent="#B9955B" iconBg="bg-[#B9955B]/15" iconColor="text-[#B9955B]" />
             </div>
 
             {activeTab === 'overview' ? (
@@ -378,17 +381,17 @@ export function RealTimeInsights() {
                             </div>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5">
+                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
                             {filtered.length === 0 ? (
-                                <div className="col-span-full py-16 text-center text-[#777367] font-medium text-sm">No employees match your search.</div>
+                                <div className="col-span-full py-12 text-center text-[#777367] font-medium text-sm">No employees match your search.</div>
                             ) : filtered.map((emp) => (
-                                <div key={emp.id} className="bg-[#FBF9F5] dark:bg-[#252B20] rounded-2xl border border-[#E5DED2] dark:border-[#384232] shadow-warm-xs p-4 sm:p-5 flex flex-col gap-3.5 hover:shadow-warm-md hover:border-[#B9955B]/60 transition-all">
-                                    <div className="flex items-start justify-between gap-2.5">
-                                        <div className="flex items-center gap-3 min-w-0">
+                                <div key={emp.id} className="bg-[#FBF9F5] dark:bg-[#252B20] rounded-xl border border-[#E5DED2] dark:border-[#384232] shadow-warm-xs p-3 flex flex-col gap-2.5 hover:shadow-warm-md hover:border-[#B9955B]/60 transition-all">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="flex items-center gap-2.5 min-w-0">
                                             <div className="relative shrink-0">
-                                                <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-[#EEE8DD] dark:bg-[#384232] text-[#30382B] dark:text-[#F5F1E9] border border-[#E5DED2] dark:border-[#4A5742] flex items-center justify-center font-bold text-xs shrink-0">
+                                                <div className="h-8 w-8 rounded-lg bg-[#EEE8DD] dark:bg-[#384232] text-[#30382B] dark:text-[#F5F1E9] border border-[#E5DED2] dark:border-[#4A5742] flex items-center justify-center font-bold text-[11px] shrink-0">
                                                     {emp.avatar ? (
-                                                        <img src={emp.avatar} alt={emp.name} className="w-full h-full object-cover rounded-xl"
+                                                        <img src={emp.avatar} alt={emp.name} className="w-full h-full object-cover rounded-lg"
                                                             onError={e => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex'; }}
                                                         />
                                                     ) : null}
@@ -396,11 +399,11 @@ export function RealTimeInsights() {
                                                         {emp.initials || (emp.name || '?').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
                                                     </span>
                                                 </div>
-                                                <span className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#FBF9F5] dark:border-[#252B20] ${statusColors[emp.status] || statusColors.offline}`} />
+                                                <span className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#FBF9F5] dark:border-[#252B20] ${statusColors[emp.status] || statusColors.offline}`} />
                                             </div>
-                                            <div className="min-w-0">
-                                                <p className="font-bold text-xs sm:text-sm text-[#29291F] dark:text-[#F5F1E9] truncate" title={emp.name}>{emp.name}</p>
-                                                <p className="text-[11px] font-medium text-[#777367] dark:text-[#A8A295] truncate" title={emp.team}>{emp.team || 'No Team'}</p>
+                                            <div className="min-w-0 leading-tight">
+                                                <p className="font-bold text-xs text-[#29291F] dark:text-[#F5F1E9] truncate" title={emp.name}>{emp.name}</p>
+                                                <p className="text-[10px] font-medium text-[#777367] dark:text-[#A8A295] truncate" title={emp.team}>{emp.team || 'No Team'}</p>
                                             </div>
                                         </div>
                                         <span className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
@@ -417,7 +420,7 @@ export function RealTimeInsights() {
                                     </div>
 
                                     {/* Activity and Location */}
-                                    <div className="bg-[#EEE8DD]/40 dark:bg-[#1E2419] rounded-xl p-2.5 flex flex-col gap-1 border border-[#E5DED2]/60 dark:border-[#384232]/60">
+                                    <div className="bg-[#EEE8DD]/40 dark:bg-[#1E2419] rounded-lg p-2 flex flex-col gap-0.5 border border-[#E5DED2]/60 dark:border-[#384232]/60">
                                         <div className="flex items-center justify-between text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider gap-2">
                                             <div className="flex items-center gap-1.5 min-w-0">
                                                 <Activity size={11} className="text-[#B9955B] shrink-0" />
@@ -436,9 +439,9 @@ export function RealTimeInsights() {
                                     </div>
 
                                     {/* Progress Bars */}
-                                    <div className="space-y-2 pt-1">
+                                    <div className="space-y-1.5">
                                         <div>
-                                            <div className="flex justify-between text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] mb-1">
+                                            <div className="flex justify-between text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] mb-0.5">
                                                 <span>Productivity</span><span className="text-[#B9955B] font-bold">{emp.productivityScore || emp.productivity || 0}%</span>
                                             </div>
                                             <div className="h-1.5 bg-[#EEE8DD] dark:bg-[#1E2419] rounded-full overflow-hidden">
@@ -446,7 +449,7 @@ export function RealTimeInsights() {
                                             </div>
                                         </div>
                                         <div>
-                                            <div className="flex justify-between text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] mb-1">
+                                            <div className="flex justify-between text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] mb-0.5">
                                                 <span>Utilization</span><span className="text-[#5E7D64] font-bold">{emp.utilizationScore || emp.utilization || 0}%</span>
                                             </div>
                                             <div className="h-1.5 bg-[#EEE8DD] dark:bg-[#1E2419] rounded-full overflow-hidden">
@@ -455,12 +458,12 @@ export function RealTimeInsights() {
                                         </div>
                                     </div>
 
-                                    <div className="flex gap-2 mt-auto pt-2">
+                                    <div className="flex gap-2 mt-auto pt-1">
                                         <button
                                             onClick={() => navigate(`${rolePath}/screenshots?employee=${emp.id}`)}
-                                            className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] rounded-xl text-xs font-semibold shadow-warm-xs transition-all active:scale-95 cursor-pointer"
+                                            className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] rounded-lg text-[11px] font-semibold shadow-warm-xs transition-all active:scale-95 cursor-pointer"
                                         >
-                                            <Video size={13} className="text-[#D3B98D]" />
+                                            <Video size={12} className="text-[#D3B98D]" />
                                             <span>View Screenshots</span>
                                         </button>
                                     </div>

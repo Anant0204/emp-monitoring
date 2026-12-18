@@ -116,12 +116,14 @@ model Employee {
   fullName           String
   email              String              @unique
   role               Role                @default(EMPLOYEE)
+  speciality         String?
   location           String?             @default("Remote")
   latitude           Float?
   longitude          Float?
   computerType       ComputerType        @default(COMPANY)
   status             EmployeeStatus      @default(ACTIVE)
-  hourlyRate         Float               @default(0)
+  hourlyRate         Float               @default(0)
+
   dailyRate          Float               @default(0)
   avatar             String?             @db.Text
   teamId             String?

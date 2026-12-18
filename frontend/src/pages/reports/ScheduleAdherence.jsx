@@ -123,11 +123,11 @@ export function ScheduleAdherence() {
 
 
     return (
-        <div className="space-y-8 relative z-30">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="space-y-3.5 relative z-30">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Schedule Adherence</h1>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">View and analyze your schedule adherence data.</p>
+                    <h1 className="font-serif text-2xl font-normal tracking-tight text-[#29291F] dark:text-[#F5F1E9]">Schedule Adherence</h1>
+                    <p className="mt-0.5 text-[11px] font-medium text-[#777367] dark:text-[#B8B3A7]">View and analyze your schedule adherence data.</p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -186,62 +186,62 @@ export function ScheduleAdherence() {
             </div>
 
             {/* List */}
-            <div className="grid gap-4">
-                <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
-                    <div className="border-b border-slate-100 px-5 py-3.5 dark:border-slate-800">
-                        <h3 className="text-base font-black text-slate-900 dark:text-white">Employee Adherence</h3>
+            <div className="grid gap-3">
+                <div className="rounded-xl border border-[#D6CDBC] bg-[#FBF9F5] shadow-warm-xs dark:border-[#384232] dark:bg-[#252B20] overflow-hidden">
+                    <div className="border-b border-[#E5DED2] px-4 py-2.5 dark:border-[#384232] bg-[#F5F1E9]/40 dark:bg-[#1E2419]/60">
+                        <h3 className="font-serif text-base font-semibold text-[#29291F] dark:text-[#F5F1E9]">Employee Adherence</h3>
                     </div>
-                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <div className="divide-y divide-[#E5DED2]/70 dark:divide-[#384232]/70">
                         {data.length === 0 ? (
-                            <div className="p-10 flex flex-col items-center justify-center text-center">
-                                <div className="h-12 w-12 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center mb-3 text-slate-300">
-                                    <User size={24} />
+                            <div className="py-8 px-4 flex flex-col items-center justify-center text-center">
+                                <div className="h-9 w-9 bg-[#EEE8DD] dark:bg-[#1E2419] rounded-lg flex items-center justify-center mb-2 text-[#777367]">
+                                    <User size={18} />
                                 </div>
-                                <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200">No Attendance Records</h4>
-                                <p className="text-xs text-slate-400 max-w-sm mt-1">Shift adherence scores will automatically populate from real-time employee attendance punch-ins.</p>
+                                <h4 className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">No Attendance Records</h4>
+                                <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] max-w-sm mt-0.5">Shift adherence scores will automatically populate from real-time employee attendance punch-ins.</p>
                             </div>
                         ) : (
                             data.map((item) => (
-                            <div key={item.id || item.employee} className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_180px_110px] items-center gap-4 px-5 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                                <div className="flex items-center gap-3.5 min-w-0">
-                                    <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${item.isOnline ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30' : 'bg-slate-50 text-slate-400 dark:bg-slate-800 dark:text-slate-500'}`}>
-                                        <User size={18} />
+                            <div key={item.id || item.employee} className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_160px_100px] items-center gap-3 px-4 py-2 hover:bg-[#EEE8DD]/40 dark:hover:bg-[#1E2419]/50 transition-colors">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${item.isOnline ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30' : 'bg-[#EEE8DD] text-[#777367] dark:bg-[#1E2419] dark:text-[#B8B3A7]'}`}>
+                                        <User size={14} />
                                     </div>
                                     <div className="min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap">
-                                            <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{item.employee}</p>
+                                            <p className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] truncate">{item.employee}</p>
                                             {item.isOnline && (
-                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest bg-emerald-50 text-emerald-600 border border-emerald-100">
+                                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-600 border border-emerald-100">
                                                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                                                     Online
                                                 </span>
                                             )}
                                         </div>
                                         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                                            <div className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest border ${item.status === 'No Attendance' ? 'bg-slate-50 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700' : item.adherence >= 90 ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : item.adherence >= 80 ? 'bg-amber-50 text-amber-600 border-amber-100' : 'bg-rose-50 text-rose-600 border-rose-100'}`}>
+                                            <div className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border ${item.status === 'No Attendance' ? 'bg-[#EEE8DD]/70 text-[#777367] border-[#D6CDBC] dark:bg-[#1E2419] dark:text-[#B8B3A7] dark:border-[#384232]' : item.adherence >= 90 ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : item.adherence >= 80 ? 'bg-amber-50 text-amber-600 border-amber-100' : 'bg-rose-50 text-rose-600 border-rose-100'}`}>
                                                 {item.status}
                                             </div>
                                             {item.isOnline && item.currentApp && (
-                                                <span className="text-[11px] font-semibold text-primary-600">· Working on {item.currentApp}</span>
+                                                <span className="text-[11px] font-semibold text-[#5E7D64] dark:text-[#8BB394]">· Working on {item.currentApp}</span>
                                             )}
                                         </div>
                                     </div>
                                 </div>
                                 <div className="hidden sm:block text-left">
-                                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-300 dark:text-slate-500 mb-0.5">Shift</p>
-                                    <p className="text-xs font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap tabular-nums">
+                                    <p className="text-[9px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Shift</p>
+                                    <p className="text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] whitespace-nowrap tabular-nums">
                                         {item.shiftTime ? formatShiftRange12h(item.shiftTime) : '—'}
                                     </p>
                                 </div>
-                                <div className="flex items-center justify-end gap-3.5 w-[110px]">
+                                <div className="flex items-center justify-end gap-2.5 w-[100px]">
                                     <div className="hidden sm:block text-right">
-                                        <p className="text-[9px] font-black uppercase tracking-widest text-slate-300 mb-0.5">Score</p>
+                                        <p className="text-[9px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Score</p>
                                         <div className="flex items-center justify-end gap-1">
-                                            {item.adherence >= 90 ? <CheckCircle2 size={14} className="text-emerald-500 shrink-0" /> : item.adherence >= 80 ? <MinusCircle size={14} className="text-amber-500 shrink-0" /> : <AlertCircle size={14} className="text-rose-500 shrink-0" />}
-                                            <span className={`text-base font-black tabular-nums ${item.adherence >= 90 ? 'text-emerald-600' : item.adherence >= 80 ? 'text-amber-600' : 'text-rose-600'}`}>{item.adherence}%</span>
+                                            {item.adherence >= 90 ? <CheckCircle2 size={12} className="text-emerald-500 shrink-0" /> : item.adherence >= 80 ? <MinusCircle size={12} className="text-amber-500 shrink-0" /> : <AlertCircle size={12} className="text-rose-500 shrink-0" />}
+                                            <span className={`text-sm font-bold tabular-nums ${item.adherence >= 90 ? 'text-emerald-600' : item.adherence >= 80 ? 'text-amber-600' : 'text-rose-600'}`}>{item.adherence}%</span>
                                         </div>
                                     </div>
-                                    <div className="h-9 w-1.5 shrink-0 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                    <div className="h-7 w-1.5 shrink-0 rounded-full bg-[#EEE8DD] dark:bg-[#1E2419] overflow-hidden">
                                         <div className={`h-full rounded-full transition-all duration-1000 ${item.adherence >= 90 ? 'bg-emerald-500' : item.adherence >= 80 ? 'bg-amber-500' : 'bg-rose-500'}`} style={{ height: `${item.adherence}%`, marginTop: `${100 - item.adherence}%` }} />
                                     </div>
                                 </div>

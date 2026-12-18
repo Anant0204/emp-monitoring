@@ -108,10 +108,24 @@ export function AgentManagement() {
         };
     }, []);
 
+    const [agentPage, setAgentPage] = useState(1);
+    const AGENT_PAGE_SIZE = 25;
+
     const filteredAgents = agents.filter(agent => 
         agent.employee?.fullName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         agent.deviceId?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         agent.employee?.email?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    useEffect(() => {
+        setAgentPage(1);
+    }, [searchTerm]);
+
+    const totalAgentPages = Math.max(1, Math.ceil(filteredAgents.length / AGENT_PAGE_SIZE));
+    const safeAgentPage = Math.min(agentPage, totalAgentPages);
+    const pagedAgents = filteredAgents.slice(
+        (safeAgentPage - 1) * AGENT_PAGE_SIZE,
+        safeAgentPage * AGENT_PAGE_SIZE
     );
 
     const formatDate = (dateStr) => {
@@ -202,45 +216,82 @@ export function AgentManagement() {
             </div>
 
             {/* Stats Overview */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <div className="p-5 bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
-                    <div className="flex items-center gap-3.5">
-                        <div className="p-2.5 bg-[#EEE8DD] text-[#30382B] rounded-xl">
-                            <Monitor size={20} />
+            {(() => {
+                const onlineCount = agents.filter(a => isOnline(a.lastSeen)).length;
+                const activeCount = agents.filter(a => (a.status || '').toLowerCase() === 'active').length;
+                const pendingCount = agents.filter(a => (a.status || '').toLowerCase() === 'pending').length;
+                const onlinePct = agents.length ? Math.round((onlineCount / agents.length) * 100) : 0;
+                const activePct = agents.length ? Math.round((activeCount / agents.length) * 100) : 0;
+
+                return (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="p-4 bg-[#FBF9F5] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#30382B] shadow-warm-xs hover:border-[#B9955B] transition-all">
+                            <div className="flex items-start justify-between gap-3">
+                                <div>
+                                    <p className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-[0.14em]">Total Agents</p>
+                                    <div className="flex items-baseline gap-2 mt-1">
+                                        <h3 className="font-serif text-2xl font-bold text-[#29291F] dark:text-[#F5F1E9] leading-none">{agents.length}</h3>
+                                        <span className="text-[10px] font-semibold text-[#777367] dark:text-[#B8B3A7]">Devices</span>
+                                    </div>
+                                    <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] mt-1.5">
+                                        {pendingCount > 0 ? `${pendingCount} pending approval` : 'All registered endpoints'}
+                                    </p>
+                                </div>
+                                <div className="p-2.5 bg-[#EEE8DD] dark:bg-[#30382B] text-[#30382B] dark:text-[#D3B98D] rounded-xl border border-[#D6CDBC]/60 dark:border-[#384232]">
+                                    <Monitor size={18} />
+                                </div>
+                            </div>
                         </div>
-                        <div>
-                            <p className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-[0.14em]">Total Agents</p>
-                            <h3 className="font-serif text-2xl font-bold text-[#29291F] dark:text-[#F5F1E9] mt-0.5">{agents.length}</h3>
+
+                        <div className="p-4 bg-[#FBF9F5] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#5E7D64] shadow-warm-xs hover:border-[#B9955B] transition-all">
+                            <div className="flex items-start justify-between gap-3">
+                                <div>
+                                    <div className="flex items-center gap-1.5">
+                                        <p className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-[0.14em]">Online Now</p>
+                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#5E7D64]/15 text-[#5E7D64] text-[9px] font-bold">
+                                            <span className={`w-1.5 h-1.5 rounded-full bg-[#5E7D64] ${onlineCount > 0 ? 'animate-pulse' : ''}`} />
+                                            {onlinePct}%
+                                        </span>
+                                    </div>
+                                    <div className="flex items-baseline gap-2 mt-1">
+                                        <h3 className="font-serif text-2xl font-bold text-[#29291F] dark:text-[#F5F1E9] leading-none">{onlineCount}</h3>
+                                        <span className="text-[10px] font-semibold text-[#777367] dark:text-[#B8B3A7]">/ {agents.length} total</span>
+                                    </div>
+                                    <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] mt-1.5">
+                                        Active heartbeat within 10 mins
+                                    </p>
+                                </div>
+                                <div className="p-2.5 bg-[#F4F7F4] dark:bg-[#1E2B20] text-[#5E7D64] rounded-xl border border-[#5E7D64]/20">
+                                    <CheckCircle2 size={18} />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="p-4 bg-[#FBF9F5] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#B9955B] shadow-warm-xs hover:border-[#B9955B] transition-all">
+                            <div className="flex items-start justify-between gap-3">
+                                <div>
+                                    <div className="flex items-center gap-1.5">
+                                        <p className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-[0.14em]">Active Status</p>
+                                        <span className="px-1.5 py-0.5 rounded-full bg-[#B9955B]/15 text-[#A17D45] text-[9px] font-bold">
+                                            {activePct}%
+                                        </span>
+                                    </div>
+                                    <div className="flex items-baseline gap-2 mt-1">
+                                        <h3 className="font-serif text-2xl font-bold text-[#29291F] dark:text-[#F5F1E9] leading-none">{activeCount}</h3>
+                                        <span className="text-[10px] font-semibold text-[#777367] dark:text-[#B8B3A7]">Approved</span>
+                                    </div>
+                                    <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] mt-1.5">
+                                        Authorized for live telemetry
+                                    </p>
+                                </div>
+                                <div className="p-2.5 bg-[#FDF8F0] dark:bg-[#2D2618] text-[#B9955B] rounded-xl border border-[#B9955B]/25">
+                                    <Shield size={18} />
+                                </div>
+                            </div>
                         </div>
                     </div>
-                </div>
-                <div className="p-5 bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
-                    <div className="flex items-center gap-3.5">
-                        <div className="p-2.5 bg-[#F4F7F4] text-[#5E7D64] rounded-xl">
-                            <CheckCircle2 size={20} />
-                        </div>
-                        <div>
-                            <p className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-[0.14em]">Online Now</p>
-                            <h3 className="font-serif text-2xl font-bold text-[#29291F] dark:text-[#F5F1E9] mt-0.5">
-                                {agents.filter(a => isOnline(a.lastSeen)).length}
-                            </h3>
-                        </div>
-                    </div>
-                </div>
-                <div className="p-5 bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
-                    <div className="flex items-center gap-3.5">
-                        <div className="p-2.5 bg-[#FDF8F0] text-[#C98A3C] rounded-xl">
-                            <Shield size={20} />
-                        </div>
-                        <div>
-                            <p className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-[0.14em]">Active Status</p>
-                            <h3 className="font-serif text-2xl font-bold text-[#29291F] dark:text-[#F5F1E9] mt-0.5">
-                                {agents.filter(a => (a.status || '').toLowerCase() === 'active').length}
-                            </h3>
-                        </div>
-                    </div>
-                </div>
-            </div>
+                );
+            })()}
 
             {/* Table */}
             <div className="bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden">
@@ -248,14 +299,14 @@ export function AgentManagement() {
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="bg-[#E5DDCF]/70 dark:bg-[#1E2419] border-b border-[#D6CDBC] dark:border-[#384232]">
-                                <th className="px-6 py-4 text-[10px] font-bold text-[#777367] uppercase tracking-[0.14em]">Agent ID</th>
-                                <th className="px-6 py-4 text-[10px] font-bold text-[#777367] uppercase tracking-[0.14em]">Employee & ID</th>
-                                <th className="px-6 py-4 text-[10px] font-bold text-[#777367] uppercase tracking-[0.14em]">Device ID</th>
-                                <th className="px-6 py-4 text-[10px] font-bold text-[#777367] uppercase tracking-[0.14em]">Status</th>
-                                <th className="px-6 py-4 text-[10px] font-bold text-[#777367] uppercase tracking-[0.14em]">System Info</th>
-                                <th className="px-6 py-4 text-[10px] font-bold text-[#777367] uppercase tracking-[0.14em]">Last Seen</th>
-                                <th className="px-6 py-4 text-[10px] font-bold text-[#777367] uppercase tracking-[0.14em]">Registered</th>
-                                <th className="px-6 py-4 text-[10px] font-bold text-[#777367] uppercase tracking-[0.14em] text-right">Actions</th>
+                                <th className="px-4 py-2.5 text-[10px] font-bold text-[#777367] uppercase tracking-[0.14em]">Agent ID</th>
+                                <th className="px-4 py-2.5 text-[10px] font-bold text-[#777367] uppercase tracking-[0.14em]">Employee & ID</th>
+                                <th className="px-4 py-2.5 text-[10px] font-bold text-[#777367] uppercase tracking-[0.14em]">Device ID</th>
+                                <th className="px-4 py-2.5 text-[10px] font-bold text-[#777367] uppercase tracking-[0.14em]">Status</th>
+                                <th className="px-4 py-2.5 text-[10px] font-bold text-[#777367] uppercase tracking-[0.14em]">System Info</th>
+                                <th className="px-4 py-2.5 text-[10px] font-bold text-[#777367] uppercase tracking-[0.14em]">Last Seen</th>
+                                <th className="px-4 py-2.5 text-[10px] font-bold text-[#777367] uppercase tracking-[0.14em]">Registered</th>
+                                <th className="px-4 py-2.5 text-[10px] font-bold text-[#777367] uppercase tracking-[0.14em] text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-[#D6CDBC]/60 dark:divide-[#384232]">
@@ -263,40 +314,40 @@ export function AgentManagement() {
                                 Array(3).fill(0).map((_, i) => (
                                     <tr key={i} className="animate-pulse">
                                         {Array(8).fill(0).map((_, j) => (
-                                            <td key={j} className="px-6 py-6"><div className="h-4 bg-slate-100 dark:bg-slate-800 rounded w-full"></div></td>
+                                            <td key={j} className="px-4 py-3"><div className="h-3.5 bg-slate-100 dark:bg-slate-800 rounded w-full"></div></td>
                                         ))}
                                     </tr>
                                 ))
-                            ) : filteredAgents.length > 0 ? (
-                                filteredAgents.map((agent) => (
+                            ) : pagedAgents.length > 0 ? (
+                                pagedAgents.map((agent) => (
                                     <tr
                                         key={agent.id}
                                         onClick={() => handleOpenDetails(agent)}
                                         className="bg-[#F5F1E9] dark:bg-[#1E2419] hover:bg-[#EAE2D3] dark:hover:bg-[#252B20] transition-colors border-b border-[#D6CDBC]/50 cursor-pointer"
                                     >
-                                        <td className="px-6 py-4">
-                                            <span className="text-[10px] font-mono font-bold text-slate-400">{agent.id}</span>
+                                        <td className="px-4 py-2 max-w-[110px]">
+                                            <span className="block truncate text-[10px] font-mono font-bold text-slate-400" title={agent.id}>{agent.id}</span>
                                         </td>
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center gap-3">
-                                                <div className="h-9 w-9 rounded-xl bg-[#EEE8DD] text-[#30382B] border border-[#D6CDBC] flex items-center justify-center font-bold text-xs">
+                                        <td className="px-4 py-2">
+                                            <div className="flex items-center gap-2">
+                                                <div className="h-7 w-7 rounded-lg bg-[#EEE8DD] text-[#30382B] border border-[#D6CDBC] flex items-center justify-center font-bold text-[11px] shrink-0">
                                                     {agent.employee?.fullName?.charAt(0)}
                                                 </div>
-                                                <div>
-                                                    <p className="text-sm font-bold text-slate-900 dark:text-white">{agent.employee?.fullName}</p>
-                                                    <p className="text-[10px] text-slate-500 font-mono">{agent.employeeId}</p>
+                                                <div className="min-w-0 leading-tight">
+                                                    <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{agent.employee?.fullName}</p>
+                                                    <p className="text-[10px] text-slate-500 font-mono truncate max-w-[130px]" title={agent.employeeId}>{agent.employeeId}</p>
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
-                                                <Hash size={14} />
-                                                <span className="font-mono text-xs font-bold">{agent.deviceId}</span>
+                                        <td className="px-4 py-2">
+                                            <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
+                                                <Hash size={12} className="shrink-0" />
+                                                <span className="font-mono text-[11px] font-bold truncate max-w-[160px]" title={agent.deviceId}>{agent.deviceId}</span>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4">
+                                        <td className="px-4 py-2">
                                             <div className={cn(
-                                                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider",
+                                                "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider",
                                                 agent.status === 'pending'
                                                     ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
                                                     : agent.status === 'rejected'
@@ -316,16 +367,16 @@ export function AgentManagement() {
                                                  (isOnline(agent.lastSeen) ? 'Online' : 'Offline')}
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4">
+                                        <td className="px-4 py-2">
                                             {(() => {
                                                 let sys = agent.systemInfo;
                                                 if (typeof sys === 'string') {
                                                     try { sys = JSON.parse(sys); } catch (e) { sys = {}; }
                                                 }
                                                 return (
-                                                    <div className="flex flex-col gap-1">
-                                                        <p className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
-                                                            <Smartphone size={12} />
+                                                    <div className="leading-tight">
+                                                        <p className="text-[11px] font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1 whitespace-nowrap">
+                                                            <Smartphone size={11} />
                                                             {sys?.platform || 'Unknown'} {sys?.arch || ''}
                                                         </p>
                                                         <p className="text-[10px] text-slate-500 font-medium">{sys?.release || sys?.hostname || 'Desktop Client'}</p>
@@ -333,19 +384,19 @@ export function AgentManagement() {
                                                 );
                                             })()}
                                         </td>
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
-                                                <Clock size={14} />
-                                                <span className="text-xs font-medium">{formatDate(agent.lastSeen)}</span>
+                                        <td className="px-4 py-2">
+                                            <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                                                <Clock size={12} />
+                                                <span className="text-[11px] font-medium">{formatDate(agent.lastSeen)}</span>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
-                                                <Calendar size={14} />
-                                                <span className="text-xs font-medium">{formatDate(agent.createdAt).split(',')[0]}</span>
+                                        <td className="px-4 py-2">
+                                            <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                                                <Calendar size={12} />
+                                                <span className="text-[11px] font-medium">{formatDate(agent.createdAt).split(',')[0]}</span>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 text-right">
+                                        <td className="px-4 py-2 text-right">
                                             <div className="flex items-center justify-end gap-2">
                                                 {agent.status === 'pending' && (
                                                     <div className="relative">
@@ -414,6 +465,31 @@ export function AgentManagement() {
                         </tbody>
                     </table>
                 </div>
+                {filteredAgents.length > AGENT_PAGE_SIZE && (
+                    <div className="px-4 py-2.5 border-t border-[#D6CDBC] dark:border-[#384232] bg-[#E5DDCF]/40 dark:bg-[#1E2419]/60 flex items-center justify-between text-xs">
+                        <span className="text-[11px] font-medium text-[#777367] dark:text-[#B8B3A7]">
+                            Sheet {safeAgentPage} of {totalAgentPages} · Showing {(safeAgentPage - 1) * AGENT_PAGE_SIZE + 1}–{Math.min(safeAgentPage * AGENT_PAGE_SIZE, filteredAgents.length)} of {filteredAgents.length}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                            <button
+                                type="button"
+                                disabled={safeAgentPage <= 1}
+                                onClick={() => setAgentPage(p => Math.max(1, p - 1))}
+                                className="px-2.5 py-1 rounded-lg border border-[#D6CDBC] dark:border-[#384232] bg-[#F5F1E9] dark:bg-[#252B20] text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                            >
+                                Previous
+                            </button>
+                            <button
+                                type="button"
+                                disabled={safeAgentPage >= totalAgentPages}
+                                onClick={() => setAgentPage(p => Math.min(totalAgentPages, p + 1))}
+                                className="px-2.5 py-1 rounded-lg border border-[#D6CDBC] dark:border-[#384232] bg-[#30382B] text-[11px] font-bold text-white disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                            >
+                                Next Sheet
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
 
             {/* Edit Modal (Portaled with Full Screen Blur) */}
@@ -516,97 +592,99 @@ export function AgentManagement() {
                         className="absolute inset-0 bg-black/50 backdrop-blur-sm"
                         onClick={() => setSelectedAgent(null)}
                     />
-                    <div className="relative w-full max-w-lg bg-[#FBF9F5] dark:bg-[#1E2419] h-full shadow-2xl border-l border-[#D6CDBC] dark:border-[#384232] flex flex-col overflow-hidden animate-in slide-in-from-right duration-200">
+                    <div className="relative w-full max-w-md bg-[#FBF9F5] dark:bg-[#1E2419] h-full shadow-2xl border-l border-[#D6CDBC] dark:border-[#384232] flex flex-col overflow-hidden animate-in slide-in-from-right duration-200">
                         {/* Drawer Header */}
-                        <div className="px-6 py-5 bg-[#EEE8DD] dark:bg-[#252B20] border-b border-[#D6CDBC] dark:border-[#384232] flex items-center justify-between gap-4">
-                            <div className="flex items-center gap-3 min-w-0">
-                                <div className="h-11 w-11 rounded-2xl bg-[#30382B] text-[#FDFBF7] flex items-center justify-center font-bold text-base shrink-0">
+                        <div className="px-4 py-3 bg-[#EEE8DD] dark:bg-[#252B20] border-b border-[#D6CDBC] dark:border-[#384232] flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="h-9 w-9 rounded-xl bg-[#30382B] text-[#FDFBF7] flex items-center justify-center font-bold text-sm shrink-0">
                                     {(selectedAgent.employee?.fullName || 'E').charAt(0).toUpperCase()}
                                 </div>
-                                <div className="min-w-0">
-                                    <h3 className="font-serif text-lg font-bold text-[#29291F] dark:text-[#F5F1E9] truncate">
+                                <div className="min-w-0 leading-tight">
+                                    <h3 className="font-serif text-base font-bold text-[#29291F] dark:text-[#F5F1E9] truncate">
                                         {selectedAgent.employee?.fullName || 'Employee'}
                                     </h3>
-                                    <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] font-mono truncate">
+                                    <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] font-mono truncate">
                                         {detailData?.email || selectedAgent.deviceId}
                                     </p>
                                 </div>
                             </div>
                             <button
                                 onClick={() => setSelectedAgent(null)}
-                                className="p-2 rounded-xl hover:bg-[#E5DDCF] dark:hover:bg-[#30382B] text-[#777367] transition cursor-pointer"
+                                className="p-1.5 rounded-lg hover:bg-[#E5DDCF] dark:hover:bg-[#30382B] text-[#777367] transition cursor-pointer"
                             >
-                                <X size={18} />
+                                <X size={16} />
                             </button>
                         </div>
 
                         {/* Drawer Body */}
-                        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                        <div className="flex-1 overflow-y-auto p-4 space-y-4">
                             {loadingDetails ? (
-                                <div className="py-20 flex flex-col items-center justify-center gap-3 text-[#777367]">
-                                    <Loader2 size={28} className="animate-spin text-[#B9955B]" />
+                                <div className="py-16 flex flex-col items-center justify-center gap-3 text-[#777367]">
+                                    <Loader2 size={24} className="animate-spin text-[#B9955B]" />
                                     <span className="text-xs font-bold uppercase tracking-wider">Loading activity &amp; window usage...</span>
                                 </div>
                             ) : (
                                 <>
-                                    {/* Today's Summary Metrics */}
-                                    <div className="grid grid-cols-2 gap-3">
-                                        <div className="p-4 rounded-2xl bg-[#EEE8DD]/70 dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232]">
-                                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Active Work Today</p>
-                                            <p className="text-xl font-black text-[#5E7D64] mt-1 tabular-nums">
+                                    {/* Today's Summary Metrics (Compact) */}
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <div className="p-2.5 rounded-xl bg-[#F5F1E9] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#5E7D64]">
+                                            <p className="text-[9px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Active Work Today</p>
+                                            <p className="text-base font-bold text-[#5E7D64] mt-0.5 tabular-nums leading-tight">
                                                 {formatDuration(detailData?.summary?.totalActiveTime)}
                                             </p>
                                         </div>
-                                        <div className="p-4 rounded-2xl bg-[#EEE8DD]/70 dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232]">
-                                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Idle Time Today</p>
-                                            <p className="text-xl font-black text-[#C98A3C] mt-1 tabular-nums">
+                                        <div className="p-2.5 rounded-xl bg-[#F5F1E9] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#C98A3C]">
+                                            <p className="text-[9px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Idle Time Today</p>
+                                            <p className="text-base font-bold text-[#C98A3C] mt-0.5 tabular-nums leading-tight">
                                                 {formatDuration(detailData?.summary?.totalIdleTime)}
                                             </p>
                                         </div>
-                                        <div className="p-4 rounded-2xl bg-[#EEE8DD]/70 dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232]">
-                                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Productivity</p>
-                                            <p className="text-xl font-black text-[#29291F] dark:text-[#F5F1E9] mt-1 tabular-nums">
+                                        <div className="p-2.5 rounded-xl bg-[#F5F1E9] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#B9955B]">
+                                            <p className="text-[9px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Productivity</p>
+                                            <p className="text-base font-bold text-[#29291F] dark:text-[#F5F1E9] mt-0.5 tabular-nums leading-tight">
                                                 {detailData?.summary?.productivityPct ?? 0}%
                                             </p>
                                         </div>
-                                        <div className="p-4 rounded-2xl bg-[#EEE8DD]/70 dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232]">
-                                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Idle Sessions</p>
-                                            <p className="text-xl font-black text-[#29291F] dark:text-[#F5F1E9] mt-1 tabular-nums">
+                                        <div className="p-2.5 rounded-xl bg-[#F5F1E9] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#30382B]">
+                                            <p className="text-[9px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Idle Sessions</p>
+                                            <p className="text-base font-bold text-[#29291F] dark:text-[#F5F1E9] mt-0.5 tabular-nums leading-tight">
                                                 {detailData?.summary?.idleSessionCount ?? 0}
                                             </p>
                                         </div>
                                     </div>
 
                                     {/* Current / Last Active Window */}
-                                    <div className="p-4 rounded-2xl bg-[#30382B] text-[#FDFBF7] space-y-1.5">
-                                        <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#D3B98D]">
+                                    <div className="p-3 rounded-xl bg-[#30382B] text-[#FDFBF7] space-y-1">
+                                        <div className="flex items-center justify-between text-[9px] font-bold uppercase tracking-wider text-[#D3B98D]">
                                             <span className="flex items-center gap-1.5">
-                                                <Monitor size={12} /> Current / Last Window
+                                                <Monitor size={11} /> Current / Last Window
                                             </span>
-                                            <span>{isOnline(selectedAgent.lastSeen) ? 'ONLINE' : 'OFFLINE'}</span>
+                                            <span className={`px-1.5 py-0.2 rounded-full text-[8px] ${isOnline(selectedAgent.lastSeen) ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-[#C5CEBF]'}`}>
+                                                {isOnline(selectedAgent.lastSeen) ? 'ONLINE' : 'OFFLINE'}
+                                            </span>
                                         </div>
-                                        <p className="text-sm font-bold truncate">
+                                        <p className="text-xs font-bold truncate">
                                             {detailData?.currentWindow?.appName || 'No active window recorded'}
                                         </p>
-                                        <p className="text-xs text-[#C5CEBF] truncate">
+                                        <p className="text-[11px] text-[#C5CEBF] truncate">
                                             {detailData?.currentWindow?.windowTitle || `Last seen: ${formatDate(selectedAgent.lastSeen)}`}
                                         </p>
                                     </div>
 
                                     {/* Window & App Time Breakdown */}
-                                    <div className="space-y-3">
-                                        <h4 className="text-xs font-black uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7] flex items-center gap-2">
-                                            <Activity size={14} className="text-[#B9955B]" />
+                                    <div className="space-y-2">
+                                        <h4 className="text-[10px] font-black uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7] flex items-center gap-1.5">
+                                            <Activity size={12} className="text-[#B9955B]" />
                                             Apps &amp; Windows Time Breakdown (Today)
                                         </h4>
                                         {(!detailData?.appBreakdown || detailData.appBreakdown.length === 0) ? (
-                                            <div className="p-5 rounded-2xl bg-[#EEE8DD]/50 dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] text-xs text-[#777367] text-center">
+                                            <div className="p-3.5 rounded-xl bg-[#EEE8DD]/50 dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] text-[11px] text-[#777367] text-center">
                                                 No app/window activity logged yet today.
                                             </div>
                                         ) : (
-                                            <div className="space-y-2.5">
+                                            <div className="space-y-1.5">
                                                 {detailData.appBreakdown.map((item, idx) => (
-                                                    <div key={idx} className="p-3.5 rounded-xl bg-[#EEE8DD]/60 dark:bg-[#252B20] border border-[#D6CDBC]/80 dark:border-[#384232] space-y-2">
+                                                    <div key={idx} className="p-2.5 rounded-xl bg-[#EEE8DD]/60 dark:bg-[#252B20] border border-[#D6CDBC]/80 dark:border-[#384232] space-y-1.5">
                                                         <div className="flex items-center justify-between gap-2">
                                                             <span className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] truncate">
                                                                 {item.app}
@@ -675,17 +753,17 @@ export function AgentManagement() {
                         </div>
 
                         {/* Drawer Footer Actions */}
-                        <div className="p-4 bg-[#EEE8DD] dark:bg-[#252B20] border-t border-[#D6CDBC] dark:border-[#384232] flex items-center gap-3">
+                        <div className="p-3 bg-[#EEE8DD] dark:bg-[#252B20] border-t border-[#D6CDBC] dark:border-[#384232] flex items-center gap-2">
                             <button
                                 onClick={() => {
                                     const empId = selectedAgent.employeeId;
                                     setSelectedAgent(null);
                                     navigate(`${rolePath}/screenshots?employee=${empId}`);
                                 }}
-                                className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] text-xs font-bold uppercase tracking-wider transition cursor-pointer"
+                                className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] text-[11px] font-bold uppercase tracking-wider transition cursor-pointer"
                             >
-                                <Camera size={14} className="text-[#D3B98D]" />
-                                <span>Screenshots</span>
+                                <Camera size={13} className="text-[#D3B98D]" />
+                                <span>Visual Monitoring</span>
                             </button>
                             <button
                                 onClick={() => {
@@ -693,9 +771,9 @@ export function AgentManagement() {
                                     setSelectedAgent(null);
                                     navigate(`${rolePath}/employees/${empId}`);
                                 }}
-                                className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#B9955B] hover:bg-[#A17D45] text-white text-xs font-bold uppercase tracking-wider transition cursor-pointer"
+                                className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[#B9955B] hover:bg-[#A17D45] text-white text-[11px] font-bold uppercase tracking-wider transition cursor-pointer"
                             >
-                                <ExternalLink size={14} />
+                                <ExternalLink size={13} />
                                 <span>Full Profile</span>
                             </button>
                         </div>
@@ -703,15 +781,6 @@ export function AgentManagement() {
                 </div>,
                 document.body
             )}
-
-            {/* Legend/Info */}
-            <div className="p-4 bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/30 rounded-2xl flex gap-3">
-                <Info size={20} className="text-blue-600 shrink-0 mt-0.5" />
-                <div className="text-xs text-blue-700 dark:text-blue-400 leading-relaxed font-medium">
-                    Agents are considered <strong>Online</strong> if they have sent a heartbeat or activity log within the last 10 minutes. 
-                    <strong> Pending</strong> agents must be approved before tracking data is processed.
-                </div>
-            </div>
         </div>
     );
 }

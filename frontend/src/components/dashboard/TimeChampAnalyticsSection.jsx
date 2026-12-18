@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
     ResponsiveContainer,
     PieChart,
@@ -53,9 +53,16 @@ function getHeatmapCellStyle(cell) {
 
 function AppBreakdownDonutCard({ appBreakdown }) {
     const [appTab, setAppTab] = useState('all'); // 'all' | 'productive' | 'unproductive'
+    const [animateDonut, setAnimateDonut] = useState(true);
     const summary = appBreakdown?.summary || {};
     const totalSec = summary.totalSec || 0;
     const totalHours = Number((totalSec / 3600).toFixed(1));
+
+    useEffect(() => {
+        if (totalSec <= 0) return undefined;
+        const timer = setTimeout(() => setAnimateDonut(false), 1100);
+        return () => clearTimeout(timer);
+    }, [totalSec > 0]);
 
     const donutData = useMemo(() => {
         if (totalSec <= 0) return [];
@@ -114,35 +121,40 @@ function AppBreakdownDonutCard({ appBreakdown }) {
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
                     {/* Donut Chart */}
                     <div className="sm:col-span-5 relative h-44 flex items-center justify-center">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <PieChart>
-                                <Pie
-                                    data={donutData}
-                                    dataKey="value"
-                                    nameKey="name"
-                                    cx="50%"
-                                    cy="50%"
-                                    innerRadius={48}
-                                    outerRadius={68}
-                                    paddingAngle={2}
-                                    stroke="none"
-                                >
-                                    {donutData.map((entry) => (
-                                        <Cell key={entry.key} fill={DONUT_COLORS[entry.key]} />
-                                    ))}
-                                </Pie>
-                                <Tooltip
-                                    formatter={(val, name) => [`${val}h`, name]}
-                                    contentStyle={{
-                                        backgroundColor: '#252B20',
-                                        borderColor: '#384232',
-                                        borderRadius: '10px',
-                                        fontSize: '11px',
-                                        color: '#F5F1E9'
-                                    }}
-                                />
-                            </PieChart>
-                        </ResponsiveContainer>
+                        <div className="w-full h-full pie-clockwise-reveal">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                    <Pie
+                                        data={donutData}
+                                        dataKey="value"
+                                        nameKey="name"
+                                        cx="50%"
+                                        cy="50%"
+                                        startAngle={90}
+                                        endAngle={-270}
+                                        innerRadius={48}
+                                        outerRadius={68}
+                                        paddingAngle={2}
+                                        stroke="none"
+                                        isAnimationActive={false}
+                                    >
+                                        {donutData.map((entry) => (
+                                            <Cell key={entry.key} fill={DONUT_COLORS[entry.key]} />
+                                        ))}
+                                    </Pie>
+                                    <Tooltip
+                                        formatter={(val, name) => [`${val}h`, name]}
+                                        contentStyle={{
+                                            backgroundColor: '#252B20',
+                                            borderColor: '#384232',
+                                            borderRadius: '10px',
+                                            fontSize: '11px',
+                                            color: '#F5F1E9'
+                                        }}
+                                    />
+                                </PieChart>
+                            </ResponsiveContainer>
+                        </div>
                         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                             <span className="text-lg font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums">
                                 {totalHours}h
@@ -307,6 +319,13 @@ function FocusHeatmapCard({ hourlyHeatmap }) {
 }
 
 function DepartmentComparisonCard({ departmentComparison = [], onSelectTeam }) {
+    const [animateBars, setAnimateBars] = useState(true);
+    useEffect(() => {
+        if (departmentComparison.length === 0) return undefined;
+        const timer = setTimeout(() => setAnimateBars(false), 1100);
+        return () => clearTimeout(timer);
+    }, [departmentComparison.length > 0]);
+
     return (
         <div className="lg:col-span-6 bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] p-5 shadow-warm-xs flex flex-col justify-between space-y-4">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#D6CDBC]/70 dark:border-[#384232]">
@@ -373,6 +392,9 @@ function DepartmentComparisonCard({ departmentComparison = [], onSelectTeam }) {
                                 stackId="dept"
                                 fill="#5E7D64"
                                 maxBarSize={30}
+                                isAnimationActive={animateBars}
+                                animationDuration={800}
+                                animationEasing="ease-out"
                                 className={onSelectTeam ? 'cursor-pointer' : ''}
                                 onClick={(entry) => {
                                     if (onSelectTeam && entry?.id && entry.id !== 'unassigned') {
@@ -380,8 +402,8 @@ function DepartmentComparisonCard({ departmentComparison = [], onSelectTeam }) {
                                     }
                                 }}
                             />
-                            <Bar dataKey="neutralHours" name="Neutral" stackId="dept" fill="#D3B98D" maxBarSize={30} />
-                            <Bar dataKey="unproductiveHours" name="Unproductive" stackId="dept" fill="#A84B4B" radius={[4, 4, 0, 0]} maxBarSize={30} />
+                            <Bar dataKey="neutralHours" name="Neutral" stackId="dept" fill="#D3B98D" maxBarSize={30} isAnimationActive={animateBars} animationDuration={800} animationEasing="ease-out" />
+                            <Bar dataKey="unproductiveHours" name="Unproductive" stackId="dept" fill="#A84B4B" radius={[4, 4, 0, 0]} maxBarSize={30} isAnimationActive={animateBars} animationDuration={800} animationEasing="ease-out" />
                         </BarChart>
                     </ResponsiveContainer>
                 </div>

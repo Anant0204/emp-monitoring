@@ -93,19 +93,19 @@ export default function ProcessMining() {
     const applicationHandoffs = data?.applicationHandoffs || [];
 
     return (
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fade-in pb-24">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-4 space-y-3.5 animate-fade-in pb-6">
             {/* Header */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-6">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 border-b border-[#D6CDBC]/70 dark:border-[#384232] pb-3">
                 <div>
-                    <div className="flex items-center gap-3">
-                        <div className="p-2.5 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-200 dark:shadow-none">
-                            <GitBranch size={22} />
+                    <div className="flex items-center gap-2.5">
+                        <div className="p-2 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm">
+                            <GitBranch size={18} />
                         </div>
                         <div>
-                            <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                            <h1 className="font-serif text-2xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight">
                                 Automated Process Mining
                             </h1>
-                            <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                            <p className="text-[11px] font-medium text-[#777367] dark:text-[#B8B3A7] mt-0.5">
                                 Discovers real workflow transition topologies, cycle bottlenecks, and process cycle efficiency (PCE).
                             </p>
                         </div>
@@ -173,75 +173,75 @@ export default function ProcessMining() {
             </div>
 
             {/* KPI Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <div className="flex items-center justify-between text-slate-500 mb-2">
-                        <span className="text-xs font-black uppercase tracking-wider">Cases Mined</span>
-                        <Layers size={16} className="text-indigo-500" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                <div className="p-3 rounded-xl bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-indigo-500 shadow-warm-xs">
+                    <div className="flex items-center justify-between text-[#777367] dark:text-[#B8B3A7] mb-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Cases Mined</span>
+                        <Layers size={14} className="text-indigo-500" />
                     </div>
-                    <div className="text-2xl font-black text-slate-900 dark:text-white">
+                    <div className="text-lg sm:text-xl font-bold text-[#29291F] dark:text-[#F5F1E9] leading-tight tabular-nums">
                         {summary.totalCasesMined || 0}
                     </div>
-                    <div className="text-xs text-slate-500 mt-1 font-medium">
+                    <div className="text-[10px] text-[#777367] dark:text-[#B8B3A7] mt-0.5 font-medium">
                         {summary.activeWorkflows || 0} active, {summary.completedWorkflows || 0} finalized
                     </div>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <div className="flex items-center justify-between text-slate-500 mb-2">
-                        <span className="text-xs font-black uppercase tracking-wider">Cycle Efficiency (PCE)</span>
-                        <Zap size={16} className="text-emerald-500" />
+                <div className="p-3 rounded-xl bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#5E7D64] shadow-warm-xs">
+                    <div className="flex items-center justify-between text-[#777367] dark:text-[#B8B3A7] mb-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Cycle Efficiency (PCE)</span>
+                        <Zap size={14} className="text-[#5E7D64]" />
                     </div>
-                    <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+                    <div className="text-lg sm:text-xl font-bold text-[#5E7D64] dark:text-[#8BB394] leading-tight tabular-nums">
                         {summary.processCycleEfficiency || '0%'}
                     </div>
-                    <div className="text-xs text-slate-500 mt-1 font-medium">
+                    <div className="text-[10px] text-[#777367] dark:text-[#B8B3A7] mt-0.5 font-medium">
                         Active Time / Total Lead Time
                     </div>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <div className="flex items-center justify-between text-slate-500 mb-2">
-                        <span className="text-xs font-black uppercase tracking-wider">Avg Lead Time</span>
-                        <Clock size={16} className="text-amber-500" />
+                <div className="p-3 rounded-xl bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#B9955B] shadow-warm-xs">
+                    <div className="flex items-center justify-between text-[#777367] dark:text-[#B8B3A7] mb-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Avg Lead Time</span>
+                        <Clock size={14} className="text-[#B9955B]" />
                     </div>
-                    <div className="text-2xl font-black text-slate-900 dark:text-white">
+                    <div className="text-lg sm:text-xl font-bold text-[#29291F] dark:text-[#F5F1E9] leading-tight tabular-nums">
                         {summary.averageLeadTime || '0.0 hours'}
                     </div>
-                    <div className="text-xs text-slate-500 mt-1 font-medium">
+                    <div className="text-[10px] text-[#777367] dark:text-[#B8B3A7] mt-0.5 font-medium">
                         Initiation to final delivery
                     </div>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <div className="flex items-center justify-between text-slate-500 mb-2">
-                        <span className="text-xs font-black uppercase tracking-wider">Rework Rate</span>
-                        <AlertTriangle size={16} className="text-rose-500" />
+                <div className="p-3 rounded-xl bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#A84B4B] shadow-warm-xs">
+                    <div className="flex items-center justify-between text-[#777367] dark:text-[#B8B3A7] mb-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Rework Rate</span>
+                        <AlertTriangle size={14} className="text-[#A84B4B]" />
                     </div>
-                    <div className="text-2xl font-black text-rose-600 dark:text-rose-400">
+                    <div className="text-lg sm:text-xl font-bold text-[#A84B4B] dark:text-rose-400 leading-tight tabular-nums">
                         {summary.reworkRate || '0%'}
                     </div>
-                    <div className="text-xs text-slate-500 mt-1 font-medium">
+                    <div className="text-[10px] text-[#777367] dark:text-[#B8B3A7] mt-0.5 font-medium">
                         Backward QA / reject loops
                     </div>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <div className="flex items-center justify-between text-slate-500 mb-2">
-                        <span className="text-xs font-black uppercase tracking-wider">Maturity Score</span>
-                        <CheckCircle2 size={16} className="text-primary-600" />
+                <div className="p-3 rounded-xl bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#30382B] dark:border-l-[#D3B98D] shadow-warm-xs">
+                    <div className="flex items-center justify-between text-[#777367] dark:text-[#B8B3A7] mb-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Maturity Score</span>
+                        <CheckCircle2 size={14} className="text-[#B9955B]" />
                     </div>
-                    <div className="text-2xl font-black text-primary-600 dark:text-primary-400">
+                    <div className="text-lg sm:text-xl font-bold text-[#29291F] dark:text-[#F5F1E9] leading-tight tabular-nums">
                         {(summary.processMaturityScore ?? 0)}/100
                     </div>
-                    <div className="text-xs text-slate-500 mt-1 font-medium">
+                    <div className="text-[10px] text-[#777367] dark:text-[#B8B3A7] mt-0.5 font-medium">
                         Operational health index
                     </div>
                 </div>
             </div>
 
             {/* Navigation Tabs */}
-            <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800">
+            <div className="flex items-center gap-2 border-b border-[#D6CDBC]/70 dark:border-[#384232]">
                 {[
                     { id: 'graph', label: 'Directly-Follows Graph (DFG)' },
                     { id: 'bottlenecks', label: `Bottlenecks & Inefficiencies (${bottlenecks.length})` },
@@ -252,10 +252,10 @@ export default function ProcessMining() {
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
                         className={cn(
-                            'px-4 py-3 text-xs font-bold transition-all relative',
+                            'px-3 py-2 text-xs font-bold transition-all relative cursor-pointer',
                             activeTab === tab.id
-                                ? 'text-primary-600 dark:text-primary-400 border-b-2 border-primary-600'
-                                : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
+                                ? 'text-[#29291F] dark:text-[#F5F1E9] border-b-2 border-[#B9955B]'
+                                : 'text-[#777367] hover:text-[#29291F] dark:hover:text-[#F5F1E9]'
                         )}
                     >
                         {tab.label}
@@ -265,18 +265,18 @@ export default function ProcessMining() {
 
             {/* TAB 1: Process Topology Graph */}
             {activeTab === 'graph' && (
-                <div className="space-y-6">
-                    <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                        <div className="flex items-center justify-between mb-6">
+                <div className="space-y-3.5">
+                    <div className="p-4 rounded-xl bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                             <div>
-                                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                                <h3 className="font-serif text-base font-semibold text-[#29291F] dark:text-[#F5F1E9]">
                                     Discovered Process Lifecycle (DFG)
                                 </h3>
-                                <p className="text-xs text-slate-500 mt-0.5">
+                                <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] mt-0.5">
                                     Direct transitions between workflow stages mined from active task state changes and time logs.
                                 </p>
                             </div>
-                            <div className="flex items-center gap-3 text-xs font-semibold">
+                            <div className="flex items-center gap-3 text-[11px] font-semibold">
                                 <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
                                     <span className="h-2 w-2 rounded-full bg-emerald-500" /> Optimal Flow
                                 </span>
@@ -290,14 +290,14 @@ export default function ProcessMining() {
                         </div>
 
                         {/* Interactive Graph Stages Rendering */}
-                        <div className="flex flex-col lg:flex-row items-center justify-between gap-4 py-8 overflow-x-auto">
+                        <div className="flex flex-col lg:flex-row items-center justify-between gap-3 py-3 overflow-x-auto">
                             {nodes.length === 0 ? (
-                                <div className="w-full py-12 flex flex-col items-center justify-center text-center">
-                                    <div className="h-14 w-14 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center mb-3 text-slate-300">
-                                        <GitBranch size={28} />
+                                <div className="w-full py-6 flex flex-col items-center justify-center text-center">
+                                    <div className="h-10 w-10 bg-[#EEE8DD] dark:bg-[#1E2419] rounded-xl flex items-center justify-center mb-2 text-[#777367]">
+                                        <GitBranch size={20} />
                                     </div>
-                                    <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200">No Process Graph Discovered Yet</h4>
-                                    <p className="text-xs text-slate-400 max-w-sm mt-1">Real tasks with workflow stage transitions will automatically generate the Directly-Follows Graph (DFG).</p>
+                                    <h4 className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">No Process Graph Discovered Yet</h4>
+                                    <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] max-w-sm mt-0.5">Real tasks with workflow stage transitions will automatically generate the Directly-Follows Graph (DFG).</p>
                                 </div>
                             ) : (
                                 nodes.map((node, index) => {
@@ -343,29 +343,29 @@ export default function ProcessMining() {
                     </div>
 
                     {/* Edge Transition Details Table */}
-                    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
-                        <div className="p-5 border-b border-slate-100 dark:border-slate-800 font-bold text-sm text-slate-900 dark:text-white">
+                    <div className="rounded-xl border border-[#D6CDBC] dark:border-[#384232] bg-[#FBF9F5] dark:bg-[#252B20] overflow-hidden shadow-warm-xs">
+                        <div className="px-4 py-2.5 border-b border-[#E5DED2] dark:border-[#384232] bg-[#F5F1E9]/40 dark:bg-[#1E2419]/60 font-serif font-semibold text-sm text-[#29291F] dark:text-[#F5F1E9]">
                             Directly-Follows Transition Metrics
                         </div>
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs">
-                                <thead className="bg-[#EEE8DD] dark:bg-[#1E2419] text-[#29291F] dark:text-[#D6CDBC] border-b border-[#D6CDBC] dark:border-[#384232] font-bold uppercase tracking-wider">
+                                <thead className="bg-[#EEE8DD] dark:bg-[#1E2419] text-[#29291F] dark:text-[#D6CDBC] border-b border-[#D6CDBC] dark:border-[#384232] text-[10px] font-bold uppercase tracking-wider">
                                     <tr>
-                                        <th className="py-3 px-4">From Stage</th>
-                                        <th className="py-3 px-4">To Stage</th>
-                                        <th className="py-3 px-4">Transitions Mined</th>
-                                        <th className="py-3 px-4">Mean Latency</th>
-                                        <th className="py-3 px-4">Flow Health</th>
+                                        <th className="py-2.5 px-4">From Stage</th>
+                                        <th className="py-2.5 px-4">To Stage</th>
+                                        <th className="py-2.5 px-4">Transitions Mined</th>
+                                        <th className="py-2.5 px-4">Mean Latency</th>
+                                        <th className="py-2.5 px-4">Flow Health</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                <tbody className="divide-y divide-[#E5DED2]/70 dark:divide-[#384232]/70">
                                     {edges.map((e) => (
-                                        <tr key={e.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                                            <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">{e.source}</td>
-                                            <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">{e.target}</td>
-                                            <td className="py-3 px-4 font-semibold text-slate-600 dark:text-slate-300">{e.count} occurrences</td>
-                                            <td className="py-3 px-4 font-bold text-slate-800 dark:text-slate-200">{e.avgDurationHours}</td>
-                                            <td className="py-3 px-4">
+                                        <tr key={e.id} className="hover:bg-[#EEE8DD]/40 dark:hover:bg-[#1E2419]/50">
+                                            <td className="py-2 px-4 font-bold text-[#29291F] dark:text-[#F5F1E9]">{e.source}</td>
+                                            <td className="py-2 px-4 font-bold text-[#29291F] dark:text-[#F5F1E9]">{e.target}</td>
+                                            <td className="py-2 px-4 font-semibold text-[#777367] dark:text-[#B8B3A7]">{e.count} occurrences</td>
+                                            <td className="py-2 px-4 font-bold text-[#29291F] dark:text-[#F5F1E9]">{e.avgDurationHours}</td>
+                                            <td className="py-2 px-4">
                                                 <span className={cn(
                                                     "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase",
                                                     e.isBottleneck && "bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300",
@@ -386,14 +386,14 @@ export default function ProcessMining() {
 
             {/* TAB 2: Bottlenecks & Inefficiencies */}
             {activeTab === 'bottlenecks' && (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     {bottlenecks.length === 0 ? (
-                        <div className="col-span-full p-12 text-center text-xs font-semibold text-slate-400 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800">
+                        <div className="col-span-full p-8 text-center text-xs font-semibold text-[#777367] bg-[#FBF9F5] dark:bg-[#252B20] rounded-xl border border-[#D6CDBC] dark:border-[#384232]">
                             No active bottlenecks detected across workflows.
                         </div>
                     ) : (
                         bottlenecks.map((btn) => (
-                        <div key={btn.id} className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-4">
+                        <div key={btn.id} className="p-4 rounded-xl bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs flex flex-col justify-between space-y-3">
                             <div>
                                 <div className="flex items-center justify-between mb-3">
                                     <span className={cn(

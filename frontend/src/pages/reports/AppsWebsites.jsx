@@ -304,20 +304,20 @@ export function AppsWebsites() {
     };
 
     return (
-        <div className="space-y-6 pb-12 animate-in fade-in duration-500">
+        <div className="space-y-3.5 pb-6 animate-in fade-in duration-500">
             {/* Top Module Quick Switcher */}
             <InsightfulModuleSwitcher activeTab="apps" />
 
             {/* Top Header & Interactive Category Dropdown */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-[#D6CDBC]/70 dark:border-[#384232] pb-3">
                 <div className="relative" ref={categoryRef}>
                     <button
                         onClick={() => setIsCategoryOpen(!isCategoryOpen)}
-                        className="flex items-center gap-3 group text-left cursor-pointer"
+                        className="flex items-center gap-2 group text-left cursor-pointer"
                     >
-                        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2 group-hover:text-primary-600 transition-colors">
+                        <h1 className="font-serif text-2xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight flex items-center gap-1.5 group-hover:text-[#5E7D64] transition-colors">
                             {selectedCategory}
-                            <ChevronDown size={20} className={`text-slate-400 group-hover:text-primary-600 transition-transform ${isCategoryOpen ? 'rotate-180' : ''}`} />
+                            <ChevronDown size={18} className={`text-[#777367] group-hover:text-[#5E7D64] transition-transform ${isCategoryOpen ? 'rotate-180' : ''}`} />
                         </h1>
                     </button>
 
@@ -427,96 +427,96 @@ export function AppsWebsites() {
             </div>
 
             {/* Search Bar */}
-            <div className="flex flex-wrap items-center gap-3 bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <div className="flex flex-wrap items-center gap-2 bg-[#FBF9F5] dark:bg-[#252B20] p-2 rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
                 {/* Search */}
                 <div className="relative flex-1 min-w-[200px]">
-                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#777367]" />
+                    <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#777367]" />
                     <input
                         type="text"
                         placeholder="Search applications & websites..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-8 pr-3 py-1.5 text-xs font-medium bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] rounded-xl border border-[#D6CDBC] dark:border-[#384232] outline-none focus:ring-2 focus:ring-primary-500/20"
+                        className="w-full pl-8 pr-3 py-1.5 text-xs font-medium bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] rounded-lg border border-[#D6CDBC] dark:border-[#384232] outline-none focus:ring-2 focus:ring-[#B9955B]/30"
                     />
                 </div>
             </div>
 
             {/* 4 Summary KPI Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">TOTAL HOURS</span>
-                        <Clock size={16} className="text-slate-400" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <div className="bg-[#FBF9F5] dark:bg-[#252B20] p-3 rounded-xl border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#30382B] dark:border-l-[#D3B98D] shadow-warm-xs">
+                    <div className="flex items-center justify-between mb-1">
+                        <span className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider">TOTAL HOURS</span>
+                        <Clock size={14} className="text-[#777367]" />
                     </div>
-                    <div className="text-2xl font-black text-slate-900 dark:text-white tabular-nums">
+                    <div className="text-lg sm:text-xl font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums leading-tight">
                         {kpiSummary.totalHours}
                     </div>
-                    <p className="text-[10px] text-slate-400 font-semibold mt-1">
+                    <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] font-medium mt-0.5">
                         {kpiSummary.totalAvg}
                     </p>
                 </div>
 
-                <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">PRODUCTIVE HOURS</span>
-                        <TrendingUp size={16} className="text-emerald-500" />
+                <div className="bg-[#FBF9F5] dark:bg-[#252B20] p-3 rounded-xl border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#5E7D64] shadow-warm-xs">
+                    <div className="flex items-center justify-between mb-1">
+                        <span className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider">PRODUCTIVE HOURS</span>
+                        <TrendingUp size={14} className="text-[#5E7D64]" />
                     </div>
-                    <div className="text-2xl font-black text-slate-900 dark:text-white tabular-nums text-emerald-600 dark:text-emerald-400">
+                    <div className="text-lg sm:text-xl font-bold tabular-nums text-[#5E7D64] dark:text-[#8BB394] leading-tight">
                         {kpiSummary.productiveHours}
                     </div>
-                    <p className="text-[10px] text-slate-400 font-semibold mt-1">
+                    <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] font-medium mt-0.5">
                         {kpiSummary.productiveAvg}
                     </p>
                 </div>
 
-                <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">NEUTRAL HOURS</span>
-                        <MoreHorizontal size={16} className="text-slate-400" />
+                <div className="bg-[#FBF9F5] dark:bg-[#252B20] p-3 rounded-xl border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#B9955B] shadow-warm-xs">
+                    <div className="flex items-center justify-between mb-1">
+                        <span className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider">NEUTRAL HOURS</span>
+                        <MoreHorizontal size={14} className="text-[#B9955B]" />
                     </div>
-                    <div className="text-2xl font-black text-slate-900 dark:text-white tabular-nums">
+                    <div className="text-lg sm:text-xl font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums leading-tight">
                         {kpiSummary.neutralHours}
                     </div>
-                    <p className="text-[10px] text-slate-400 font-semibold mt-1">
+                    <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] font-medium mt-0.5">
                         {kpiSummary.neutralAvg}
                     </p>
                 </div>
 
-                <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
-                    <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">UNPRODUCTIVE HOURS</span>
-                        <TrendingDown size={16} className="text-rose-500" />
+                <div className="bg-[#FBF9F5] dark:bg-[#252B20] p-3 rounded-xl border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#A84B4B] shadow-warm-xs">
+                    <div className="flex items-center justify-between mb-1">
+                        <span className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider">UNPRODUCTIVE HOURS</span>
+                        <TrendingDown size={14} className="text-[#A84B4B]" />
                     </div>
-                    <div className="text-2xl font-black text-slate-900 dark:text-white tabular-nums text-rose-600 dark:text-rose-400">
+                    <div className="text-lg sm:text-xl font-bold tabular-nums text-[#A84B4B] dark:text-rose-400 leading-tight">
                         {kpiSummary.unproductiveHours}
                     </div>
-                    <p className="text-[10px] text-slate-400 font-semibold mt-1">
+                    <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] font-medium mt-0.5">
                         {kpiSummary.unproductiveAvg}
                     </p>
                 </div>
             </div>
 
             {/* Usage Curve Area Chart */}
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div className="bg-[#FBF9F5] dark:bg-[#252B20] rounded-xl border border-[#D6CDBC] dark:border-[#384232] p-4 shadow-warm-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3">
                     <div>
-                        <h3 className="text-base font-black text-slate-900 dark:text-white tracking-tight">
+                        <h3 className="font-serif text-base font-semibold text-[#29291F] dark:text-[#F5F1E9] tracking-tight">
                             Average Usage
                         </h3>
-                        <p className="text-xs text-slate-400 font-medium">
+                        <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] font-medium">
                             Tracked active software utilization across workforce
                         </p>
                     </div>
 
-                    <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 self-start">
+                    <div className="flex items-center p-0.5 bg-[#EEE8DD] dark:bg-[#1E2419] rounded-lg border border-[#D6CDBC] dark:border-[#384232] self-start">
                         {['Days', 'Weeks', 'Months'].map((grain) => (
                             <button
                                 key={grain}
                                 onClick={() => setTimeGrain(grain)}
-                                className={`px-3 py-1 text-xs font-bold rounded-lg transition-all ${
+                                className={`px-2.5 py-1 text-[11px] font-bold rounded-md transition-all ${
                                     timeGrain === grain
-                                        ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
-                                        : 'text-slate-500 hover:text-slate-700'
+                                        ? 'bg-[#FBF9F5] dark:bg-[#30382B] text-[#29291F] dark:text-[#F5F1E9] shadow-sm'
+                                        : 'text-[#777367] hover:text-[#29291F] dark:hover:text-[#F5F1E9]'
                                 }`}
                             >
                                 {grain}
@@ -525,7 +525,7 @@ export function AppsWebsites() {
                     </div>
                 </div>
 
-                <div className="h-64 w-full">
+                <div className="h-44 w-full">
                     {chartData.length > 0 ? (
                         <ResponsiveContainer width="100%" height="100%">
                             <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
@@ -582,37 +582,37 @@ export function AppsWebsites() {
             </div>
 
             {/* Applications & Websites Usage Table */}
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
-                <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <div className="bg-[#FBF9F5] dark:bg-[#252B20] rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden">
+                <div className="px-4 py-2.5 border-b border-[#E5DED2] dark:border-[#384232] bg-[#F5F1E9]/40 dark:bg-[#1E2419]/60 flex items-center justify-between">
                     <div>
-                        <h3 className="text-base font-black text-slate-900 dark:text-white tracking-tight">
+                        <h3 className="font-serif text-base font-semibold text-[#29291F] dark:text-[#F5F1E9] tracking-tight">
                             All Applications & Websites
                         </h3>
-                        <p className="text-xs text-slate-400 font-medium">
+                        <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] font-medium">
                             Ranked by total workforce active time
                         </p>
                     </div>
-                    <span className="text-xs font-bold text-slate-500">
+                    <span className="text-[11px] font-bold text-[#777367] dark:text-[#B8B3A7]">
                         {filteredApps.length} tracked software
                     </span>
                 </div>
 
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                        <thead className="bg-slate-50 dark:bg-slate-800/50 text-slate-500 font-bold border-b border-slate-100 dark:border-slate-800">
+                        <thead className="bg-[#F5F1E9]/50 dark:bg-[#1E2419]/50 text-[#777367] dark:text-[#B8B3A7] text-[10px] font-bold uppercase tracking-wider border-b border-[#E5DED2] dark:border-[#384232]">
                             <tr>
-                                <th className="px-6 py-3.5">Application / Website</th>
-                                <th className="px-6 py-3.5">Category</th>
-                                <th className="px-6 py-3.5">Productivity</th>
-                                <th className="px-6 py-3.5">Total Hours</th>
-                                <th className="px-6 py-3.5">Users</th>
-                                <th className="px-6 py-3.5 text-right">Usage Share</th>
+                                <th className="px-4 py-2.5">Application / Website</th>
+                                <th className="px-4 py-2.5">Category</th>
+                                <th className="px-4 py-2.5">Productivity</th>
+                                <th className="px-4 py-2.5">Total Hours</th>
+                                <th className="px-4 py-2.5">Users</th>
+                                <th className="px-4 py-2.5 text-right">Usage Share</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
+                        <tbody className="divide-y divide-[#E5DED2]/70 dark:divide-[#384232]/70 font-medium">
                             {filteredApps.length === 0 ? (
                                 <tr>
-                                    <td colSpan={6} className="px-6 py-8 text-center text-slate-400 font-semibold">
+                                    <td colSpan={6} className="px-4 py-6 text-center text-[#777367] font-semibold">
                                         No applications recorded for this selection.
                                     </td>
                                 </tr>
@@ -620,46 +620,46 @@ export function AppsWebsites() {
                                 filteredApps.map((app) => {
                                     const { icon: AppIcon, color } = getAppIcon(app.name);
                                     return (
-                                        <tr key={app.id || app.name} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                                            <td className="px-6 py-4">
-                                                <div className="flex items-center gap-3">
-                                                    <div className={`h-8 w-8 rounded-xl flex items-center justify-center ${color}`}>
-                                                        <AppIcon size={16} />
+                                        <tr key={app.id || app.name} className="hover:bg-[#EEE8DD]/40 dark:hover:bg-[#1E2419]/50 transition-colors">
+                                            <td className="px-4 py-2">
+                                                <div className="flex items-center gap-2.5">
+                                                    <div className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${color}`}>
+                                                        <AppIcon size={14} />
                                                     </div>
-                                                    <span className="font-bold text-slate-900 dark:text-white">
+                                                    <span className="font-bold text-[#29291F] dark:text-[#F5F1E9]">
                                                         {app.name}
                                                     </span>
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-4 text-slate-500 font-semibold">
+                                            <td className="px-4 py-2 text-[#777367] dark:text-[#B8B3A7] font-semibold">
                                                 {app.category}
                                             </td>
-                                            <td className="px-6 py-4">
-                                                <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                                            <td className="px-4 py-2">
+                                                <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
                                                     app.productivity === 'PRODUCTIVE'
                                                         ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400'
                                                         : app.productivity === 'UNPRODUCTIVE'
                                                         ? 'bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400'
-                                                        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                                                        : 'bg-[#EEE8DD] text-[#777367] dark:bg-[#1E2419] dark:text-[#B8B3A7]'
                                                 }`}>
                                                     {app.productivity}
                                                 </span>
                                             </td>
-                                            <td className="px-6 py-4 font-black text-slate-900 dark:text-white tabular-nums">
+                                            <td className="px-4 py-2 font-mono font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums">
                                                 {app.timeFormatted}
                                             </td>
-                                            <td className="px-6 py-4 text-slate-500 font-bold tabular-nums">
+                                            <td className="px-4 py-2 text-[#777367] dark:text-[#B8B3A7] font-bold tabular-nums">
                                                 {app.userCount}
                                             </td>
-                                            <td className="px-6 py-4 text-right">
-                                                <div className="flex items-center justify-end gap-3">
-                                                    <div className="w-20 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                            <td className="px-4 py-2 text-right">
+                                                <div className="flex items-center justify-end gap-2.5">
+                                                    <div className="w-16 h-1.5 rounded-full bg-[#EEE8DD] dark:bg-[#1E2419] overflow-hidden">
                                                         <div
-                                                            className="h-full rounded-full bg-primary-500 transition-all duration-700"
+                                                            className="h-full rounded-full bg-[#5E7D64] transition-all duration-700"
                                                             style={{ width: `${Math.min(app.usagePercent, 100)}%` }}
                                                         />
                                                     </div>
-                                                    <span className="font-bold text-slate-700 dark:text-slate-300 tabular-nums">
+                                                    <span className="font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums">
                                                         {app.usagePercent}%
                                                     </span>
                                                 </div>

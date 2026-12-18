@@ -63,12 +63,12 @@ const FormattedDisplayValue = ({ value }) => {
     if (matchHMS) {
         return (
             <div className="flex items-baseline font-mono font-bold tracking-tight text-[#29291F] dark:text-[#F5F1E9] tabular-nums leading-none flex-nowrap whitespace-nowrap">
-                <span className="text-xl sm:text-xl lg:text-2xl">{matchHMS[1]}</span>
-                <span className="text-[10px] sm:text-xs font-semibold text-[#B9955B] ml-0.5 mr-1">h</span>
-                <span className="text-xl sm:text-xl lg:text-2xl">{matchHMS[2]}</span>
-                <span className="text-[10px] sm:text-xs font-semibold text-[#B9955B] ml-0.5 mr-1">m</span>
-                <span className="text-xl sm:text-xl lg:text-2xl text-[#29291F] dark:text-[#F5F1E9]">{matchHMS[3]}</span>
-                <span className="text-[10px] sm:text-xs font-semibold text-[#B9955B] ml-0.5">s</span>
+                <span className="text-base sm:text-lg">{matchHMS[1]}</span>
+                <span className="text-[10px] font-semibold text-[#B9955B] ml-0.5 mr-1">h</span>
+                <span className="text-base sm:text-lg">{matchHMS[2]}</span>
+                <span className="text-[10px] font-semibold text-[#B9955B] ml-0.5 mr-1">m</span>
+                <span className="text-base sm:text-lg text-[#29291F] dark:text-[#F5F1E9]">{matchHMS[3]}</span>
+                <span className="text-[10px] font-semibold text-[#B9955B] ml-0.5">s</span>
             </div>
         );
     }
@@ -78,15 +78,15 @@ const FormattedDisplayValue = ({ value }) => {
     if (matchHM) {
         return (
             <div className="flex items-baseline font-sans font-bold tracking-tight text-[#29291F] dark:text-[#F5F1E9] tabular-nums leading-none flex-nowrap whitespace-nowrap">
-                <span className="text-base xs:text-lg sm:text-xl lg:text-2xl">{matchHM[1]}:{matchHM[2]}</span>
-                <span className="text-[10px] sm:text-xs font-semibold text-[#777367] dark:text-[#9E988A] ml-1">h</span>
+                <span className="text-base sm:text-lg">{matchHM[1]}:{matchHM[2]}</span>
+                <span className="text-[10px] font-semibold text-[#777367] dark:text-[#9E988A] ml-1">h</span>
             </div>
         );
     }
 
     // Pattern 3: percentage like "75%" or other string
     return (
-        <span className="font-sans font-bold text-base xs:text-lg sm:text-xl lg:text-2xl text-[#29291F] dark:text-[#F5F1E9] tracking-tight tabular-nums leading-none flex-nowrap whitespace-nowrap">
+        <span className="font-sans font-bold text-base sm:text-lg text-[#29291F] dark:text-[#F5F1E9] tracking-tight tabular-nums leading-none flex-nowrap whitespace-nowrap">
             {value}
         </span>
     );
@@ -132,11 +132,11 @@ const KpiCard = ({
     const { activeDelta, isUp, deltaBadgeClass } = resolveDeltaMeta(delta, inverse);
 
     return (
-        <div className="group bg-[#EEE8DD] dark:bg-[#252B20] rounded-xl sm:rounded-2xl border border-[#D6CDBC] dark:border-[#384232] p-3 sm:p-4 shadow-warm-xs hover:border-[#B9955B]/60 dark:hover:border-[#B9955B]/50 transition-all duration-200 flex flex-col justify-between">
+        <div className="group bg-[#EEE8DD] dark:bg-[#252B20] rounded-xl border border-[#D6CDBC] dark:border-[#384232] p-2.5 sm:p-3 shadow-warm-xs hover:border-[#B9955B]/60 dark:hover:border-[#B9955B]/50 transition-all duration-200 flex flex-col justify-between">
             {/* Top row: Title & Mini Icon */}
-            <div className="flex items-center justify-between gap-1.5 mb-2">
+            <div className="flex items-center justify-between gap-1.5 mb-1">
                 <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                    <span className="text-[10px] sm:text-[11px] xl:text-xs font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider truncate" title={title}>
+                    <span className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider truncate" title={title}>
                         {title}
                     </span>
                     {liveTick && (
@@ -146,18 +146,18 @@ const KpiCard = ({
                         </span>
                     )}
                 </div>
-                <div className="h-6 w-6 sm:h-7 sm:w-7 rounded-lg bg-[#EEE8DD]/80 dark:bg-[#30382B] flex items-center justify-center text-[#B9955B] group-hover:bg-[#B9955B]/15 group-hover:text-[#A17D45] transition-colors shrink-0">
-                    <Icon size={13} strokeWidth={2} />
+                <div className="h-5 w-5 sm:h-6 sm:w-6 rounded-lg bg-[#EEE8DD]/80 dark:bg-[#30382B] flex items-center justify-center text-[#B9955B] group-hover:bg-[#B9955B]/15 group-hover:text-[#A17D45] transition-colors shrink-0">
+                    <Icon size={12} strokeWidth={2} />
                 </div>
             </div>
 
             {/* Metric Value */}
-            <div className="my-1.5 sm:my-2 min-h-[28px] flex items-center">
+            <div className="my-1 min-h-[22px] flex items-center">
                 <FormattedDisplayValue value={displayValue} />
             </div>
 
             {/* Bottom row: Delta Pill & Diff */}
-            <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-[#D6CDBC]/70 dark:border-[#384232]/70 text-[11px] mt-1">
+            <div className="flex items-center justify-between gap-1.5 pt-1.5 border-t border-[#D6CDBC]/70 dark:border-[#384232]/70 text-[10px] mt-0.5">
                 <span className={`inline-flex items-center gap-0.5 font-bold px-1.5 py-0.5 rounded ${deltaBadgeClass}`}>
                     <span className="text-[9px]">{isUp ? '▲' : '▼'}</span>
                     <span>{activeDelta.percentFormatted || `${activeDelta.percent}%`}</span>
@@ -331,6 +331,8 @@ export function ComparativeKpiGrid({
     }, [socket]);
 
     const filteredEmployeeId = activeFilter?.employeeId ? String(activeFilter.employeeId) : null;
+    const filteredTeamId = activeFilter?.teamId ? String(activeFilter.teamId) : null;
+    const filteredRole = activeFilter?.role ? String(activeFilter.role).toUpperCase() : null;
 
     // Calculate live staff status counts and active multipliers
     const staffCounts = useMemo(() => {
@@ -347,25 +349,9 @@ export function ComparativeKpiGrid({
             return { activeCount: 1, idleCount: 0, breakCount: 0, isCurrentIdle: false, isCurrentActive: true, isCurrentBreak: false };
         }
 
-        if (filteredEmployeeId) {
-            const liveData = liveStaffMap[filteredEmployeeId];
-            const emp = employees.find(e => 
-                String(e.id) === filteredEmployeeId || 
-                String(e.userId) === filteredEmployeeId || 
-                String(e.employeeId) === filteredEmployeeId
-            );
-            const resolved = resolveStaffLiveStatus(emp, liveData);
-            return {
-                activeCount: resolved.isActive ? 1 : 0,
-                idleCount: resolved.isIdle ? 1 : 0,
-                breakCount: resolved.isOnBreak ? 1 : 0,
-                isCurrentIdle: resolved.isIdle,
-                isCurrentActive: resolved.isActive,
-                isCurrentBreak: resolved.isOnBreak
-            };
-        }
+        const empIdList = filteredEmployeeId ? filteredEmployeeId.split(',').filter(Boolean) : [];
+        const teamIdList = filteredTeamId ? filteredTeamId.split(',').filter(Boolean) : [];
 
-        // Viewing all staff / team
         let activeCount = 0;
         let idleCount = 0;
         let breakCount = 0;
@@ -376,6 +362,15 @@ export function ComparativeKpiGrid({
             const nm = (e.fullName || e.name || '').toLowerCase();
             const em = (e.email || '').toLowerCase();
             if (r === 'ADMIN' || nm.includes('admin demo') || em.startsWith('admin@')) return;
+
+            if (filteredRole && r !== filteredRole) return;
+            if (teamIdList.length && !teamIdList.includes(String(e.teamId || ''))) return;
+            if (empIdList.length) {
+                const matchesEmp = empIdList.includes(String(e.id)) ||
+                    empIdList.includes(String(e.userId)) ||
+                    empIdList.includes(String(e.employeeId));
+                if (!matchesEmp) return;
+            }
 
             const id = String(e.id || e.employeeId || e.userId);
             const live = liveStaffMap[id] || (e.email ? Object.values(liveStaffMap).find(lm => lm.email && lm.email.toLowerCase() === e.email.toLowerCase()) : null);
@@ -393,14 +388,14 @@ export function ComparativeKpiGrid({
             isCurrentActive: activeCount > 0,
             isCurrentBreak: breakCount > 0 && activeCount === 0 && idleCount === 0
         };
-    }, [isSessionUser, isClockedIn, isOnBreak, isIdlePaused, filteredEmployeeId, liveStaffMap, employees]);
+    }, [isSessionUser, isClockedIn, isOnBreak, isIdlePaused, filteredEmployeeId, filteredTeamId, filteredRole, liveStaffMap, employees]);
 
     // Live ticking stopwatch: increments every 1 second by exact active, idle, and break staff counts
     const [elapsedActive, setElapsedActive] = useState(0);
     const [elapsedIdle, setElapsedIdle] = useState(0);
     const [elapsedBreak, setElapsedBreak] = useState(0);
 
-    const baseSignature = `${filteredEmployeeId || 'all'}_${sec?.workTime || 0}_${sec?.activeTime || 0}_${sec?.idleTime || 0}_${sec?.breakTime || 0}_${sec?.unproductiveTime || 0}`;
+    const baseSignature = `${filteredEmployeeId || 'all'}_${filteredTeamId || 'all'}_${filteredRole || 'all'}_${sec?.workTime || 0}_${sec?.activeTime || 0}_${sec?.idleTime || 0}_${sec?.breakTime || 0}_${sec?.unproductiveTime || 0}`;
 
     useEffect(() => {
         setElapsedActive(0);
@@ -478,6 +473,18 @@ export function ComparativeKpiGrid({
             return 'graphs';
         }
     });
+
+    const hasRealData = curWork > 0 || curProductive > 0 || curActive > 0;
+    const [animateCharts, setAnimateCharts] = useState(true);
+    const [chartAnimKey, setChartAnimKey] = useState(0);
+    useEffect(() => {
+        if (viewMode !== 'graphs') return undefined;
+        setAnimateCharts(true);
+        setChartAnimKey((k) => k + 1);
+        if (!hasRealData) return undefined;
+        const timer = setTimeout(() => setAnimateCharts(false), 1200);
+        return () => clearTimeout(timer);
+    }, [viewMode, hasRealData]);
 
     const handleToggleView = (nextMode) => {
         setViewMode(nextMode);
@@ -590,7 +597,7 @@ export function ComparativeKpiGrid({
             </div>
 
             {viewMode === 'cards' ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
+                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
                     <KpiCard
                         title="Work Time"
                         displayValue={effectiveWorkTime}
@@ -663,30 +670,34 @@ export function ComparativeKpiGrid({
                         </div>
 
                         <div className="relative h-40 w-full my-2">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <PieChart>
-                                    <Pie
-                                        data={workSplitData}
-                                        dataKey="seconds"
-                                        nameKey="name"
-                                        cx="50%"
-                                        cy="50%"
-                                        innerRadius={48}
-                                        outerRadius={66}
-                                        paddingAngle={workSplitData.length > 1 ? 2 : 0}
-                                        stroke="none"
-                                        isAnimationActive={false}
-                                    >
-                                        {workSplitData.map((entry) => (
-                                            <Cell key={entry.name} fill={entry.color} />
-                                        ))}
-                                    </Pie>
-                                    <Tooltip
-                                        formatter={(_, name, item) => [item?.payload?.isPlaceholder ? '00h 00m 00s' : item?.payload?.formatted, name]}
-                                        contentStyle={{ backgroundColor: '#252B20', borderColor: '#384232', borderRadius: '10px', fontSize: '11px', color: '#F5F1E9' }}
-                                    />
-                                </PieChart>
-                            </ResponsiveContainer>
+                            <div key={`work-sweep-${chartAnimKey}`} className="w-full h-full pie-clockwise-reveal">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <PieChart>
+                                        <Pie
+                                            data={workSplitData}
+                                            dataKey="seconds"
+                                            nameKey="name"
+                                            cx="50%"
+                                            cy="50%"
+                                            startAngle={90}
+                                            endAngle={-270}
+                                            innerRadius={48}
+                                            outerRadius={66}
+                                            paddingAngle={workSplitData.length > 1 ? 2 : 0}
+                                            stroke="none"
+                                            isAnimationActive={false}
+                                        >
+                                            {workSplitData.map((entry) => (
+                                                <Cell key={entry.name} fill={entry.color} />
+                                            ))}
+                                        </Pie>
+                                        <Tooltip
+                                            formatter={(_, name, item) => [item?.payload?.isPlaceholder ? '00h 00m 00s' : item?.payload?.formatted, name]}
+                                            contentStyle={{ backgroundColor: '#252B20', borderColor: '#384232', borderRadius: '10px', fontSize: '11px', color: '#F5F1E9' }}
+                                        />
+                                    </PieChart>
+                                </ResponsiveContainer>
+                            </div>
                             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">
                                     Work Time
@@ -732,30 +743,34 @@ export function ComparativeKpiGrid({
                         </div>
 
                         <div className="relative h-40 w-full my-2">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <PieChart>
-                                    <Pie
-                                        data={productivitySplitData}
-                                        dataKey="seconds"
-                                        nameKey="name"
-                                        cx="50%"
-                                        cy="50%"
-                                        innerRadius={48}
-                                        outerRadius={66}
-                                        paddingAngle={productivitySplitData.length > 1 ? 2 : 0}
-                                        stroke="none"
-                                        isAnimationActive={false}
-                                    >
-                                        {productivitySplitData.map((entry) => (
-                                            <Cell key={entry.name} fill={entry.color} />
-                                        ))}
-                                    </Pie>
-                                    <Tooltip
-                                        formatter={(_, name, item) => [item?.payload?.isPlaceholder ? '00h 00m 00s' : item?.payload?.formatted, name]}
-                                        contentStyle={{ backgroundColor: '#252B20', borderColor: '#384232', borderRadius: '10px', fontSize: '11px', color: '#F5F1E9' }}
-                                    />
-                                </PieChart>
-                            </ResponsiveContainer>
+                            <div key={`prod-sweep-${chartAnimKey}`} className="w-full h-full pie-clockwise-reveal">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <PieChart>
+                                        <Pie
+                                            data={productivitySplitData}
+                                            dataKey="seconds"
+                                            nameKey="name"
+                                            cx="50%"
+                                            cy="50%"
+                                            startAngle={90}
+                                            endAngle={-270}
+                                            innerRadius={48}
+                                            outerRadius={66}
+                                            paddingAngle={productivitySplitData.length > 1 ? 2 : 0}
+                                            stroke="none"
+                                            isAnimationActive={false}
+                                        >
+                                            {productivitySplitData.map((entry) => (
+                                                <Cell key={entry.name} fill={entry.color} />
+                                            ))}
+                                        </Pie>
+                                        <Tooltip
+                                            formatter={(_, name, item) => [item?.payload?.isPlaceholder ? '00h 00m 00s' : item?.payload?.formatted, name]}
+                                            contentStyle={{ backgroundColor: '#252B20', borderColor: '#384232', borderRadius: '10px', fontSize: '11px', color: '#F5F1E9' }}
+                                        />
+                                    </PieChart>
+                                </ResponsiveContainer>
+                            </div>
                             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">
                                     Productive
@@ -801,26 +816,28 @@ export function ComparativeKpiGrid({
                         </div>
 
                         <div className="relative h-40 w-full my-2">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <PieChart>
-                                    <Pie
-                                        data={gaugeData}
-                                        dataKey="value"
-                                        startAngle={180}
-                                        endAngle={0}
-                                        cx="50%"
-                                        cy="72%"
-                                        innerRadius={56}
-                                        outerRadius={76}
-                                        stroke="none"
-                                        isAnimationActive={false}
-                                    >
-                                        {gaugeData.map((entry) => (
-                                            <Cell key={entry.name} fill={entry.color} />
-                                        ))}
-                                    </Pie>
-                                </PieChart>
-                            </ResponsiveContainer>
+                            <div key={`gauge-sweep-${chartAnimKey}`} className="w-full h-full gauge-clockwise-reveal">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <PieChart>
+                                        <Pie
+                                            data={gaugeData}
+                                            dataKey="value"
+                                            startAngle={180}
+                                            endAngle={0}
+                                            cx="50%"
+                                            cy="72%"
+                                            innerRadius={56}
+                                            outerRadius={76}
+                                            stroke="none"
+                                            isAnimationActive={false}
+                                        >
+                                            {gaugeData.map((entry) => (
+                                                <Cell key={entry.name} fill={entry.color} />
+                                            ))}
+                                        </Pie>
+                                    </PieChart>
+                                </ResponsiveContainer>
+                            </div>
                             <div className="absolute inset-x-0 bottom-5 flex flex-col items-center justify-center pointer-events-none">
                                 <span className="text-3xl font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums leading-none">
                                     {effectiveProductivity}
@@ -899,7 +916,7 @@ export function ComparativeKpiGrid({
                                             );
                                         }}
                                     />
-                                    <Bar dataKey="minutes" barSize={16} radius={[0, 6, 6, 0]} isAnimationActive={false}>
+                                    <Bar dataKey="minutes" barSize={16} radius={[0, 6, 6, 0]} isAnimationActive={animateCharts} animationDuration={800} animationEasing="ease-out">
                                         {metricsBarData.map((entry) => (
                                             <Cell key={entry.name} fill={entry.color} />
                                         ))}

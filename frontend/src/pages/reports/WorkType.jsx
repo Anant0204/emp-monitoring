@@ -245,12 +245,12 @@ export function WorkType() {
     };
 
     return (
-        <div className="space-y-6 w-full">
+        <div className="space-y-3.5 w-full">
             {/* Top Header & Controls Bar */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
                 <div>
-                    <h1 className="font-serif text-3xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight">Reports</h1>
-                    <p className="mt-1 text-xs font-medium text-[#777367] dark:text-[#B8B3A7] max-w-xl">
+                    <h1 className="font-serif text-2xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight">Reports</h1>
+                    <p className="mt-0.5 text-[11px] font-medium text-[#777367] dark:text-[#B8B3A7] max-w-xl">
                         Time split by application and website category with location distribution and productivity level breakdown.
                     </p>
                 </div>
@@ -328,41 +328,41 @@ export function WorkType() {
                 </div>
             </div>
 
-            {/* CATEGORY USAGE OVERVIEW (Image 1 Exact Layout & Design) */}
-            <div className="space-y-6">
+            {/* CATEGORY USAGE OVERVIEW */}
+            <div className="space-y-3.5">
                 {/* Top Summary Banner */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
-                        <div className="bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] p-4 sm:p-5 shadow-warm-xs flex items-center gap-4">
-                            <div className="h-10 w-10 rounded-xl bg-[#30382B] text-[#D3B98D] flex items-center justify-center shrink-0">
-                                <Layers size={18} />
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                        <div className="bg-[#FBF9F5] dark:bg-[#252B20] rounded-xl border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#30382B] dark:border-l-[#D3B98D] p-3 shadow-warm-xs flex items-center gap-3">
+                            <div className="h-8 w-8 rounded-lg bg-[#30382B] text-[#D3B98D] flex items-center justify-center shrink-0">
+                                <Layers size={15} />
                             </div>
-                            <div>
+                            <div className="min-w-0">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Total Tracked Hours</span>
-                                <div className="font-mono text-xl sm:text-2xl font-bold text-[#29291F] dark:text-[#F5F1E9] mt-0.5">
+                                <div className="font-mono text-lg sm:text-xl font-bold text-[#29291F] dark:text-[#F5F1E9] leading-tight mt-0.5 tabular-nums">
                                     {summaryData.formattedTotal || `${totalHours}h`}
                                 </div>
                             </div>
                         </div>
 
-                        <div className="bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] p-4 sm:p-5 shadow-warm-xs flex items-center gap-4">
-                            <div className="h-10 w-10 rounded-xl bg-[#5E7D64]/15 text-[#5E7D64] dark:text-[#8BB394] flex items-center justify-center shrink-0">
-                                <Activity size={18} />
+                        <div className="bg-[#FBF9F5] dark:bg-[#252B20] rounded-xl border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#5E7D64] p-3 shadow-warm-xs flex items-center gap-3">
+                            <div className="h-8 w-8 rounded-lg bg-[#5E7D64]/15 text-[#5E7D64] dark:text-[#8BB394] flex items-center justify-center shrink-0">
+                                <Activity size={15} />
                             </div>
-                            <div>
+                            <div className="min-w-0">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Productivity Index</span>
-                                <div className="font-sans text-xl sm:text-2xl font-bold text-[#5E7D64] dark:text-[#8BB394] mt-0.5">
+                                <div className="font-sans text-lg sm:text-xl font-bold text-[#5E7D64] dark:text-[#8BB394] leading-tight mt-0.5 tabular-nums">
                                     {summaryData.productivityScore} / 100
                                 </div>
                             </div>
                         </div>
 
-                        <div className="bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] p-4 sm:p-5 shadow-warm-xs flex items-center gap-4">
-                            <div className="h-10 w-10 rounded-xl bg-[#B9955B]/15 text-[#B9955B] flex items-center justify-center shrink-0">
-                                <Globe size={18} />
+                        <div className="bg-[#FBF9F5] dark:bg-[#252B20] rounded-xl border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#B9955B] p-3 shadow-warm-xs flex items-center gap-3">
+                            <div className="h-8 w-8 rounded-lg bg-[#B9955B]/15 text-[#B9955B] flex items-center justify-center shrink-0">
+                                <Globe size={15} />
                             </div>
-                            <div>
+                            <div className="min-w-0">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Tracked Applications</span>
-                                <div className="font-sans text-xl sm:text-2xl font-bold text-[#29291F] dark:text-[#F5F1E9] mt-0.5">
+                                <div className="font-sans text-lg sm:text-xl font-bold text-[#29291F] dark:text-[#F5F1E9] leading-tight mt-0.5 tabular-nums">
                                     {summaryData.trackedAppsCount} Apps & Tools
                                 </div>
                             </div>
@@ -370,46 +370,46 @@ export function WorkType() {
                     </div>
 
                     {/* Main Category Usage Overview Card */}
-                    <div className="bg-[#FBF9F5] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden">
-                        {/* Card Header matching Image 1 */}
-                        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E5DED2] dark:border-[#384232] bg-[#F5F1E9]/40 dark:bg-[#1E2419]/60">
-                            <h2 className="font-serif text-lg font-semibold text-[#29291F] dark:text-[#F5F1E9] tracking-tight">
+                    <div className="bg-[#FBF9F5] dark:bg-[#252B20] rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden">
+                        {/* Card Header */}
+                        <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#E5DED2] dark:border-[#384232] bg-[#F5F1E9]/40 dark:bg-[#1E2419]/60">
+                            <h2 className="font-serif text-base font-semibold text-[#29291F] dark:text-[#F5F1E9] tracking-tight">
                                 Category Usage Overview
                             </h2>
                             <button
                                 onClick={() => handleExport('csv')}
-                                className="text-xs font-semibold text-[#B9955B] hover:text-[#A17D45] transition-colors cursor-pointer flex items-center gap-1.5"
+                                className="text-[11px] font-semibold text-[#B9955B] hover:text-[#A17D45] transition-colors cursor-pointer flex items-center gap-1"
                             >
-                                <Download size={13} />
+                                <Download size={12} />
                                 <span>Export</span>
                             </button>
                         </div>
 
-                        {/* Interactive Table matching Image 1 */}
+                        {/* Interactive Table */}
                         <div className="overflow-x-auto">
                             <table className="w-full text-left border-collapse min-w-[780px]">
                                 <thead>
-                                    <tr className="border-b border-[#E5DED2] dark:border-[#384232] text-[11px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">
+                                    <tr className="border-b border-[#E5DED2] dark:border-[#384232] text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">
                                         <th
                                             onClick={() => toggleSort('category')}
-                                            className="px-6 py-3.5 cursor-pointer hover:text-[#29291F] dark:hover:text-[#F5F1E9] transition-colors w-1/4"
+                                            className="px-4 py-2.5 cursor-pointer hover:text-[#29291F] dark:hover:text-[#F5F1E9] transition-colors w-1/4"
                                         >
                                             <span className="flex items-center gap-1.5">
                                                 Category
-                                                {sortField === 'category' && (sortOrder === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />)}
+                                                {sortField === 'category' && (sortOrder === 'asc' ? <ArrowUp size={11} /> : <ArrowDown size={11} />)}
                                             </span>
                                         </th>
                                         <th
                                             onClick={() => toggleSort('totalHours')}
-                                            className="px-6 py-3.5 cursor-pointer hover:text-[#29291F] dark:hover:text-[#F5F1E9] transition-colors w-1/4"
+                                            className="px-4 py-2.5 cursor-pointer hover:text-[#29291F] dark:hover:text-[#F5F1E9] transition-colors w-1/4"
                                         >
                                             <span className="flex items-center gap-1.5">
                                                 Total Hours
-                                                {sortField === 'totalHours' ? (sortOrder === 'asc' ? <ArrowUp size={12} className="text-[#B9955B]" /> : <ArrowDown size={12} className="text-[#B9955B]" />) : <ArrowUpDown size={12} />}
+                                                {sortField === 'totalHours' ? (sortOrder === 'asc' ? <ArrowUp size={11} className="text-[#B9955B]" /> : <ArrowDown size={11} className="text-[#B9955B]" />) : <ArrowUpDown size={11} />}
                                             </span>
                                         </th>
-                                        <th className="px-6 py-3.5 w-1/4">Locations</th>
-                                        <th className="px-6 py-3.5 w-1/4">Productivity Level</th>
+                                        <th className="px-4 py-2.5 w-1/4">Locations</th>
+                                        <th className="px-4 py-2.5 w-1/4">Productivity Level</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-[#E5DED2]/70 dark:divide-[#384232]/70 text-xs font-medium">
@@ -440,15 +440,15 @@ export function WorkType() {
                                                     className="hover:bg-[#EEE8DD]/40 dark:hover:bg-[#1E2419]/50 transition-colors"
                                                 >
                                                     {/* Column 1: Category Name */}
-                                                    <td className="px-6 py-4 align-top">
-                                                        <span className="font-semibold text-xs sm:text-sm text-[#29291F] dark:text-[#F5F1E9] block leading-tight pt-0.5">
+                                                    <td className="px-4 py-2 align-middle">
+                                                        <span className="font-semibold text-xs text-[#29291F] dark:text-[#F5F1E9] block leading-tight">
                                                             {cat.name}
                                                         </span>
                                                     </td>
 
                                                     {/* Column 2: Total Hours (Solid Purple + Striped Purple Bars) */}
-                                                    <td className="px-6 py-3.5 align-top">
-                                                        <div className="space-y-2">
+                                                    <td className="px-4 py-2 align-middle">
+                                                        <div className="space-y-1">
                                                             {/* Current Period Row */}
                                                             <div className="flex items-center gap-3">
                                                                 <span className="font-mono text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums w-16 shrink-0">
@@ -482,11 +482,11 @@ export function WorkType() {
 
                                                     {/* Column 3: Locations (Solid Blue/Yellow + Striped Blue/Yellow) */}
                                                     <td
-                                                        className="px-6 py-3.5 align-top relative"
+                                                        className="px-4 py-2 align-middle relative"
                                                         onMouseEnter={() => setHoveredLocationCat(cat.name)}
                                                         onMouseLeave={() => setHoveredLocationCat(null)}
                                                     >
-                                                        <div className="space-y-2 cursor-pointer">
+                                                        <div className="space-y-1 cursor-pointer">
                                                             {/* Current Period Row */}
                                                             <div className="flex items-center gap-3">
                                                                 <span className="text-xs font-semibold text-[#777367] dark:text-[#B8B3A7] w-24 shrink-0 truncate">
@@ -614,7 +614,7 @@ export function WorkType() {
 
                                                     {/* Column 4: Productivity Level (Solid Green/Pink/Grey + Striped) */}
                                                     <td
-                                                        className="px-6 py-3.5 align-top relative"
+                                                        className="px-4 py-2 align-middle relative"
                                                         onMouseEnter={() => setHoveredProductivityCat(cat.name)}
                                                         onMouseLeave={() => setHoveredProductivityCat(null)}
                                                     >

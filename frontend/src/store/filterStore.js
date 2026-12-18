@@ -22,6 +22,7 @@ export function getDateRangeForPreset(preset) {
         case 'last_7':        return { start: last7Start(), end: t };
         case 'last_30':       return { start: last30Start(), end: t };
         case 'this_month':    return { start: thisMonthStart(), end: t };
+        case 'all':           return { start: null, end: null };
         case 'custom':        return null; // caller sets manually
         default:              return { start: t, end: t };
     }

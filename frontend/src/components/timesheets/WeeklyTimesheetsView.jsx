@@ -256,9 +256,9 @@ export function WeeklyTimesheetsView({ employees = [] }) {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-3">
             {/* Control Bar: Week Navigator & Filters */}
-            <div className="flex flex-wrap items-center justify-between gap-4 bg-[#EEE8DD] dark:bg-[#252B20] p-4 rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 bg-[#EEE8DD] dark:bg-[#252B20] px-3.5 py-2.5 rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
                 <div className="flex items-center gap-2">
                     <button
                         onClick={() => setWeekStart(prev => addDaysStr(prev, -7))}
@@ -333,51 +333,51 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                     No timesheet records found for this period.
                 </div>
             ) : (
-                <div className="space-y-6">
+                <div className="space-y-3">
                     {timesheetsList.map((data) => (
-                        <div key={data.employeeId || data.timesheetId} className="bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs p-6 space-y-6">
+                        <div key={data.employeeId || data.timesheetId} className="bg-[#EEE8DD] dark:bg-[#252B20] rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs p-3.5 sm:p-4 space-y-3">
                             {/* Header: Employee Info + Status + Metrics + Action */}
-                            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-6 border-b border-[#D6CDBC]/70 dark:border-[#384232]">
+                            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-2.5 pb-3 border-b border-[#D6CDBC]/70 dark:border-[#384232]">
                                 <div>
-                                    <div className="flex items-center gap-3">
-                                        <h2 className="font-serif text-2xl font-bold text-[#29291F] dark:text-[#F5F1E9]">
+                                    <div className="flex items-center gap-2">
+                                        <h2 className="font-serif text-lg sm:text-xl font-bold text-[#29291F] dark:text-[#F5F1E9] leading-tight">
                                             {data.employeeName}
                                         </h2>
-                                        <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${STATUS_BADGE[data.status] || STATUS_BADGE.DRAFT}`}>
+                                        <span className={`px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider border ${STATUS_BADGE[data.status] || STATUS_BADGE.DRAFT}`}>
                                             {data.status}
                                         </span>
                                     </div>
-                                    <p className="text-xs text-[#777367] dark:text-[#B8B3A7] mt-1">
+                                    <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] mt-0.5">
                                         Team: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{data.teamName}</span> · Rate: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{fmtMoney(data.dailyRate)}/day</span> · Days: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{data.payableDays ?? 0}</span> <span className="text-[10px]">({data.fullDays ?? 0} full, {data.halfDays ?? 0} half, {data.leaveDays ?? 0} leave)</span>
                                     </p>
                                 </div>
 
                                 {/* Top Metrics Rollup */}
-                                <div className="flex flex-wrap items-center gap-3">
-                                    <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
-                                        <Clock size={16} className="text-[#B9955B]" />
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
+                                        <Clock size={14} className="text-[#B9955B]" />
                                         <div>
-                                            <div className="text-[10px] uppercase font-bold text-[#777367] dark:text-[#B8B3A7] tracking-wider">Total Hours</div>
-                                            <div className="text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums">{fmtH(data.totalMinutes)}</div>
+                                            <div className="text-[9px] uppercase font-bold text-[#777367] dark:text-[#B8B3A7] tracking-wider leading-none">Total Hours</div>
+                                            <div className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums mt-0.5">{fmtH(data.totalMinutes)}</div>
                                         </div>
                                     </div>
 
-                                    <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
-                                        <IndianRupee size={16} className="text-[#5E7D64] dark:text-[#8BB394]" />
+                                    <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
+                                        <IndianRupee size={14} className="text-[#5E7D64] dark:text-[#8BB394]" />
                                         <div>
-                                            <div className="text-[10px] uppercase font-bold text-[#777367] dark:text-[#B8B3A7] tracking-wider">Total Pay</div>
-                                            <div className="text-sm font-bold text-[#5E7D64] dark:text-[#8BB394] tabular-nums">{fmtMoney(data.totalPay)}</div>
+                                            <div className="text-[9px] uppercase font-bold text-[#777367] dark:text-[#B8B3A7] tracking-wider leading-none">Total Pay</div>
+                                            <div className="text-xs font-bold text-[#5E7D64] dark:text-[#8BB394] tabular-nums mt-0.5">{fmtMoney(data.totalPay)}</div>
                                         </div>
                                     </div>
 
                                     {/* Action Buttons Hub */}
-                                    <div className="flex flex-wrap items-center gap-2">
+                                    <div className="flex flex-wrap items-center gap-1.5">
                                         {/* If DRAFT or REJECTED: Show Submit for Approval */}
                                         {(data.status === 'DRAFT' || data.status === 'REJECTED') && (
                                             <button
                                                 onClick={() => handleSubmit(data.employeeId)}
                                                 disabled={submittingId === data.employeeId || data.totalMinutes === 0}
-                                                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] font-semibold text-xs uppercase tracking-wider shadow-warm-xs transition disabled:opacity-50 cursor-pointer active:scale-95"
+                                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] font-semibold text-[11px] uppercase tracking-wider shadow-warm-xs transition disabled:opacity-50 cursor-pointer active:scale-95"
                                             >
                                                 {submittingId === data.employeeId ? (
                                                     <Loader2 size={13} className="animate-spin text-[#D3B98D]" />
@@ -466,13 +466,13 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                         </div>
                     )}
 
-                    {/* 7-Day Weekly Grid (Punchcard Layout) */}
+                    {/* 7-Day Weekly Grid (Compact Punchcard Layout) */}
                     <div>
-                        <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#777367] dark:text-[#B8B3A7] mb-3 flex items-center justify-between">
+                        <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#777367] dark:text-[#B8B3A7] mb-1.5 flex items-center justify-between">
                             <span>Daily Breakdown (Monday to Sunday)</span>
                             <span className="text-[10px] text-[#777367] dark:text-[#B8B3A7] font-semibold">Full day 8h+ · Half day 4h+ · Paid days: {data.payableDays ?? 0}</span>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
                             {data.days.map((day) => {
                                 const dayDate = new Date(day.date + 'T00:00:00Z');
                                 const dayName = dayDate.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
@@ -483,7 +483,7 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                                     <div
                                         key={day.date}
                                         onClick={() => day.sessions.length > 0 && setActiveDayModal(day)}
-                                        className={`rounded-xl border p-3 flex flex-col justify-between min-h-[140px] transition-all ${day.sessions.length > 0 ? 'cursor-pointer hover:border-[#B9955B] hover:shadow-warm-xs' : ''
+                                        className={`rounded-lg border p-2 flex flex-col justify-between min-h-[78px] transition-all ${day.sessions.length > 0 ? 'cursor-pointer hover:border-[#B9955B] hover:shadow-warm-xs' : ''
                                             } ${isHeavy
                                                 ? 'bg-[#FAF0E1] dark:bg-[#2A2418] border-[#E8D4B8] dark:border-[#5C4A28] shadow-sm'
                                                 : day.minutes > 0
@@ -491,18 +491,18 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                                                     : 'bg-[#F5F1E9]/70 dark:bg-[#1E2419]/70 border-[#D6CDBC]/60 dark:border-[#384232]/60 opacity-80'
                                             }`}
                                     >
-                                        <div className="flex items-center justify-between pb-2 border-b border-[#D6CDBC]/60 dark:border-[#384232]">
-                                            <span className="font-serif text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">{dayName}</span>
-                                            <span className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7]">{dateFormatted}</span>
+                                        <div className="flex items-center justify-between pb-1 border-b border-[#D6CDBC]/60 dark:border-[#384232]">
+                                            <span className="font-serif text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9]">{dayName}</span>
+                                            <span className="text-[9px] font-bold text-[#777367] dark:text-[#B8B3A7]">{dateFormatted}</span>
                                         </div>
 
-                                        <div className="my-2">
-                                            <div className="text-base font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums">
-                                                {day.minutes > 0 ? fmtH(day.minutes) : <span className="text-[#C5BEAF] dark:text-[#505A4A] text-sm">—</span>}
+                                        <div className="my-1">
+                                            <div className="text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums leading-tight">
+                                                {day.minutes > 0 ? fmtH(day.minutes) : <span className="text-[#C5BEAF] dark:text-[#505A4A] text-xs">—</span>}
                                             </div>
                                             {(day.minutes > 0 || day.leave) && (
-                                                <span className="text-[9px] font-bold text-[#5E7D64] dark:text-[#8BB394] mt-0.5 block">
-                                                    {day.leave ? 'Paid leave' : day.dayValue === 1 ? 'Full day' : day.dayValue === 0.5 ? 'Half day' : 'Not paid (under 4h)'}
+                                                <span className="text-[8px] font-bold text-[#5E7D64] dark:text-[#8BB394] mt-0.5 block leading-tight">
+                                                    {day.leave ? 'Paid leave' : day.dayValue === 1 ? 'Full day' : day.dayValue === 0.5 ? 'Half day' : 'Not paid (<4h)'}
                                                 </span>
                                             )}
                                         </div>

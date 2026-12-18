@@ -60,64 +60,54 @@ function AlertRow({ alert, onDismiss }) {
     const empInitial = (alert.employeeName || 'E').charAt(0).toUpperCase();
 
     return (
-        <div className={`flex items-start gap-3 sm:gap-4 p-4 sm:p-4.5 rounded-xl sm:rounded-2xl border transition-all ${
-            alert.read 
-                ? 'opacity-65 bg-[#FBF9F5]/60 dark:bg-[#252B20]/40' 
-                : 'bg-[#FBF9F5] dark:bg-[#252B20] shadow-warm-xs'
-        } border-[#D6CDBC] dark:border-[#384232] hover:border-[#B9955B] dark:hover:border-[#B9955B]`}>
-            {/* Severity Icon Badge */}
-            <div className={`mt-0.5 p-2 rounded-xl border ${cfg.badge} shrink-0`}>
-                <Icon size={16} />
+        <div className={`flex items-center gap-3 px-4 py-2.5 transition-colors ${
+            alert.read
+                ? 'opacity-70 bg-[#FBF9F5]/60 dark:bg-[#252B20]/40'
+                : 'bg-[#FBF9F5] dark:bg-[#252B20]'
+        } hover:bg-[#EEE8DD]/60 dark:hover:bg-[#1E2419]`}>
+            {/* Severity Icon */}
+            <div className={`p-1.5 rounded-lg border ${cfg.badge} shrink-0`}>
+                <Icon size={14} />
             </div>
 
-            {/* Content Body */}
+            {/* Compact Single-Flow List Content */}
             <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="h-5 w-5 rounded-md bg-[#B9955B]/15 text-[#B9955B] font-black text-[10px] flex items-center justify-center shrink-0">
-                            {empInitial}
-                        </span>
-                        <span className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] truncate">
-                            {alert.employeeName}
-                        </span>
-                    </div>
-
-                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${cfg.badge}`}>
+                <div className="flex items-center gap-2 flex-wrap">
+                    <span className="h-4.5 w-4.5 px-1 rounded bg-[#B9955B]/15 text-[#B9955B] font-black text-[9px] flex items-center justify-center shrink-0">
+                        {empInitial}
+                    </span>
+                    <span className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] truncate">
+                        {alert.employeeName}
+                    </span>
+                    <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider border ${cfg.badge}`}>
                         {cfg.label}
                     </span>
-
                     {!alert.read && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-rose-500/10 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-[9px] font-bold">
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[9px] font-bold">
                             <span className="h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse" />
-                            <span>New</span>
+                            New
                         </span>
                     )}
+                    <span className="text-[10px] font-medium text-[#777367] dark:text-[#B8B3A7] ml-auto whitespace-nowrap">
+                        {alert.team || 'General'} · {alert.type || 'Activity'} · {alert.date || 'Recent'}
+                    </span>
                 </div>
 
-                <p className="text-xs font-medium text-[#29291F] dark:text-[#E2E8DE] leading-relaxed break-words">
-                    {alert.message}
-                </p>
-
-                {alert.screenshotUrl && (
-                    <div className="mt-2.5">
+                <div className="flex items-center justify-between gap-2 mt-0.5">
+                    <p className="text-xs text-[#29291F] dark:text-[#E2E8DE] truncate" title={alert.message}>
+                        {alert.message}
+                    </p>
+                    {alert.screenshotUrl && (
                         <a
                             href={alert.screenshotUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EEE8DD] dark:bg-[#1E2419] text-[11px] font-semibold text-[#B9955B] hover:text-[#A17D45] border border-[#D6CDBC] dark:border-[#384232] transition-colors"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EEE8DD] dark:bg-[#1E2419] text-[10px] font-semibold text-[#B9955B] hover:text-[#A17D45] border border-[#D6CDBC] dark:border-[#384232] shrink-0"
                         >
-                            <ExternalLink size={12} />
-                            <span>View Violation Screenshot</span>
+                            <ExternalLink size={10} />
+                            <span>Screenshot</span>
                         </a>
-                    </div>
-                )}
-
-                <div className="flex items-center gap-2 mt-2.5 text-[10px] font-semibold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider flex-wrap">
-                    <span>{alert.team || 'General Team'}</span>
-                    <span>•</span>
-                    <span>{alert.type || 'Activity'}</span>
-                    <span>•</span>
-                    <span>{alert.date || 'Recent'}</span>
+                    )}
                 </div>
             </div>
 
@@ -127,9 +117,9 @@ function AlertRow({ alert, onDismiss }) {
                     type="button"
                     onClick={() => onDismiss(alert.id)}
                     title="Dismiss alert"
-                    className="shrink-0 p-1.5 sm:p-2 rounded-xl text-[#777367] hover:text-[#A84B4B] hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all cursor-pointer"
+                    className="shrink-0 p-1 rounded-lg text-[#777367] hover:text-[#A84B4B] hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all cursor-pointer"
                 >
-                    <X size={15} />
+                    <X size={14} />
                 </button>
             )}
         </div>
@@ -146,6 +136,12 @@ export function Alerts() {
     const [filterType, setFilterType] = useState('all');
     const [rules, setRules] = useState([]);
     const [rulesLoading, setRulesLoading] = useState(false);
+    const [alertPage, setAlertPage] = useState(1);
+    const ALERTS_PAGE_SIZE = 25;
+
+    useEffect(() => {
+        setAlertPage(1);
+    }, [activeTab, filterType, search]);
 
     const loadRules = useCallback(async () => {
         if (role === 'EMPLOYEE') return;
@@ -239,11 +235,11 @@ export function Alerts() {
             </div>
 
             {/* Summary KPI Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[
-                    { label: 'Critical', count: bySeverity.critical, color: 'text-[#A84B4B] dark:text-[#E57373]', badge: 'bg-[#A84B4B]/10 border-[#A84B4B]/30', icon: AlertOctagon },
-                    { label: 'Warning',  count: bySeverity.warning,  color: 'text-[#B9955B] dark:text-[#D3B98D]', badge: 'bg-[#B9955B]/10 border-[#B9955B]/30', icon: AlertTriangle },
-                    { label: 'Info',     count: bySeverity.info,     color: 'text-[#5E7D64] dark:text-[#8BB394]', badge: 'bg-[#5E7D64]/10 border-[#5E7D64]/30', icon: Info },
+                    { label: 'Critical', count: bySeverity.critical, sub: 'Immediate attention required', accent: '#A84B4B', color: 'text-[#A84B4B] dark:text-[#E57373]', badge: 'bg-[#A84B4B]/10 border-[#A84B4B]/30', icon: AlertOctagon },
+                    { label: 'Warning',  count: bySeverity.warning,  sub: 'Policy threshold alerts',       accent: '#B9955B', color: 'text-[#B9955B] dark:text-[#D3B98D]', badge: 'bg-[#B9955B]/10 border-[#B9955B]/30', icon: AlertTriangle },
+                    { label: 'Info',     count: bySeverity.info,     sub: 'System & activity notices',     accent: '#5E7D64', color: 'text-[#5E7D64] dark:text-[#8BB394]', badge: 'bg-[#5E7D64]/10 border-[#5E7D64]/30', icon: Info },
                 ].map(card => {
                     const isSelected = filterType === card.label.toLowerCase();
                     const CardIcon = card.icon;
@@ -252,13 +248,14 @@ export function Alerts() {
                             key={card.label}
                             type="button"
                             onClick={() => setFilterType(isSelected ? 'all' : card.label.toLowerCase())}
-                            className={`p-4 rounded-xl sm:rounded-2xl border cursor-pointer transition-all flex items-center justify-between text-left shadow-warm-xs ${
+                            style={{ borderLeftColor: card.accent }}
+                            className={`p-3.5 rounded-xl border border-l-[3px] cursor-pointer transition-all flex items-center justify-between text-left shadow-warm-xs ${
                                 isSelected
                                     ? 'ring-2 ring-[#B9955B] border-[#B9955B] bg-[#FBF9F5] dark:bg-[#252B20]'
                                     : 'bg-[#FBF9F5] dark:bg-[#252B20] border-[#D6CDBC] dark:border-[#384232] hover:border-[#B9955B] dark:hover:border-[#B9955B]'
                             }`}
                         >
-                            <div>
+                            <div className="min-w-0">
                                 <div className="flex items-center gap-2">
                                     <span className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-[0.14em] block">
                                         {card.label} Severity
@@ -269,12 +266,15 @@ export function Alerts() {
                                         </span>
                                     )}
                                 </div>
-                                <p className={`text-2xl font-bold font-sans mt-0.5 tabular-nums ${card.color}`}>
+                                <p className={`text-xl font-bold font-sans mt-0.5 tabular-nums leading-tight ${card.color}`}>
                                     {card.count}
                                 </p>
+                                <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] mt-0.5 truncate">
+                                    {card.sub}
+                                </p>
                             </div>
-                            <div className={`h-11 w-11 rounded-xl flex items-center justify-center border shrink-0 ${card.badge} ${card.color}`}>
-                                <CardIcon size={20} />
+                            <div className={`h-9 w-9 rounded-xl flex items-center justify-center border shrink-0 ${card.badge} ${card.color}`}>
+                                <CardIcon size={17} />
                             </div>
                         </button>
                     );
@@ -401,24 +401,24 @@ export function Alerts() {
             {activeTab === 'Rules' ? (
                 /* ─── ALERT RULES TAB ───────────────────────── */
                 <div className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {rules.map(rule => {
                             const RuleIcon = TYPE_ICONS[rule.type?.toLowerCase()] || Activity;
                             return (
                                 <div
                                     key={rule.id}
-                                    className="p-4 sm:p-5 rounded-2xl bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs flex flex-col justify-between space-y-3 hover:border-[#B9955B] transition-all"
+                                    className="p-3.5 rounded-xl bg-[#FBF9F5] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#5E7D64] shadow-warm-xs flex flex-col justify-between space-y-2.5 hover:border-[#B9955B] transition-all"
                                 >
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div className="flex items-start gap-3 min-w-0">
-                                            <div className="h-10 w-10 rounded-xl bg-[#B9955B]/10 text-[#B9955B] border border-[#B9955B]/20 flex items-center justify-center shrink-0">
-                                                <RuleIcon size={18} />
+                                    <div className="flex items-start justify-between gap-2.5">
+                                        <div className="flex items-start gap-2.5 min-w-0">
+                                            <div className="h-8 w-8 rounded-lg bg-[#B9955B]/10 text-[#B9955B] border border-[#B9955B]/20 flex items-center justify-center shrink-0">
+                                                <RuleIcon size={15} />
                                             </div>
-                                            <div className="min-w-0 flex-1">
-                                                <h4 className="text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] truncate">
+                                            <div className="min-w-0 flex-1 leading-tight">
+                                                <h4 className="text-xs sm:text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] truncate">
                                                     {rule.name}
                                                 </h4>
-                                                <p className="text-xs text-[#777367] dark:text-[#B8B3A7] font-medium mt-0.5">
+                                                <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] font-medium mt-0.5">
                                                     Trigger: <strong className="text-[#29291F] dark:text-[#F5F1E9]">{rule.trigger}</strong>
                                                 </p>
                                             </div>
@@ -428,15 +428,16 @@ export function Alerts() {
                                             type="button"
                                             onClick={() => handleDeleteRule(rule.id, rule.name)}
                                             title="Delete alert rule"
-                                            className="p-2 rounded-xl text-[#777367] hover:text-[#A84B4B] hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all cursor-pointer"
+                                            className="p-1.5 rounded-lg text-[#777367] hover:text-[#A84B4B] hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all cursor-pointer"
                                         >
-                                            <Trash2 size={15} />
+                                            <Trash2 size={14} />
                                         </button>
                                     </div>
 
-                                    <div className="flex items-center justify-between text-[11px] pt-2 border-t border-[#D6CDBC]/50 dark:border-[#384232]/50 text-[#777367] font-medium">
+                                    <div className="flex items-center justify-between text-[10px] pt-2 border-t border-[#D6CDBC]/50 dark:border-[#384232]/50 text-[#777367] font-medium">
                                         <span>Scope: <strong className="text-[#29291F] dark:text-[#F5F1E9]">{rule.scope || 'All Employees'}</strong></span>
-                                        <span className="px-2 py-0.5 rounded-full bg-[#5E7D64]/10 text-[#5E7D64] dark:text-[#8BB394] font-bold uppercase text-[9px] border border-[#5E7D64]/20">
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#5E7D64]/10 text-[#5E7D64] dark:text-[#8BB394] font-bold uppercase text-[9px] border border-[#5E7D64]/20">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-[#5E7D64]" />
                                             Active
                                         </span>
                                     </div>
@@ -462,32 +463,67 @@ export function Alerts() {
                         </div>
                     )}
                 </div>
-            ) : (
-                /* ─── LIVE ALERTS & AUDIT HISTORY TABS ────────── */
-                <div className="space-y-3">
-                    {filteredAlerts.length === 0 ? (
-                        <div className="py-20 text-center bg-[#FBF9F5] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
-                            <Bell size={36} className="mx-auto text-[#777367] dark:text-[#9E988A] mb-3 opacity-60" />
-                            <p className="text-base font-bold text-[#29291F] dark:text-[#F5F1E9]">
-                                {activeTab === 'Overview' ? 'No active alerts' : 'No audit history found'}
-                            </p>
-                            <p className="text-xs text-[#777367] font-medium mt-1">
-                                {activeTab === 'Overview'
-                                    ? 'All clear — no policy threshold violations detected in current period.'
-                                    : 'Historical events will appear here once alerts trigger and resolve.'}
-                            </p>
+            ) : (() => {
+                /* ─── LIVE ALERTS & AUDIT HISTORY TABS (Compact 25-per-sheet List) ─── */
+                const totalAlertPages = Math.max(1, Math.ceil(filteredAlerts.length / ALERTS_PAGE_SIZE));
+                const safeAlertPage = Math.min(alertPage, totalAlertPages);
+                const pagedAlerts = filteredAlerts.slice(
+                    (safeAlertPage - 1) * ALERTS_PAGE_SIZE,
+                    safeAlertPage * ALERTS_PAGE_SIZE
+                );
+
+                return filteredAlerts.length === 0 ? (
+                    <div className="py-16 text-center bg-[#FBF9F5] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
+                        <Bell size={34} className="mx-auto text-[#777367] dark:text-[#9E988A] mb-2.5 opacity-60" />
+                        <p className="text-sm font-bold text-[#29291F] dark:text-[#F5F1E9]">
+                            {activeTab === 'Overview' ? 'No active alerts' : 'No audit history found'}
+                        </p>
+                        <p className="text-xs text-[#777367] font-medium mt-1">
+                            {activeTab === 'Overview'
+                                ? 'All clear — no policy threshold violations detected in current period.'
+                                : 'Historical events will appear here once alerts trigger and resolve.'}
+                        </p>
+                    </div>
+                ) : (
+                    <div className="bg-[#FBF9F5] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden">
+                        <div className="divide-y divide-[#D6CDBC]/60 dark:divide-[#384232]">
+                            {pagedAlerts.map(alert => (
+                                <AlertRow
+                                    key={alert.id}
+                                    alert={alert}
+                                    onDismiss={dismissAlert}
+                                />
+                            ))}
                         </div>
-                    ) : (
-                        filteredAlerts.map(alert => (
-                            <AlertRow
-                                key={alert.id}
-                                alert={alert}
-                                onDismiss={dismissAlert}
-                            />
-                        ))
-                    )}
-                </div>
-            )}
+
+                        {filteredAlerts.length > ALERTS_PAGE_SIZE && (
+                            <div className="px-4 py-2.5 border-t border-[#D6CDBC] dark:border-[#384232] bg-[#E5DDCF]/40 dark:bg-[#1E2419]/60 flex items-center justify-between text-xs">
+                                <span className="text-[11px] font-medium text-[#777367] dark:text-[#B8B3A7]">
+                                    Sheet {safeAlertPage} of {totalAlertPages} · Showing {(safeAlertPage - 1) * ALERTS_PAGE_SIZE + 1}–{Math.min(safeAlertPage * ALERTS_PAGE_SIZE, filteredAlerts.length)} of {filteredAlerts.length}
+                                </span>
+                                <div className="flex items-center gap-1.5">
+                                    <button
+                                        type="button"
+                                        disabled={safeAlertPage <= 1}
+                                        onClick={() => setAlertPage(p => Math.max(1, p - 1))}
+                                        className="px-2.5 py-1 rounded-lg border border-[#D6CDBC] dark:border-[#384232] bg-[#F5F1E9] dark:bg-[#252B20] text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                                    >
+                                        Previous
+                                    </button>
+                                    <button
+                                        type="button"
+                                        disabled={safeAlertPage >= totalAlertPages}
+                                        onClick={() => setAlertPage(p => Math.min(totalAlertPages, p + 1))}
+                                        className="px-2.5 py-1 rounded-lg border border-[#D6CDBC] dark:border-[#384232] bg-[#30382B] text-[11px] font-bold text-white disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                                    >
+                                        Next Sheet
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                );
+            })()}
 
             <CreateAlertModal
                 isOpen={isModalOpen}

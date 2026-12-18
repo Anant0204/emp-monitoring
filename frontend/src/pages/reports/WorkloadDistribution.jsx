@@ -133,11 +133,11 @@ export function WorkloadDistribution() {
 
 
     return (
-        <div className="space-y-6 relative z-30">
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="space-y-3.5 relative z-30">
+            <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Workload Distribution</h1>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">View and analyze your workload distribution data.</p>
+                    <h1 className="font-serif text-2xl font-normal tracking-tight text-[#29291F] dark:text-[#F5F1E9]">Workload Distribution</h1>
+                    <p className="mt-0.5 text-[11px] font-medium text-[#777367] dark:text-[#B8B3A7]">View and analyze your workload distribution data.</p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -200,19 +200,24 @@ export function WorkloadDistribution() {
 
             {/* Content */}
             {activeData.length > 0 ? (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                     {activeData.map((item) => {
                         const pct = Math.round((item.hours / item.capacity) * 100);
+                        const borderAccent = pct >= optimalFrom && pct <= optimalTo
+                            ? 'border-l-[#5E7D64]'
+                            : pct > optimalTo
+                                ? 'border-l-[#A84B4B]'
+                                : 'border-l-[#B9955B]';
                         return (
-                            <div key={item.team} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                                <div className="flex items-center justify-between mb-3">
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-100 text-primary-600 dark:bg-primary-900/30 dark:text-primary-400 shrink-0">
-                                            <Users2 size={16} />
+                            <div key={item.team} className={`rounded-xl border border-[#D6CDBC] border-l-[3px] ${borderAccent} bg-[#FBF9F5] p-3 shadow-warm-xs dark:border-[#384232] dark:bg-[#252B20]`}>
+                                <div className="flex items-center justify-between mb-2">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EEE8DD] text-[#30382B] dark:bg-[#1E2419] dark:text-[#D3B98D] shrink-0">
+                                            <Users2 size={14} />
                                         </div>
-                                        <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">{item.team}</h3>
+                                        <h3 className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] truncate">{item.team}</h3>
                                     </div>
-                                    <div className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${pct >= optimalFrom && pct <= optimalTo
+                                    <div className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider shrink-0 ${pct >= optimalFrom && pct <= optimalTo
                                             ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
                                             : pct > optimalTo
                                                 ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
@@ -225,29 +230,29 @@ export function WorkloadDistribution() {
                                                 : 'Underloaded'}
                                     </div>
                                 </div>
-                                <div className="space-y-2.5">
+                                <div className="space-y-1.5">
                                     <div className="flex items-end justify-between">
                                         <div>
-                                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Utilized Hours</p>
-                                            <p className="text-xl font-black text-slate-900 dark:text-white leading-tight">{item.hours}<span className="text-xs font-bold text-slate-400"> / {item.capacity}h</span></p>
+                                            <p className="text-[9px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider">Utilized Hours</p>
+                                            <p className="text-lg font-bold text-[#29291F] dark:text-[#F5F1E9] leading-tight tabular-nums">{item.hours}<span className="text-xs font-semibold text-[#777367]"> / {item.capacity}h</span></p>
                                         </div>
-                                        <p className="text-xs font-bold text-primary-600 dark:text-primary-400">{pct}% Used</p>
+                                        <p className="text-xs font-bold text-[#5E7D64] dark:text-[#8BB394] tabular-nums">{pct}% Used</p>
                                     </div>
-                                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EEE8DD] dark:bg-[#1E2419]">
                                         <div
                                             className={`h-full rounded-full transition-all duration-700 ${pct >= optimalFrom && pct <= optimalTo
-                                                    ? 'bg-emerald-500'
+                                                    ? 'bg-[#5E7D64]'
                                                     : pct > optimalTo
-                                                        ? 'bg-red-500'
-                                                        : 'bg-amber-500'
+                                                        ? 'bg-[#A84B4B]'
+                                                        : 'bg-[#B9955B]'
                                                 }`}
                                             style={{ width: `${Math.min(pct, 100)}%` }}
                                         />
                                     </div>
-                                    <div className="flex items-center justify-between pt-1">
+                                    <div className="flex items-center justify-between pt-0.5">
                                         <div className="flex items-center gap-1.5">
-                                            <BarChart2 size={12} className="text-slate-400" />
-                                            <span className="text-[11px] font-medium text-slate-500">Efficiency: {Math.min(pct, 100)}%</span>
+                                            <BarChart2 size={11} className="text-[#777367]" />
+                                            <span className="text-[10px] font-medium text-[#777367] dark:text-[#B8B3A7]">Efficiency: {Math.min(pct, 100)}%</span>
                                         </div>
                                     </div>
                                 </div>
@@ -256,12 +261,12 @@ export function WorkloadDistribution() {
                     })}
                 </div>
             ) : (
-                <div className="flex flex-col items-center justify-center p-20 rounded-[3rem] border-2 border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-                    <div className="h-20 w-20 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center mb-6">
-                        <Monitor size={40} className="text-slate-300" />
+                <div className="flex flex-col items-center justify-center py-10 px-6 rounded-xl border border-dashed border-[#D6CDBC] dark:border-[#384232] bg-[#FBF9F5] dark:bg-[#252B20]">
+                    <div className="h-11 w-11 bg-[#EEE8DD] dark:bg-[#1E2419] rounded-xl flex items-center justify-center mb-3">
+                        <Monitor size={22} className="text-[#777367]" />
                     </div>
-                    <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">No data for the selected period</h3>
-                    <p className="text-slate-500 text-center max-w-sm">Try choosing a different time period in the calendar.</p>
+                    <h3 className="text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] mb-1">No data for the selected period</h3>
+                    <p className="text-xs text-[#777367] dark:text-[#B8B3A7] text-center max-w-sm">Try choosing a different time period in the calendar.</p>
                 </div>
             )}
         </div>

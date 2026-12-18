@@ -68,7 +68,10 @@ export function Dashboard() {
     const [compareStartDate, setCompareStartDate] = useState(null);
     const [compareEndDate, setCompareEndDate] = useState(null);
     const [activeFilter, setActiveFilter] = useState({ employeeId: null, teamId: null, role: null });
+    const [searchQuery, setSearchQuery] = useState('');
     const [liveStatusFilter, setLiveStatusFilter] = useState('all'); // 'all' | 'working' | 'idle' | 'offline'
+    const [staffPage, setStaffPage] = useState(1);
+    const STAFF_PAGE_SIZE = 25;
     const [adminViewMode, setAdminViewMode] = useState('productivity'); // 'productivity' | 'radar'
     const [activeChartTab, setActiveChartTab] = useState('Activities');
     const [dashboardData, setDashboardData] = useState(null);
@@ -141,6 +144,10 @@ export function Dashboard() {
             setIsLoading(false);
         }
     }, [role, startDate, endDate, compareStartDate, compareEndDate, activeFilter.employeeId, activeFilter.teamId, activeFilter.role]);
+
+    useEffect(() => {
+        setStaffPage(1);
+    }, [liveStatusFilter, searchQuery, activeFilter.employeeId, activeFilter.teamId, activeFilter.role]);
 
     const fetchRef = useRef(fetchDashboardData);
     fetchRef.current = fetchDashboardData;
@@ -485,71 +492,47 @@ export function Dashboard() {
             {/* Project and task summary for this login */}
             <WorkSummaryCards />
 
-            {/* View Mode Switcher for Admin: Productivity Trends (Client Dashboard) vs Live Staff Radar */}
-            {role === 'ADMIN' && (
-                <div className="flex flex-wrap items-center justify-between gap-3 mb-6 bg-[#EEE8DD] dark:bg-[#252B20] p-1.5 rounded-2xl border border-[#D6CDBC] dark:border-[#384232]">
-                    <div className="flex items-center gap-2">
-                        <button
-                            onClick={() => setAdminViewMode('productivity')}
-                            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                                adminViewMode === 'productivity'
-                                    ? 'bg-[#30382B] text-white shadow-xs'
-                                    : 'text-[#777367] dark:text-[#B8B3A7] hover:text-[#29291F] dark:hover:text-white'
-                            }`}
-                        >
-                            <Zap size={14} className={adminViewMode === 'productivity' ? 'text-[#D3B98D]' : ''} />
-                            <span>Productivity Trends</span>
-                        </button>
-                        <button
-                            onClick={() => setAdminViewMode('radar')}
-                            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                                adminViewMode === 'radar'
-                                    ? 'bg-[#30382B] text-white shadow-xs'
-                                    : 'text-[#777367] dark:text-[#B8B3A7] hover:text-[#29291F] dark:hover:text-white'
-                            }`}
-                        >
-                            <Activity size={14} className={adminViewMode === 'radar' ? 'text-[#B9955B]' : ''} />
-                            <span>Live Staff Radar & Operations</span>
-                        </button>
-                    </div>
-                    <span className="text-[11px] font-medium text-[#777367] dark:text-[#B8B3A7] px-3 hidden sm:inline">
-                        Admin Executive View
-                    </span>
-                </div>
-            )}
-
             {/* Admin vs Manager/Employee View Routing */}
             {role === 'ADMIN' && adminViewMode === 'radar' ? (
-                <AdminExecutiveDashboard
-                    stats={stats}
-                    dashboardData={dashboardData}
-                    startDate={startDate}
-                    endDate={endDate}
-                    activeFilter={activeFilter}
-                    onDateRangeChange={(start, end) => setDateRange(start, end)}
-                    onExport={handleDownload}
-                    onRefresh={() => fetchDashboardData(true)}
-                />
+                <div className="space-y-3">
+                    <div className="flex justify-end">
+                        <button
+                            type="button"
+                            onClick={() => setAdminViewMode('productivity')}
+                            className="w-9 h-9 rounded-xl bg-[#30382B] text-[#D3B98D] border border-[#30382B] flex items-center justify-center shadow-warm-xs cursor-pointer active:scale-95"
+                            title="Switch to Productivity Trends"
+                        >
+                            <Zap size={16} />
+                        </button>
+                    </div>
+                    <AdminExecutiveDashboard
+                        stats={stats}
+                        dashboardData={dashboardData}
+                        startDate={startDate}
+                        endDate={endDate}
+                        activeFilter={activeFilter}
+                        onDateRangeChange={(start, end) => setDateRange(start, end)}
+                        onExport={handleDownload}
+                        onRefresh={() => fetchDashboardData(true)}
+                    />
+                </div>
             ) : (
                 <>
-                    {/* Reference Period vs Compared Period Bar (Insightful Image 1) */}
+                    {/* Unified Calendar, Search & Parameters Bar */}
                     <PeriodComparisonBar
                         startDate={startDate}
                         endDate={endDate}
-                        compareStartDate={compareStartDate || stats.comparison?.comparedPeriod?.startDate}
-                        compareEndDate={compareEndDate || stats.comparison?.comparedPeriod?.endDate}
                         onDateRangeChange={(start, end) => setDateRange(start, end)}
-                        onCompareRangeChange={(start, end) => {
-                            setCompareStartDate(start);
-                            setCompareEndDate(end);
-                        }}
+                        onResetAllDates={() => setDateRange(null, null)}
                         onFilterChange={(filters) => setActiveFilter(filters)}
+                        searchQuery={searchQuery}
+                        onSearchChange={setSearchQuery}
                         onExport={handleDownload}
-                        employees={role === 'EMPLOYEE' ? [] : (dashboardData?.employees || [])}
-                        teams={role === 'EMPLOYEE' ? [] : (dashboardData?.teams || [])}
+                        employees={role === 'EMPLOYEE' ? [] : (contextEmployees.length ? contextEmployees : (dashboardData?.employees || []))}
+                        teams={role === 'EMPLOYEE' ? [] : (contextTeams.length ? contextTeams : (dashboardData?.teams || []))}
                         role={role}
-                        unreadCount={unreadCount}
-                        notifications={contextNotifications || []}
+                        adminViewMode={adminViewMode}
+                        onToggleAdminView={() => setAdminViewMode(prev => prev === 'radar' ? 'productivity' : 'radar')}
                     />
 
                     {/* 8 Comparative KPI Cards (Insightful Image 1) */}
@@ -592,13 +575,33 @@ export function Dashboard() {
                         const rankMap = new Map(rankingList.map(r => [String(r.id), r]));
                         const teamsMap = new Map((dashboardData?.teams || []).map(t => [String(t.id), t.name]));
 
+                        const q = searchQuery.trim().toLowerCase();
+                        const selectedEmpIds = activeFilter.employeeIds?.length
+                            ? activeFilter.employeeIds.map(String)
+                            : activeFilter.employeeId
+                                ? String(activeFilter.employeeId).split(',').filter(Boolean)
+                                : [];
+                        const selectedTeamIds = activeFilter.teamIds?.length
+                            ? activeFilter.teamIds.map(String)
+                            : activeFilter.teamId
+                                ? String(activeFilter.teamId).split(',').filter(Boolean)
+                                : [];
                         const scopedStaff = baseList
                             .filter((emp) => {
                                 const empRole = (emp.role || emp.user?.role || '').toUpperCase();
                                 if (empRole === 'ADMIN') return false;
                                 if (activeFilter.role && empRole !== activeFilter.role.toUpperCase()) return false;
-                                if (activeFilter.teamId && String(emp.teamId || '') !== String(activeFilter.teamId)) return false;
-                                if (activeFilter.employeeId && String(emp.id) !== String(activeFilter.employeeId)) return false;
+                                if (selectedTeamIds.length && !selectedTeamIds.includes(String(emp.teamId || ''))) return false;
+                                if (selectedEmpIds.length && !selectedEmpIds.includes(String(emp.id))) return false;
+                                if (q) {
+                                    const name = (emp.fullName || emp.name || '').toLowerCase();
+                                    const email = (emp.email || '').toLowerCase();
+                                    const app = (emp.currentApp || emp.currentActivity || '').toLowerCase();
+                                    const team = (typeof emp.team === 'object' ? emp.team?.name : (emp.team || teamsMap.get(String(emp.teamId)) || '')).toLowerCase();
+                                    if (!name.includes(q) && !email.includes(q) && !app.includes(q) && !team.includes(q)) {
+                                        return false;
+                                    }
+                                }
                                 return true;
                             })
                             .map((emp) => {
@@ -627,10 +630,16 @@ export function Dashboard() {
                         const visibleStaff = liveStatusFilter === 'all'
                             ? scopedStaff
                             : scopedStaff.filter(e => e.statusGroup === liveStatusFilter);
+                        const totalStaffPages = Math.max(1, Math.ceil(visibleStaff.length / STAFF_PAGE_SIZE));
+                        const safeStaffPage = Math.min(staffPage, totalStaffPages);
+                        const pagedStaff = visibleStaff.slice(
+                            (safeStaffPage - 1) * STAFF_PAGE_SIZE,
+                            safeStaffPage * STAFF_PAGE_SIZE
+                        );
 
                         return (
                             <div className="mt-6 bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden">
-                                <div className="px-6 py-4 border-b border-[#D6CDBC] dark:border-[#384232] bg-[#E5DDCF]/60 dark:bg-[#1E2419] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div className="px-4 py-3 border-b border-[#D6CDBC] dark:border-[#384232] bg-[#E5DDCF]/60 dark:bg-[#1E2419] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                                     <div>
                                         <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-[#29291F] dark:text-[#F5F1E9]">
                                             Live Employee Status ({scopedStaff.length})
@@ -668,23 +677,23 @@ export function Dashboard() {
                                     <table className="w-full text-left min-w-[740px]">
                                         <thead className="bg-[#E5DDCF]/40 dark:bg-[#1E2419]/60 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7] border-b border-[#D6CDBC] dark:border-[#384232]">
                                             <tr>
-                                                <th className="px-6 py-3.5">Employee</th>
-                                                <th className="px-6 py-3.5">Status</th>
-                                                <th className="px-6 py-3.5">Current App / Activity</th>
-                                                <th className="px-6 py-3.5">Department</th>
-                                                <th className="px-6 py-3.5">Tracked Time</th>
-                                                <th className="px-6 py-3.5">Productivity</th>
+                                                <th className="px-4 py-2">Employee</th>
+                                                <th className="px-4 py-2">Status</th>
+                                                <th className="px-4 py-2">Current App / Activity</th>
+                                                <th className="px-4 py-2">Department</th>
+                                                <th className="px-4 py-2">Tracked Time</th>
+                                                <th className="px-4 py-2">Productivity</th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-[#D6CDBC]/50 dark:divide-[#384232]">
-                                            {visibleStaff.length === 0 ? (
+                                            {pagedStaff.length === 0 ? (
                                                 <tr>
-                                                    <td colSpan="6" className="px-6 py-10 text-center text-xs font-medium text-[#777367] dark:text-[#B8B3A7]">
+                                                    <td colSpan="6" className="px-4 py-8 text-center text-xs font-medium text-[#777367] dark:text-[#B8B3A7]">
                                                         No employees match the selected status or filter.
                                                     </td>
                                                 </tr>
                                             ) : (
-                                                visibleStaff.map((emp) => {
+                                                pagedStaff.map((emp) => {
                                                     const rData = rankMap.get(String(emp.id));
                                                     const empRole = (emp.role || 'EMPLOYEE').toUpperCase();
                                                     const teamName = typeof emp.team === 'object'
@@ -709,21 +718,21 @@ export function Dashboard() {
                                                             onClick={() => navigate(`/${(role || 'admin').toLowerCase()}/employees/${emp.id}`)}
                                                             className="bg-[#F5F1E9] dark:bg-[#1E2419] hover:bg-[#EAE2D3] dark:hover:bg-[#252B20] transition-colors cursor-pointer"
                                                         >
-                                                            <td className="px-6 py-3.5">
-                                                                <div className="flex items-center gap-3">
+                                                            <td className="px-4 py-2">
+                                                                <div className="flex items-center gap-2">
                                                                     <div className="relative shrink-0">
-                                                                        <div className="w-8 h-8 rounded-xl bg-[#EEE8DD] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] flex items-center justify-center text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9]">
+                                                                        <div className="w-6 h-6 rounded-lg bg-[#EEE8DD] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] flex items-center justify-center text-[10px] font-bold text-[#29291F] dark:text-[#F5F1E9]">
                                                                             {(emp.fullName || emp.name || '??').split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
                                                                         </div>
-                                                                        <span className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#F5F1E9] dark:border-[#1E2419] ${dotColor}`} />
+                                                                        <span className={`absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full border border-[#F5F1E9] dark:border-[#1E2419] ${dotColor}`} />
                                                                     </div>
-                                                                    <div className="min-w-0">
+                                                                    <div className="min-w-0 leading-tight">
                                                                         <div className="flex items-center gap-1.5">
                                                                             <span className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] truncate">
                                                                                 {emp.fullName || emp.name || 'Unknown'}
                                                                             </span>
                                                                             {empRole !== 'EMPLOYEE' && (
-                                                                                <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-[#B9955B]/15 text-[#B9955B] border border-[#B9955B]/30">
+                                                                                <span className="px-1 py-0.2 rounded text-[8px] font-bold uppercase tracking-wider bg-[#B9955B]/15 text-[#B9955B] border border-[#B9955B]/30">
                                                                                     {empRole}
                                                                                 </span>
                                                                             )}
@@ -734,22 +743,22 @@ export function Dashboard() {
                                                                     </div>
                                                                 </div>
                                                             </td>
-                                                            <td className="px-6 py-3.5">
-                                                                <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${badgeStyle}`}>
+                                                            <td className="px-4 py-2">
+                                                                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border ${badgeStyle}`}>
                                                                     <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
                                                                     {emp.statusLabel}
                                                                 </span>
                                                             </td>
-                                                            <td className="px-6 py-3.5 text-xs font-medium text-[#29291F] dark:text-[#F5F1E9] max-w-[200px] truncate">
+                                                            <td className="px-4 py-2 text-xs font-medium text-[#29291F] dark:text-[#F5F1E9] max-w-[200px] truncate">
                                                                 {emp.currentApp || emp.currentActivity || '--'}
                                                             </td>
-                                                            <td className="px-6 py-3.5 text-xs font-medium text-[#5C584D] dark:text-[#B8B3A7]">
+                                                            <td className="px-4 py-2 text-xs font-medium text-[#5C584D] dark:text-[#B8B3A7]">
                                                                 {teamName}
                                                             </td>
-                                                            <td className="px-6 py-3.5 text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">
+                                                            <td className="px-4 py-2 text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">
                                                                 {rData?.hours || '0.00 hrs'}
                                                             </td>
-                                                            <td className="px-6 py-3.5 text-xs font-bold text-[#5E7D64] dark:text-[#8BB394]">
+                                                            <td className="px-4 py-2 text-xs font-bold text-[#5E7D64] dark:text-[#8BB394]">
                                                                 {rData?.productivity != null ? `${rData.productivity}%` : '--'}
                                                             </td>
                                                         </tr>
@@ -759,6 +768,31 @@ export function Dashboard() {
                                         </tbody>
                                     </table>
                                 </div>
+                                {visibleStaff.length > STAFF_PAGE_SIZE && (
+                                    <div className="px-4 py-2.5 border-t border-[#D6CDBC] dark:border-[#384232] bg-[#E5DDCF]/40 dark:bg-[#1E2419]/60 flex items-center justify-between text-xs">
+                                        <span className="text-[11px] font-medium text-[#777367] dark:text-[#B8B3A7]">
+                                            Sheet {safeStaffPage} of {totalStaffPages} · Showing {(safeStaffPage - 1) * STAFF_PAGE_SIZE + 1}–{Math.min(safeStaffPage * STAFF_PAGE_SIZE, visibleStaff.length)} of {visibleStaff.length}
+                                        </span>
+                                        <div className="flex items-center gap-1.5">
+                                            <button
+                                                type="button"
+                                                disabled={safeStaffPage <= 1}
+                                                onClick={() => setStaffPage(p => Math.max(1, p - 1))}
+                                                className="px-2.5 py-1 rounded-lg border border-[#D6CDBC] dark:border-[#384232] bg-[#F5F1E9] dark:bg-[#252B20] text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                                            >
+                                                Previous
+                                            </button>
+                                            <button
+                                                type="button"
+                                                disabled={safeStaffPage >= totalStaffPages}
+                                                onClick={() => setStaffPage(p => Math.min(totalStaffPages, p + 1))}
+                                                className="px-2.5 py-1 rounded-lg border border-[#D6CDBC] dark:border-[#384232] bg-[#30382B] text-[11px] font-bold text-white disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                                            >
+                                                Next Sheet
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         );
                     })()}

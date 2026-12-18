@@ -4,6 +4,7 @@ import {
   Grid,
   List,
   Filter,
+  SlidersHorizontal,
   Eye,
   EyeOff,
   Calendar,
@@ -2466,27 +2467,27 @@ const ScreenshotCard = memo(({ id, employeeId, employee, timestamp, image, isBlu
 
             return (
     <>
-              <div className="min-h-screen bg-[#fcfdfe] dark:bg-slate-950 space-y-6 sm:space-y-8 pb-20 px-2 sm:px-4 lg:px-8 max-w-full overflow-x-hidden box-border animate-fade-in">
+              <div className="space-y-3 pb-10 px-2 sm:px-4 max-w-full overflow-x-hidden box-border animate-fade-in">
                 {/* Header */}
-                <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 py-6 sm:py-8">
-                  <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-                    <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">Screenshots &amp; Live Screen</h1>
+                <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 py-2">
+                  <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                    <h1 className="font-serif text-2xl sm:text-3xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight">Visual Monitoring</h1>
 
                     {/* Main Navigation Tabs */}
-                    <div className="flex items-center gap-1.5 bg-[#EEE8DD] dark:bg-[#252B20] p-1.5 rounded-xl border border-[#D6CDBC] dark:border-[#384232]">
+                    <div className="flex items-center gap-1 bg-[#EEE8DD] dark:bg-[#252B20] p-1 rounded-xl border border-[#D6CDBC] dark:border-[#384232]">
                       <button
                         onClick={() => setActiveMainTab('screenshots')}
                         className={cn(
-                          "flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer",
+                          "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold uppercase tracking-wider transition-all cursor-pointer",
                           activeMainTab === 'screenshots'
                             ? "bg-[#30382B] text-[#FDFBF7] shadow-warm-xs"
                             : "text-[#777367] hover:text-[#29291F] dark:hover:text-[#F5F1E9]"
                         )}
                       >
-                        <Camera size={15} className={activeMainTab === 'screenshots' ? "text-[#D3B98D]" : ""} />
+                        <Camera size={13} className={activeMainTab === 'screenshots' ? "text-[#D3B98D]" : ""} />
                         <span>Screenshots</span>
                         <span className={cn(
-                          "text-[10px] px-2 py-0.5 rounded-full font-bold",
+                          "text-[10px] px-1.5 py-0.2 rounded-full font-bold",
                           activeMainTab === 'screenshots' ? "bg-[#3C4536] text-[#D3B98D]" : "bg-[#D6CDBC]/50 text-[#777367]"
                         )}>
                           {filteredScreenshots.length}
@@ -2496,16 +2497,16 @@ const ScreenshotCard = memo(({ id, employeeId, employee, timestamp, image, isBlu
                       <button
                         onClick={() => setActiveMainTab('live')}
                         className={cn(
-                          "flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer",
+                          "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold uppercase tracking-wider transition-all cursor-pointer",
                           activeMainTab === 'live'
                             ? "bg-[#30382B] text-[#FDFBF7] shadow-warm-xs"
                             : "text-[#777367] hover:text-[#29291F] dark:hover:text-[#F5F1E9]"
                         )}
                       >
-                        <Monitor size={15} className={activeMainTab === 'live' ? "text-[#D3B98D]" : ""} />
+                        <Monitor size={13} className={activeMainTab === 'live' ? "text-[#D3B98D]" : ""} />
                         <span>Live Screen</span>
                         <span className={cn(
-                          "h-2 w-2 rounded-full",
+                          "h-1.5 w-1.5 rounded-full",
                           activeMainTab === 'live' ? "bg-emerald-400 animate-pulse" : "bg-emerald-500/70"
                         )} />
                       </button>
@@ -2547,20 +2548,20 @@ const ScreenshotCard = memo(({ id, employeeId, employee, timestamp, image, isBlu
                         );
                       })}
 
-                      {/* Add Filter Dropdown */}
+                      {/* Parameters Dropdown */}
                       {role !== 'EMPLOYEE' && (
                         <div className="relative" ref={filterRef}>
                           <button
                             onClick={() => setShowAddFilterDropdown(!showAddFilterDropdown)}
-                            className="flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-bold text-primary-600 dark:text-primary-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all shadow-sm cursor-pointer"
+                            className="flex items-center gap-1.5 h-8 px-2.5 rounded-xl text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] bg-[#FBF9F5] dark:bg-slate-900 border border-[#D6CDBC] dark:border-slate-800 hover:border-[#B9955B] transition-all shadow-warm-xs cursor-pointer"
                           >
-                            <Plus size={14} />
-                            <span>Add Filter</span>
+                            <SlidersHorizontal size={12} className="text-[#B9955B]" />
+                            <span>Parameters</span>
                           </button>
 
                           {showAddFilterDropdown && (
                             <div className="absolute top-full left-0 mt-2 w-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-50 overflow-hidden py-1 animate-in fade-in zoom-in duration-200 origin-top-left">
-                              <div className="px-3 py-2 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 dark:border-slate-800 mb-1">Filter By</div>
+                              <div className="px-3 py-2 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 dark:border-slate-800 mb-1">Query Parameters</div>
                               {[
                                 { id: 'employees', label: 'Employees' },
                                 { id: 'teams', label: 'Teams' },
@@ -2714,12 +2715,12 @@ const ScreenshotCard = memo(({ id, employeeId, employee, timestamp, image, isBlu
                         <select
                           value={sortOrder}
                           onChange={(e) => setSortOrder(e.target.value)}
-                          className="appearance-none h-9 pl-3 pr-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-primary-600 dark:text-primary-400 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition-all focus:outline-none focus:ring-2 focus:ring-primary-500/10"
+                          className="appearance-none h-8 pl-2.5 pr-7 bg-[#FBF9F5] dark:bg-slate-900 border border-[#D6CDBC] dark:border-slate-800 rounded-xl text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] hover:border-[#B9955B] cursor-pointer transition-all focus:outline-none"
                         >
                           <option value="newest">Newest</option>
                           <option value="oldest">Oldest</option>
                         </select>
-                        <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-primary-600 dark:text-primary-400 pointer-events-none" />
+                        <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#777367] pointer-events-none" />
                       </div>
 </div>
                     </div>
@@ -2780,32 +2781,32 @@ const ScreenshotCard = memo(({ id, employeeId, employee, timestamp, image, isBlu
                   <>
                     {/* Selection & Bulk Actions Bar */}
                     {role !== 'EMPLOYEE' && (
-                      <div className="flex flex-wrap items-center gap-4 bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-[1.5rem] border border-slate-200 dark:border-slate-800 shadow-sm animate-in slide-in-from-top duration-300">
+                      <div className="flex flex-wrap items-center gap-2.5 bg-[#FBF9F5] dark:bg-slate-900 px-3.5 py-2 rounded-xl border border-[#D6CDBC] dark:border-slate-800 shadow-warm-xs">
                         {role === 'ADMIN' && (
                           <>
                             <button
                               onClick={toggleSelectionMode}
                               className={cn(
-                                "h-9 px-3.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border cursor-pointer",
+                                "h-8 px-2.5 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5 border cursor-pointer",
                                 isSelectionMode
                                   ? "bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-500/20 shadow-inner"
-                                  : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm"
+                                  : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-xs"
                               )}
                             >
-                              <CheckSquare size={15} />
+                              <CheckSquare size={13} />
                               <span>{isSelectionMode ? 'Cancel Selection' : 'Select Mode'}</span>
                             </button>
 
                             {isSelectionMode && (
-                              <div className="flex items-center gap-3 animate-in fade-in slide-in-from-left duration-300 w-full sm:w-auto">
+                              <div className="flex items-center gap-2 w-full sm:w-auto">
                                 <button
                                   onClick={handleSelectAllScreenshots}
-                                  className="px-5 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-sm font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-all border border-transparent shadow-sm"
+                                  className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg text-[11px] font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-all cursor-pointer"
                                 >
                                   Select All
                                 </button>
-                                <div className="h-6 w-[1px] bg-slate-200 dark:bg-slate-800 mx-1" />
-                                <span className="text-sm font-bold text-slate-500 dark:text-slate-400">
+                                <div className="h-4 w-[1px] bg-slate-200 dark:bg-slate-800" />
+                                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                                   {selectedIds.length} Selected
                                 </span>
                                 <button
@@ -2813,9 +2814,9 @@ const ScreenshotCard = memo(({ id, employeeId, employee, timestamp, image, isBlu
                                     if (selectedIds.length > 0) setIsBulkDeleteModalOpen(true);
                                   }}
                                   disabled={selectedIds.length === 0 || isBulkDeleting}
-                                  className="ml-auto px-6 py-2.5 bg-rose-500 hover:bg-rose-600 disabled:opacity-50 text-white rounded-xl text-sm font-bold shadow-lg shadow-rose-500/20 transition-all flex items-center gap-2 active:scale-95"
+                                  className="ml-auto px-3 py-1.5 bg-rose-500 hover:bg-rose-600 disabled:opacity-50 text-white rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5 active:scale-95 cursor-pointer"
                                 >
-                                  {isBulkDeleting ? <RefreshCw size={18} className="animate-spin" /> : <Trash2 size={18} />}
+                                  {isBulkDeleting ? <RefreshCw size={13} className="animate-spin" /> : <Trash2 size={13} />}
                                   <span>Delete Selected</span>
                                 </button>
                               </div>
@@ -2824,18 +2825,18 @@ const ScreenshotCard = memo(({ id, employeeId, employee, timestamp, image, isBlu
                         )}
 
                         {role !== 'EMPLOYEE' && (
-                          <div className="ml-auto flex items-center gap-2 bg-slate-50 dark:bg-slate-800/50 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 min-h-[40px]">
-                            <span className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wide">Global Blur</span>
+                          <div className="ml-auto flex items-center gap-2 bg-[#EEE8DD]/60 dark:bg-slate-800/50 px-2.5 py-1 rounded-lg border border-[#D6CDBC] dark:border-slate-700">
+                            <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wide">Global Blur</span>
                             <button
                               onClick={() => { setGlobalBlur(!globalBlur); updateSetting('globalBlur', !globalBlur); }}
                               className={cn(
-                                "relative h-5 w-9 flex-shrink-0 rounded-full transition-colors duration-300 focus:outline-none",
-                                globalBlur ? "bg-emerald-500" : "bg-slate-200 dark:bg-slate-700"
+                                "relative h-4 w-8 flex-shrink-0 rounded-full transition-colors duration-300 focus:outline-none cursor-pointer",
+                                globalBlur ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"
                               )}
                             >
                               <span
                                 className={cn(
-                                  "block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform duration-300",
+                                  "block h-3 w-3 transform rounded-full bg-white shadow-sm transition-transform duration-300",
                                   globalBlur ? "translate-x-4" : "translate-x-0.5"
                                 )}
                               />

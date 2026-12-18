@@ -584,16 +584,16 @@ export function TimeAndAttendance() {
 
                                         return (
                                             <tr key={idx} className="bg-[#F5F1E9] dark:bg-[#1E2419] hover:bg-[#EAE2D3] dark:hover:bg-[#252B20] transition-colors border-b border-[#D6CDBC]/50">
-                                                <td className="px-6 py-5">
-                                                    <div className="flex items-center gap-3">
-                                                        <div className={`h-9 w-9 rounded-xl flex items-center justify-center text-xs font-bold border border-[#E5DED2] dark:border-[#384232] bg-[#EEE8DD] dark:bg-[#252B20] text-[#30382B] dark:text-[#F5F1E9]`}>
+                                                <td className="px-4 py-2">
+                                                    <div className="flex items-center gap-2.5">
+                                                        <div className="h-7 w-7 rounded-lg flex items-center justify-center text-[10px] font-bold border border-[#E5DED2] dark:border-[#384232] bg-[#EEE8DD] dark:bg-[#252B20] text-[#30382B] dark:text-[#F5F1E9] shrink-0">
                                                             {(emp.fullName || emp.name || '??').split(' ').map(n => n[0]).join('').toUpperCase()}
                                                         </div>
-                                                        <div>
+                                                        <div className="leading-tight">
                                                             <div className="flex items-center gap-1.5">
                                                                 <span className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">{emp.fullName || emp.name || 'Unknown'}</span>
                                                                 {emp.role && emp.role !== 'EMPLOYEE' && (
-                                                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-[#B9955B]/15 text-[#B9955B] dark:bg-[#B9955B]/25 dark:text-[#D3B98D] border border-[#B9955B]/30">
+                                                                    <span className="px-1 py-0.2 rounded text-[8px] font-bold uppercase tracking-wider bg-[#B9955B]/15 text-[#B9955B] dark:bg-[#B9955B]/25 dark:text-[#D3B98D] border border-[#B9955B]/30">
                                                                         {emp.role}
                                                                     </span>
                                                                 )}
@@ -608,15 +608,15 @@ export function TimeAndAttendance() {
                                                     const dayStr = format(date, 'yyyy-MM-dd');
                                                     const hasAttended = empTimesheets.some(t => isDayAttended(t, dayStr));
                                                     return (
-                                                        <td key={i} className="px-3 py-5 text-center">
+                                                        <td key={i} className="px-2 py-2 text-center">
                                                             <div
-                                                                className={`h-5 w-5 rounded-full mx-auto transition-all ${hasAttended ? 'bg-[#5E7D64] shadow-sm shadow-emerald-500/30 ring-2 ring-emerald-600/20' : 'border border-[#D6CDBC] dark:border-[#384232]'}`}
+                                                                className={`h-4 w-4 rounded-full mx-auto transition-all ${hasAttended ? 'bg-[#5E7D64] shadow-sm shadow-emerald-500/30 ring-2 ring-emerald-600/20' : 'border border-[#D6CDBC] dark:border-[#384232]'}`}
                                                                 title={hasAttended ? `${emp.fullName || emp.name}: Present on ${format(date, 'MMM dd')}` : `Not Present`}
                                                             />
                                                         </td>
                                                     );
                                                 })}
-                                                <td className="px-6 py-5 text-center">
+                                                <td className="px-4 py-2 text-center">
                                                     <span className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">
                                                         {attendedDaysCount}/7
                                                     </span>
@@ -625,7 +625,7 @@ export function TimeAndAttendance() {
                                         );
                                     })}
                                 <tr className="bg-[#E5DDCF]/50 dark:bg-[#1E2419]/50 border-t border-[#D6CDBC] dark:border-[#384232]">
-                                    <td className="px-6 py-4"><span className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-widest">Total Count</span></td>
+                                    <td className="px-4 py-2"><span className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-widest">Total Count</span></td>
                                     {gridDays.map((date, i) => {
                                         const dayStr = format(date, 'yyyy-MM-dd');
                                         const matrixEmps = filteredEmployees.filter(emp => (emp.role || 'EMPLOYEE').toUpperCase() !== 'ADMIN');
@@ -633,10 +633,10 @@ export function TimeAndAttendance() {
                                             timesheets.some(t => t.employeeId === emp.id && isDayAttended(t, dayStr))
                                         ).length;
                                         return (
-                                            <td key={i} className="px-3 py-4 text-center text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">{count}</td>
+                                            <td key={i} className="px-2 py-2 text-center text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">{count}</td>
                                         );
                                     })}
-                                    <td className="px-6 py-4 text-center text-xs font-bold text-[#B9955B] dark:text-[#D3B98D]">
+                                    <td className="px-4 py-2 text-center text-xs font-bold text-[#B9955B] dark:text-[#D3B98D]">
                                         {(() => {
                                             const matrixEmps = filteredEmployees.filter(emp => (emp.role || 'EMPLOYEE').toUpperCase() !== 'ADMIN');
                                             const grandTotal = gridDays.reduce((acc, gd) => {
@@ -653,14 +653,14 @@ export function TimeAndAttendance() {
                         </table>
                     </div>
                     {/* Shift Status Preview (Integrated from Alerts) */}
-                    <div className="mt-8 bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden">
-                        <div className="p-6 border-b border-[#D6CDBC] dark:border-[#384232] bg-[#E5DDCF]/50 dark:bg-[#1E2419] flex items-center justify-between">
+                    <div className="mt-4 bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden">
+                        <div className="px-4 py-3 border-b border-[#D6CDBC] dark:border-[#384232] bg-[#E5DDCF]/50 dark:bg-[#1E2419] flex items-center justify-between">
                             <div>
                                 <h3 className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-[0.2em]">Shift Compliance Preview</h3>
-                                <p className="text-xs font-bold text-[#777367] dark:text-[#B8B3A7]">Real-time status based on Alerts & Scheduling settings</p>
+                                <p className="text-[11px] font-semibold text-[#777367] dark:text-[#B8B3A7]">Real-time status based on Alerts &amp; Scheduling settings</p>
                             </div>
-                            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EAEFEA] dark:bg-[#1E2B20] text-[#5E7D64] dark:text-[#8BB394] border border-[#C5D7C7] dark:border-[#325238] font-bold text-[10px] uppercase tracking-wider">
-                                <Zap size={14} /> Live
+                            <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EAEFEA] dark:bg-[#1E2B20] text-[#5E7D64] dark:text-[#8BB394] border border-[#C5D7C7] dark:border-[#325238] font-bold text-[10px] uppercase tracking-wider">
+                                <Zap size={12} /> Live
                             </div>
                         </div>
 
@@ -668,10 +668,10 @@ export function TimeAndAttendance() {
                             <table className="w-full text-left">
                                 <thead className="bg-[#E5DDCF]/60 dark:bg-[#1E2419] text-[#777367] dark:text-[#B8B3A7] font-bold text-[10px] uppercase tracking-wider border-b border-[#D6CDBC] dark:border-[#384232]">
                                     <tr>
-                                        <th className="px-8 py-4">Employee</th>
-                                        <th className="px-8 py-4">Scheduled</th>
-                                        <th className="px-8 py-4">Actual</th>
-                                        <th className="px-8 py-4">Status & Alerts</th>
+                                        <th className="px-4 py-2.5">Employee</th>
+                                        <th className="px-4 py-2.5">Scheduled</th>
+                                        <th className="px-4 py-2.5">Actual</th>
+                                        <th className="px-4 py-2.5">Status &amp; Alerts</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-[#D6CDBC]/50 dark:divide-[#384232]">
@@ -731,18 +731,18 @@ export function TimeAndAttendance() {
 
                                             return (
                                                 <tr key={emp.id} className="hover:bg-[#F5F1E9]/60 dark:hover:bg-[#1E2419]/60 transition-colors">
-                                                    <td className="px-8 py-5">
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="h-9 w-9 rounded-xl bg-[#EEE8DD] dark:bg-[#252B20] border border-[#E5DED2] dark:border-[#384232] flex items-center justify-center text-xs font-bold text-[#30382B] dark:text-[#F5F1E9]">
+                                                    <td className="px-4 py-2">
+                                                        <div className="flex items-center gap-2.5">
+                                                            <div className="h-7 w-7 rounded-lg bg-[#EEE8DD] dark:bg-[#252B20] border border-[#E5DED2] dark:border-[#384232] flex items-center justify-center text-[10px] font-bold text-[#30382B] dark:text-[#F5F1E9] shrink-0">
                                                                 {(emp.fullName || emp.name || '??').split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
                                                             </div>
-                                                            <div>
+                                                            <div className="leading-tight">
                                                                 <span className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">{emp.fullName || emp.name}</span>
                                                                 <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7]">{typeof emp.team === 'object' ? (emp.team?.name || 'General') : (emp.team || 'General')}</p>
                                                             </div>
                                                         </div>
                                                     </td>
-                                                    <td className="px-8 py-5 text-xs font-bold text-[#777367] dark:text-[#B8B3A7]">
+                                                    <td className="px-4 py-2 text-xs font-bold text-[#777367] dark:text-[#B8B3A7]">
                                                         {scheduledText}
                                                     </td>
                                                     <td className="px-8 py-5 text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">

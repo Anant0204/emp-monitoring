@@ -134,6 +134,7 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
         workZoneId: '',
         computerType: 'PERSONAL',
         role: 'EMPLOYEE',
+        speciality: '',
         password: '',
         dailyRate: '',
         status: 'INVITED',
@@ -253,6 +254,7 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                     ? (singleForm.workZoneId || null)
                     : null,
                 computerType: singleForm.computerType || 'PERSONAL',
+                speciality: singleForm.speciality ? singleForm.speciality.trim() : null,
                 role: singleForm.role || 'EMPLOYEE',
                 status: chosenStatus,
                 organizationId: resolvedOrgId
@@ -488,6 +490,7 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                             location: 'Office',
                                             computerType: 'PERSONAL',
                                             role: 'EMPLOYEE',
+                                            speciality: '',
                                             password: '',
                                             dailyRate: '',
                                             status: 'INVITED'
@@ -533,6 +536,19 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                                 className="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-primary-500 transition-all"
                                             />
                                         </div>
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1">
+                                            Speciality / Skillset
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="e.g. React Developer, UI/UX Designer, QA Engineer"
+                                            value={singleForm.speciality}
+                                            onChange={(e) => setSingleForm({ ...singleForm, speciality: e.target.value })}
+                                            className="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-primary-500 transition-all"
+                                        />
                                     </div>
 
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

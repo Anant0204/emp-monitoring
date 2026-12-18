@@ -309,6 +309,7 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
         fullName: '',
         email: '',
         role: 'EMPLOYEE',
+        speciality: '',
         teamId: '',
         workMode: 'Remote',
         workZoneId: '',
@@ -351,6 +352,7 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
                 fullName: employee.name || employee.fullName || '',
                 email: employee.email || '',
                 role: (employee.role || 'EMPLOYEE').toUpperCase(),
+                speciality: employee.speciality || '',
                 teamId: employee.teamId || '',
                 workMode: resolvedWorkMode,
                 workZoneId: employee.workZoneId || '',
@@ -460,6 +462,16 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
                             <option value="DEACTIVATED" className="bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9]">Deactivated</option>
                         </select>
                     </div>
+                </div>
+                <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider px-1">Speciality</label>
+                    <input
+                        type="text"
+                        placeholder="e.g. React Developer, UI/UX Designer, QA Engineer"
+                        value={formData.speciality}
+                        onChange={(e) => setFormData({ ...formData, speciality: e.target.value })}
+                        className="w-full h-11 px-4 rounded-xl border border-[#E5DED2] dark:border-[#384232] bg-[#F5F1E9] dark:bg-[#1E2419] text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] outline-none focus:border-[#B9955B] transition-all"
+                    />
                 </div>
                 <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 px-1">
@@ -1169,20 +1181,20 @@ const EmployeeRow = ({ employee, onEdit, onDelete, onTransparencyClick, visibleC
                 onClick={() => navigate(`${rolePath}/employees/${employee.id}`)}
             >
                 {visibleColumns.includes('User') && (
-                    <td className="px-6 py-4">
-                        <div className="flex items-center gap-3.5">
-                            <div className="h-10 w-10 shrink-0 rounded-xl bg-[#EEE8DD] dark:bg-[#1E2419] text-[#30382B] dark:text-[#D3B98D] border border-[#D6CDBC] dark:border-[#384232] flex items-center justify-center font-bold text-xs tracking-wider shadow-warm-xs">
+                    <td className="px-4 py-2">
+                        <div className="flex items-center gap-2.5">
+                            <div className="h-7 w-7 shrink-0 rounded-lg bg-[#EEE8DD] dark:bg-[#1E2419] text-[#30382B] dark:text-[#D3B98D] border border-[#D6CDBC] dark:border-[#384232] flex items-center justify-center font-bold text-[10px] tracking-wider">
                                 {employee.avatar && !employee.avatar.includes('ui-avatars.com') ? (
-                                    <img src={employee.avatar} className="h-full w-full object-cover rounded-xl" alt="" />
+                                    <img src={employee.avatar} className="h-full w-full object-cover rounded-lg" alt="" />
                                 ) : (
                                     <span>{(employee.name || 'U').slice(0, 2).toUpperCase()}</span>
                                 )}
                             </div>
-                            <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2">
-                                    <p className="text-sm font-semibold text-[#29291F] dark:text-[#F5F1E9] truncate">{employee.name}</p>
+                            <div className="min-w-0 flex-1 leading-tight">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                    <p className="text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] truncate">{employee.name}</p>
                                     <span className={cn(
-                                        "px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border",
+                                        "px-1.5 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider border",
                                         (employee.role || 'EMPLOYEE').toUpperCase() === 'ADMIN'
                                             ? "bg-[#30382B] text-[#D3B98D] border-[#3C4536] dark:bg-[#30382B] dark:text-[#D3B98D] dark:border-[#44503C]"
                                             : (employee.role || 'EMPLOYEE').toUpperCase() === 'MANAGER'
@@ -1191,46 +1203,60 @@ const EmployeeRow = ({ employee, onEdit, onDelete, onTransparencyClick, visibleC
                                     )}>
                                         {(employee.role || 'EMPLOYEE').toUpperCase()}
                                     </span>
+                                    {employee.speciality && (
+                                        <span className="px-1.5 py-0.2 rounded bg-[#5E7D64]/12 text-[#5E7D64] dark:text-[#8BB394] border border-[#5E7D64]/25 text-[9px] font-bold truncate max-w-[140px]">
+                                            {employee.speciality}
+                                        </span>
+                                    )}
                                 </div>
-                                <p className="text-[11px] font-medium text-[#777367] dark:text-[#B8B3A7]">{employee.email}</p>
+                                <p className="text-[10px] font-medium text-[#777367] dark:text-[#B8B3A7]">{employee.email}</p>
                             </div>
                         </div>
                     </td>
                 )}
                 {visibleColumns.includes('Team') && (
-                    <td className="px-6 py-4">
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-[#EEE8DD]/60 dark:bg-[#1E2419] border border-[#D6CDBC]/60 dark:border-[#384232] text-xs font-semibold text-[#30382B] dark:text-[#E8E2D5] shadow-2xs">
+                    <td className="px-4 py-2">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#EEE8DD]/60 dark:bg-[#1E2419] border border-[#D6CDBC]/60 dark:border-[#384232] text-[11px] font-semibold text-[#30382B] dark:text-[#E8E2D5]">
                             {typeof employee.team === 'object' ? (employee.team?.name || 'No Team') : (employee.team || 'No Team')}
                         </span>
                     </td>
                 )}
+                <td className="px-4 py-2">
+                    {employee.speciality ? (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#5E7D64]/12 text-[#5E7D64] dark:text-[#8BB394] border border-[#5E7D64]/25 text-[10px] font-bold">
+                            {employee.speciality}
+                        </span>
+                    ) : (
+                        <span className="text-xs text-[#9E988A]">—</span>
+                    )}
+                </td>
                 {visibleColumns.includes('Location') && (
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-2">
                         <span className="text-xs font-medium text-[#777367] dark:text-[#B8B3A7]">{employee.location || 'Remote'}</span>
                     </td>
                 )}
                 {visibleColumns.includes('Work Time') && (
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-2">
                         <span className="text-xs font-medium text-[#29291F] dark:text-[#F5F1E9]">{workTimeDisplay}</span>
                     </td>
                 )}
                 {visibleColumns.includes('Manual Time') && (
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-2">
                         <span className="text-xs font-medium text-[#29291F] dark:text-[#F5F1E9]">0h 00m</span>
                     </td>
                 )}
                 {visibleColumns.includes('Computer Act.') && (
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-2">
                         <span className="text-xs font-medium text-[#29291F] dark:text-[#F5F1E9]">0h 00m</span>
                     </td>
                 )}
-                <td className="px-6 py-4">
-                    <span className={cn("inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider", badgeClass)}>
+                <td className="px-4 py-2">
+                    <span className={cn("inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider", badgeClass)}>
                         <span className={cn("h-1.5 w-1.5 rounded-full", dotClass)} />
                         {badgeText}
                     </span>
                 </td>
-                <td className="px-6 py-4 text-right relative">
+                <td className="px-4 py-2 text-right relative">
                     <div className="flex items-center justify-end gap-1.5">
                         <button
                             onClick={(e) => { e.stopPropagation(); navigate(`${rolePath}/employees/${employee.id}`); }}
@@ -1290,7 +1316,7 @@ export function EmployeeManagement() {
     const [activeTab, setActiveTab] = useState('All');
     const [searchQuery, setSearchQuery] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage] = useState(8);
+    const [itemsPerPage] = useState(25);
     const [visibleColumns, setVisibleColumns] = useState([
         'User', 'Team', 'Location', 'Productive', 'Unproductive', 'Neutral', 'Idle', 'Break', 'Utilization',
         'Agent Version', 'Created'
@@ -1324,7 +1350,8 @@ export function EmployeeManagement() {
         const teamName = typeof emp.team === 'object' ? emp.team?.name : emp.team;
         const matchesSearch = (emp.name?.toLowerCase() ?? '').includes(q) ||
             (teamName?.toLowerCase() ?? '').includes(q) ||
-            (emp.email?.toLowerCase() ?? '').includes(q);
+            (emp.email?.toLowerCase() ?? '').includes(q) ||
+            (emp.speciality?.toLowerCase() ?? '').includes(q);
         
         const liveStatus = (emp.status || '').toLowerCase();
         const accStatus = (emp.accountStatus || emp.status || '').toLowerCase();
@@ -1449,14 +1476,15 @@ export function EmployeeManagement() {
                     <table className="w-full text-left">
                         <thead className="hidden md:table-header-group">
                             <tr className="bg-[#EEE8DD]/40 dark:bg-[#1E2419] border-b border-[#E5DED2] dark:border-[#384232]">
-                                {visibleColumns.includes('User') && <th className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Employee</th>}
-                                {visibleColumns.includes('Team') && <th className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Team</th>}
-                                {visibleColumns.includes('Location') && <th className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Location</th>}
-                                {visibleColumns.includes('Work Time') && <th className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Work Time</th>}
-                                {visibleColumns.includes('Manual Time') && <th className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Manual Time</th>}
-                                {visibleColumns.includes('Computer Act.') && <th className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Computer Act.</th>}
-                                <th className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Status</th>
-                                <th className="px-6 py-3.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7] text-right">Action</th>
+                                {visibleColumns.includes('User') && <th className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Employee</th>}
+                                {visibleColumns.includes('Team') && <th className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Team</th>}
+                                <th className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Speciality</th>
+                                {visibleColumns.includes('Location') && <th className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Location</th>}
+                                {visibleColumns.includes('Work Time') && <th className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Work Time</th>}
+                                {visibleColumns.includes('Manual Time') && <th className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Manual Time</th>}
+                                {visibleColumns.includes('Computer Act.') && <th className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Computer Act.</th>}
+                                <th className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Status</th>
+                                <th className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7] text-right">Action</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-transparent md:divide-[#E5DED2]/60 dark:md:divide-[#384232]/60">

@@ -2,6 +2,33 @@
 @tailwind components;
 @tailwind utilities;
 
+@property --pie-sweep {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 360deg;
+}
+
+@keyframes pieClockwiseSweep {
+  from {
+    --pie-sweep: 0deg;
+  }
+  to {
+    --pie-sweep: 360deg;
+  }
+}
+
+.pie-clockwise-reveal {
+  animation: pieClockwiseSweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  -webkit-mask-image: conic-gradient(from 0deg, #000 var(--pie-sweep), transparent 0);
+  mask-image: conic-gradient(from 0deg, #000 var(--pie-sweep), transparent 0);
+}
+
+.gauge-clockwise-reveal {
+  animation: pieClockwiseSweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  -webkit-mask-image: conic-gradient(from 270deg, #000 var(--pie-sweep), transparent 0);
+  mask-image: conic-gradient(from 270deg, #000 var(--pie-sweep), transparent 0);
+}
+
 @layer utilities {
   @keyframes gradient-x {
     0%, 100% {
