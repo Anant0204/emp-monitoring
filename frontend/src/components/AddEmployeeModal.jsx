@@ -1,3 +1,4 @@
+import { currencySymbol } from '../utils/currency';
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -22,7 +23,7 @@ import {
     Shield,
     Eye,
     EyeOff,
-    IndianRupee
+    Banknote
 } from 'lucide-react';
 import { useEmployeeStore } from '../store/employeeStore';
 import { useTeamStore } from '../store/teamStore';
@@ -675,7 +676,7 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
 
                                         <div className="space-y-1.5">
                                             <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1">
-                                                Daily Rate (₹/day)
+                                                Daily Rate ({currencySymbol()}/day)
                                             </label>
                                             <div className="relative">
                                                 <input
@@ -687,7 +688,7 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                                     onChange={(e) => setSingleForm({ ...singleForm, dailyRate: e.target.value })}
                                                     className="w-full h-10 pl-7 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-primary-500 transition-all"
                                                 />
-                                                <IndianRupee size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                                                <Banknote size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                                             </div>
                                         </div>
                                     </div>

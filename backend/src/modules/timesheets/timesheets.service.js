@@ -7,6 +7,7 @@ const {
 } = require('../../utils/timesheetCalc');
 const { calculateDayPay, leaveDateKeys } = require('../../utils/dayPay');
 const { tzOffsetMinutes } = require('../../utils/orgTime');
+const { getOrgCurrency } = require('../../utils/orgCurrency');
 
 const timesheetsService = {
     /**
@@ -508,6 +509,7 @@ const timesheetsService = {
         const weekStart = mondayOf(weekInput || new Date());
         const timesheets = await timesheetsService.getWeeklyTimesheetsAll(organizationId, weekStart, options, requester);
 
+        const currency = await getOrgCurrency(organizationId);
         const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
         const headers = [
             'Employee Name',
@@ -518,12 +520,12 @@ const timesheetsService = {
             'Gross Hours',
             'Break Hours',
             'Total Hours',
-            'Daily Rate (INR)',
+            `Daily Rate (${currency})`,
             'Full Days',
             'Half Days',
             'Paid Leave Days',
             'Payable Days',
-            'Total Pay (INR)',
+            `Total Pay (${currency})`,
             'Status'
         ];
 

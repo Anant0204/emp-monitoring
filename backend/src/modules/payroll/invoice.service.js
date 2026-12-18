@@ -1,4 +1,5 @@
 const prisma = require('../../config/db');
+const { getOrgCurrency } = require('../../utils/orgCurrency');
 
 /**
  * Get all invoices for an organization
@@ -44,7 +45,7 @@ const createInvoice = async (organizationId, invoiceData) => {
     return await prisma.invoice.create({
         data: {
             ...dataWithoutConflicts,
-            currency: 'INR',
+            currency: await getOrgCurrency(organizationId),
             invoiceNumber,
             organizationId,
             dueDate: dueDateValue

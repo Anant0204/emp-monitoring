@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-    User, Mail, Users, MapPin, IndianRupee,
+    User, Mail, Users, MapPin, Banknote,
     Calendar, Clock, Shield, ArrowLeft,
     TrendingUp, Monitor, Globe, X
 } from 'lucide-react';
@@ -12,7 +12,7 @@ import activityService from '../services/activityService';
 import agentService from '../services/agentService';
 import api from '../services/apiClient';
 import { formatFriendlyDuration } from '../store/taskStore';
-import { formatINR } from '../utils/currency';
+import { formatMoney } from '../utils/currency';
 
 export function EmployeeProfile({ employeeId: propEmployeeId, isModal = false, onClose } = {}) {
     const { id: routeId } = useParams();
@@ -273,8 +273,8 @@ export function EmployeeProfile({ employeeId: propEmployeeId, isModal = false, o
                             <span>{employee.location || 'Remote'}</span>
                         </div>
                         <div className="flex items-center text-xs font-medium text-[#29291F] dark:text-[#E2E8DE]">
-                            <IndianRupee className="w-3.5 h-3.5 mr-2.5 text-[#B9955B] dark:text-[#D3B98D] shrink-0" />
-                            <span>{formatINR(employee.dailyRate)} / day</span>
+                            <Banknote className="w-3.5 h-3.5 mr-2.5 text-[#B9955B] dark:text-[#D3B98D] shrink-0" />
+                            <span>{formatMoney(employee.dailyRate)} / day</span>
                         </div>
                     </div>
                 </div>

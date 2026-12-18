@@ -1,3 +1,4 @@
+import { formatMoney } from '../utils/currency';
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import axios from 'axios';
 import {
@@ -1271,7 +1272,7 @@ export function RealTimeProvider({ children }) {
             empMetrics,
             topProductive: [...empMetrics].sort((a, b) => b.productivity - a.productivity).slice(0, 5),
             topUnproductive: [...empMetrics].sort((a, b) => a.productivity - b.productivity).slice(0, 5),
-            payroll: { total: totalPayroll, avgDailyRate, formatted: `₹${totalPayroll.toLocaleString('en-IN')}` },
+            payroll: { total: totalPayroll, avgDailyRate, formatted: formatMoney(totalPayroll) },
         };
     }, [state.employees, state.activityLogs, state.appUsageLogs, state.payrollData, state.selectedDate]);
 

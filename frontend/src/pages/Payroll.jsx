@@ -1,5 +1,5 @@
 import {
-    IndianRupee,
+    Banknote,
     FileText,
     Globe,
     UserCheck,
@@ -28,7 +28,7 @@ import {
 import { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import usePayrollStore from '../store/payrollStore';
-import { formatINR, formatINRPlain } from '../utils/currency';
+import { formatMoney, formatMoneyPlain, currencySymbol } from '../utils/currency';
 import { FilterDropdown } from '../components/FilterDropdown';
 import { GlobalCalendar } from '../components/GlobalCalendar';
 import { useFilterStore } from '../store/filterStore';
@@ -206,8 +206,8 @@ export function Payroll() {
             p.role,
             p.period || 'Current',
             `${p.payableDays ?? 0}`,
-            formatINRPlain(p.dailyRate || 0),
-            formatINRPlain(p.grossPay || 0),
+            formatMoneyPlain(p.dailyRate || 0),
+            formatMoneyPlain(p.grossPay || 0),
             p.status
         ]);
 
@@ -234,17 +234,17 @@ export function Payroll() {
         doc.text(`Employee: ${payslip.employee} (${payslip.role}${payslip.team ? ` • ${payslip.team}` : ''})`, 14, 28);
         doc.text(`Generated on: ${dateStr}`, 14, 34);
 
-        const grossFormatted = formatINRPlain(payslip.grossPay || 0);
-        const deductionsFormatted = `-${formatINRPlain(payslip.deductions || 0)}`;
+        const grossFormatted = formatMoneyPlain(payslip.grossPay || 0);
+        const deductionsFormatted = `-${formatMoneyPlain(payslip.deductions || 0)}`;
         const netFormatted = payslip.netPay !== undefined
-            ? formatINRPlain(payslip.netPay || 0)
+            ? formatMoneyPlain(payslip.netPay || 0)
             : grossFormatted;
 
         const rows = [
             ['Employee', payslip.employee],
             ['Role', payslip.role],
             ['Period', payslip.period || 'Current'],
-            ['Daily Rate', `${formatINRPlain(payslip.dailyRate || 0)}/day`],
+            ['Daily Rate', `${formatMoneyPlain(payslip.dailyRate || 0)}/day`],
             ['Paid Days', `${payslip.payableDays ?? 0} (${payslip.fullDays ?? 0} full, ${payslip.halfDays ?? 0} half, ${payslip.leaveDays ?? 0} leave)`],
             ['Hours Tracked', `${payslip.totalHours}h`],
             ['Gross Pay', grossFormatted],
@@ -269,10 +269,10 @@ export function Payroll() {
     const stats = useMemo(() => {
         if (summary) {
             return {
-                totalPayroll: formatINR(Math.round(summary.totalPayroll)),
-                avgHourly: formatINR(Math.round(summary.avgDailyRate || 0)),
-                outstanding: formatINR(storeInvoices.filter(i => i.status !== 'PAID').reduce((acc, i) => acc + (Number(i.amount) || 0), 0)),
-                profit: formatINR(Math.round(summary.totalPayroll * 0.6))
+                totalPayroll: formatMoney(summary.totalPayroll),
+                avgHourly: formatMoney(summary.avgDailyRate || 0),
+                outstanding: formatMoney(storeInvoices.filter(i => i.status !== 'PAID').reduce((acc, i) => acc + (Number(i.amount) || 0), 0)),
+                profit: formatMoney(summary.totalPayroll * 0.6)
             };
         }
 
@@ -283,10 +283,10 @@ export function Payroll() {
         const totalProfit = totalGross * 0.6; // Simple 60% markup simulation
 
         return {
-            totalPayroll: formatINR(Math.round(totalGross || 0)),
-            avgHourly: formatINR(Math.round(avgRate || 0)),
-            outstanding: formatINR(Math.round(totalOutstanding || 0)),
-            profit: formatINR(Math.round(totalProfit || 0))
+            totalPayroll: formatMoney(totalGross || 0),
+            avgHourly: formatMoney(avgRate || 0),
+            outstanding: formatMoney(totalOutstanding || 0),
+            profit: formatMoney(totalProfit || 0)
         };
     }, [payrollTimesheets, storeInvoices, summary]);
 
@@ -316,7 +316,7 @@ export function Payroll() {
 
             {/* Stats Overview */}
             <div className="grid gap-2.5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 animate-slide-up">
-                <StatCard title="Total Payroll" value={stats.totalPayroll} subValue="Next run: Feb 28" trend={summary?.trend || 5.2} icon={IndianRupee} color="bg-emerald-600 shadow-sm" accentClass="border-l-[#5E7D64]" />
+                <StatCard title="Total Payroll" value={stats.totalPayroll} subValue="Next run: Feb 28" trend={summary?.trend || 5.2} icon={Banknote} color="bg-emerald-600 shadow-sm" accentClass="border-l-[#5E7D64]" />
                 <StatCard title="Avg Daily Rate" value={stats.avgHourly} subValue={`Across ${employees.length} Staff`} trend={summary?.avgRateTrend || 1.2} icon={Clock} color="bg-blue-600 shadow-sm" accentClass="border-l-blue-500" />
                 <StatCard title="Outstanding Invoices" value={stats.outstanding} subValue={`${storeInvoices.filter(i => i.status !== 'PAID').length} Clients Pending`} trend={-8} icon={Receipt} color="bg-amber-500 shadow-sm" accentClass="border-l-[#B9955B]" />
                 <StatCard title="Net Profit est." value={stats.profit} subValue="Based on 60% Margin" trend={12} icon={TrendingUp} color="bg-purple-600 shadow-sm" accentClass="border-l-purple-500" />
@@ -345,7 +345,7 @@ export function Payroll() {
                                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                                         <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12, fontWeight: 600 }} stroke="#94a3b8" />
                                         <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }} />
-                                        <Area type="monotone" dataKey="earnings" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorEarnings)" name="Cost (₹)" />
+                                        <Area type="monotone" dataKey="earnings" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorEarnings)" name={`Cost (${currencySymbol()})`} />
                                         <Area type="monotone" dataKey="hours" stroke="#3b82f6" strokeWidth={3} fillOpacity={1} fill="url(#colorHours)" name="Hours" />
                                     </AreaChart>
                                 </ResponsiveContainer>
@@ -413,7 +413,7 @@ export function Payroll() {
                                             </td>
                                              <td className="px-0 py-1 md:px-4 md:py-2 text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums block md:table-cell">
                                                 <span className="md:hidden opacity-50 uppercase mr-2 text-[9px] font-bold">Gross:</span>
-                                                {formatINR(row.grossPay || 0)}
+                                                {formatMoney(row.grossPay || 0)}
                                             </td>
                                             <td className="px-0 py-1.5 md:px-4 md:py-2 block md:table-cell">
                                                 {(() => {
@@ -514,7 +514,7 @@ export function Payroll() {
                                     </div>
                                     <div className="text-right shrink-0 ml-4">
                                         <p className="font-black text-sm md:text-base text-slate-900 dark:text-white">
-                                            {typeof inv.amount === 'string' ? inv.amount : formatINR(inv.amount || 0)}
+                                            {typeof inv.amount === 'string' ? inv.amount : formatMoney(inv.amount || 0)}
                                         </p>
                                         <p className={cn("text-[9px] md:text-[10px] font-bold uppercase tracking-wider",
                                             inv.status === 'PAID' ? "text-emerald-500" :
@@ -582,7 +582,7 @@ export function Payroll() {
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label className="text-[10px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider mb-1.5 block">Amount (₹)</label>
+                                    <label className="text-[10px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider mb-1.5 block">Amount ({currencySymbol()})</label>
                                     <input 
                                         type="number" 
                                         placeholder="0.00"
@@ -666,7 +666,7 @@ export function Payroll() {
                                 </div>
                                 <div className="p-3.5 rounded-xl bg-[#EEE8DD]/50 dark:bg-[#252B20] border border-[#E5DED2]/80 dark:border-[#384232]/80 shadow-warm-xs">
                                     <p className="text-[10px] md:text-[11px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider mb-1">Daily Rate</p>
-                                    <p className="text-xs md:text-sm font-bold text-[#29291F] dark:text-[#F5F1E9]">{formatINR(selectedPayslip.dailyRate || 0)}/day</p>
+                                    <p className="text-xs md:text-sm font-bold text-[#29291F] dark:text-[#F5F1E9]">{formatMoney(selectedPayslip.dailyRate || 0)}/day</p>
                                 </div>
                                 <div className="p-3.5 rounded-xl bg-[#EEE8DD]/50 dark:bg-[#252B20] border border-[#E5DED2]/80 dark:border-[#384232]/80 shadow-warm-xs">
                                     <p className="text-[10px] md:text-[11px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider mb-1">Paid Days</p>
@@ -682,12 +682,12 @@ export function Payroll() {
                             <div className="space-y-1">
                                 <p className="text-[10px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider px-1 mb-2">Earnings Breakdown</p>
                                 <div className="flex justify-between items-center py-2.5 border-b border-[#E5DED2]/80 dark:border-[#384232]/80">
-                                    <span className="text-xs md:text-sm font-semibold text-[#777367] dark:text-[#B8B3A7]">Gross Pay ({selectedPayslip.payableDays ?? 0} days × {formatINR(selectedPayslip.dailyRate || 0)}/day)</span>
-                                    <span className="text-xs md:text-sm font-bold text-[#29291F] dark:text-[#F5F1E9]">{formatINR(selectedPayslip.grossPay || 0)}</span>
+                                    <span className="text-xs md:text-sm font-semibold text-[#777367] dark:text-[#B8B3A7]">Gross Pay ({selectedPayslip.payableDays ?? 0} days × {formatMoney(selectedPayslip.dailyRate || 0)}/day)</span>
+                                    <span className="text-xs md:text-sm font-bold text-[#29291F] dark:text-[#F5F1E9]">{formatMoney(selectedPayslip.grossPay || 0)}</span>
                                 </div>
                                 <div className="flex justify-between items-center py-2.5 border-b border-[#E5DED2]/80 dark:border-[#384232]/80 text-rose-600 dark:text-rose-400">
                                     <span className="text-xs md:text-sm font-bold uppercase tracking-tight">Tax Deductions (20%)</span>
-                                    <span className="text-xs md:text-sm font-bold">-{formatINR(selectedPayslip.deductions || 0)}</span>
+                                    <span className="text-xs md:text-sm font-bold">-{formatMoney(selectedPayslip.deductions || 0)}</span>
                                 </div>
                             </div>
 
@@ -695,7 +695,7 @@ export function Payroll() {
                             <div className="p-4 md:p-5 rounded-2xl bg-[#161C14] border border-[#C9A96E]/40 text-[#F5F1E9] flex flex-row justify-between items-center shadow-xl">
                                 <div>
                                     <p className="text-[10px] font-bold text-[#C9A96E] uppercase tracking-[0.2em] mb-1">Net Payable</p>
-                                    <p className="text-2xl md:text-3xl font-serif font-black text-[#F5F1E9]">{formatINR(selectedPayslip.netPay || 0)}</p>
+                                    <p className="text-2xl md:text-3xl font-serif font-black text-[#F5F1E9]">{formatMoney(selectedPayslip.netPay || 0)}</p>
                                 </div>
                                 <button
                                     onClick={() => handleDownloadIndividualPayslip(selectedPayslip)}

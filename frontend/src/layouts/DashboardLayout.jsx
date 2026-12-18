@@ -3,10 +3,23 @@ import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { LocationTracker } from '../components/LocationTracker';
 import { ScreenRecordingBanner } from '../components/common/ScreenRecordingBanner';
+import { useCurrencyStore } from '../store/currencyStore';
+import { useRealTime } from '../hooks/RealTimeContext';
 
 export function DashboardLayout({ children }) {
     const [collapsed, setCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
+
+    // The organization currency: loaded once, and again when an admin changes it
+    const currency = useCurrencyStore((s) => s.currency);
+    const loadCurrency = useCurrencyStore((s) => s.load);
+    const { socket } = useRealTime();
+    useEffect(() => { loadCurrency(); }, [loadCurrency]);
+    useEffect(() => {
+        if (!socket) return undefined;
+        socket.on('currency:update', loadCurrency);
+        return () => socket.off('currency:update', loadCurrency);
+    }, [socket, loadCurrency]);
 
     useEffect(() => {
         const handleKeyDown = (e) => {
@@ -65,7 +78,8 @@ export function DashboardLayout({ children }) {
             >
                 <Header onMenuClick={() => setMobileOpen(true)} />
                 <main className="flex-1 p-3 sm:p-4 md:p-6 lg:p-8 overflow-y-auto scrollbar-thin bg-[#F5F1E9] dark:bg-[#1A1F18] max-w-full overflow-x-hidden">
-                    <div className="mx-auto max-w-7xl pb-16 w-full">
+                    {/* key: the pages start fresh when the currency changes, so every amount is read again */}
+                    <div key={currency} className="mx-auto max-w-7xl pb-16 w-full">
                         {children}
                     </div>
                 </main>

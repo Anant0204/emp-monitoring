@@ -1,6 +1,7 @@
 const prisma = require('../../config/db');
 const { resolveEmployeePresence } = require('../../utils/presenceStatus');
-const { formatINR } = require('../../utils/money');
+const { formatMoney } = require('../../utils/money');
+const { getOrgCurrency } = require('../../utils/orgCurrency');
 
 const activityService = {
     createActivityLog: async (data) => {
@@ -506,6 +507,7 @@ const activityService = {
     },
 
     getTimelineReport: async (organizationId, dateStr = null, employeeId = null, teamId = null, requester = null) => {
+        const currency = await getOrgCurrency(organizationId);
         const targetDate = dateStr ? new Date(dateStr) : new Date();
         const startOfDay = new Date(targetDate);
         startOfDay.setHours(0, 0, 0, 0);
@@ -938,7 +940,7 @@ const activityService = {
             const rate = p.billableRate > 0 ? p.billableRate : 0;
             const costVal = (hours / 8) * rate;
             totalOrgCost += costVal;
-            const costFormatted = formatINR(costVal);
+            const costFormatted = formatMoney(costVal, currency);
 
             return {
                 id: p.id,
@@ -951,7 +953,7 @@ const activityService = {
             };
         });
 
-        const totalBillableCost = formatINR(totalOrgCost);
+        const totalBillableCost = formatMoney(totalOrgCost, currency);
 
         const projectsSummary = {
             totalBillableCost,

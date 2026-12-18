@@ -8,7 +8,7 @@ import {
     CheckCircle2,
     XCircle,
     Clock,
-    IndianRupee,
+    Banknote,
     Calendar,
     Download,
     History,
@@ -363,7 +363,7 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                                     </div>
 
                                     <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
-                                        <IndianRupee size={14} className="text-[#5E7D64] dark:text-[#8BB394]" />
+                                        <Banknote size={14} className="text-[#5E7D64] dark:text-[#8BB394]" />
                                         <div>
                                             <div className="text-[9px] uppercase font-bold text-[#777367] dark:text-[#B8B3A7] tracking-wider leading-none">Total Pay</div>
                                             <div className="text-xs font-bold text-[#5E7D64] dark:text-[#8BB394] tabular-nums mt-0.5">{fmtMoney(data.totalPay)}</div>

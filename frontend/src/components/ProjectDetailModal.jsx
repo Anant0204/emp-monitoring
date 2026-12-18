@@ -9,7 +9,7 @@ import {
     Target
 } from 'lucide-react';
 import { cn } from '../utils/cn';
-import { formatINR } from '../utils/currency';
+import { formatMoney } from '../utils/currency';
 import { useAuthStore } from '../store/authStore';
 import { projectStatusLabel, formatProjectDate, isProjectOverdue } from '../utils/projectStatus';
 
@@ -78,14 +78,14 @@ export function ProjectDetailModal({ isOpen, onClose, project }) {
                         <div className="bg-[#EEE8DD]/50 dark:bg-[#1E2419] p-3 rounded-xl border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#30382B] dark:border-l-[#D3B98D]">
                             <span className="text-[9px] font-bold text-[#8C8270] dark:text-[#9E9789] uppercase tracking-wider block mb-0.5">Budget</span>
                             <div className="flex items-end gap-1">
-                                <span className="text-base font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums">{formatINR(Number(project.totalCosts) || 0)}</span>
+                                <span className="text-base font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums">{formatMoney(Number(project.totalCosts) || 0)}</span>
                                 <span className="text-[10px] font-semibold text-[#8C8270] dark:text-[#9E9789] mb-0.5">Total</span>
                             </div>
                         </div>
                         <div className="bg-emerald-50/40 dark:bg-emerald-950/20 p-3 rounded-xl border border-emerald-200/50 dark:border-emerald-800/40 border-l-[3px] border-l-[#5E7D64]">
                             <span className="text-[9px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider block mb-0.5">Bill Rate</span>
                             <div className="flex items-end gap-1">
-                                <span className="text-base font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">{formatINR(project.billRate || 0)}</span>
+                                <span className="text-base font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">{formatMoney(project.billRate || 0)}</span>
                                 <span className="text-[10px] font-semibold text-emerald-600/70 dark:text-emerald-500/70 mb-0.5">/ day</span>
                             </div>
                         </div>

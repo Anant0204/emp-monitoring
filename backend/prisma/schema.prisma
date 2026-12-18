@@ -33,6 +33,8 @@ model Organization {
   industry                String?
   organizationSize        String?
   timeZone                String                   @default("UTC")
+  // Currency of every stored amount (rates, budgets, pay, invoices). Changed only by an admin, with a one-time conversion.
+  currency                String                   @default("INR")
   workStartTime           String                   @default("09:00")
   workEndTime             String                   @default("18:00")
   workDays                String                   @default("Monday,Tuesday,Wednesday,Thursday,Friday")
@@ -77,6 +79,7 @@ model Organization {
   aiSetting               AiSetting?
   aiUsageLogs             AiUsageLog[]
   aiSummarySetting        AiSummarySetting?
+  currencyChanges         CurrencyChange[]
 
   @@map("organizations")
 }
@@ -1134,4 +1137,21 @@ model AiSummarySetting {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@map("ai_summary_settings")
+}
+
+// Every currency switch: who, when, the rate used and how many records were converted
+model CurrencyChange {
+  id             String       @id @default(uuid())
+  organizationId String
+  fromCurrency   String
+  toCurrency     String
+  rate           Float
+  changedById    String?
+  changedByName  String?
+  details        String?      @db.Text
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@map("currency_changes")
 }

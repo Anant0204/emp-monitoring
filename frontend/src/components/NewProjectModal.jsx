@@ -1,3 +1,4 @@
+import { currencySymbol } from '../utils/currency';
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, Check, Users, Search } from 'lucide-react';
 import { useProjectStore } from '../store/projectStore';
@@ -217,10 +218,10 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
                             <div className="grid grid-cols-2 gap-2.5">
                                 <div className="space-y-1">
                                     <label className="text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] block">
-                                        Bill Rate (₹/day)
+                                        Bill Rate ({currencySymbol()}/day)
                                     </label>
                                     <div className="relative">
-                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#777367] font-bold text-xs">₹</span>
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#777367] font-bold text-xs">{currencySymbol()}</span>
                                         <input
                                             type="number"
                                             min="0"
@@ -233,10 +234,10 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
                                 </div>
                                 <div className="space-y-1">
                                     <label className="text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] block">
-                                        Estimated Costs (₹)
+                                        Estimated Costs ({currencySymbol()})
                                     </label>
                                     <div className="relative">
-                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#777367] font-bold text-xs">₹</span>
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#777367] font-bold text-xs">{currencySymbol()}</span>
                                         <input
                                             type="number"
                                             min="0"

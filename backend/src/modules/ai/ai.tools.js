@@ -2,6 +2,7 @@
 // admin's own organization (the id comes from the login, never from the model),
 // and each data type works only while the admin has it switched on.
 const prisma = require('../../config/db');
+const { getOrgCurrency } = require('../../utils/orgCurrency');
 const dashboardService = require('../dashboard/dashboard.service');
 
 const MAX_DAYS = 92;
@@ -235,14 +236,14 @@ const TOOLS = [
     {
         name: 'get_pay_and_budgets',
         flag: 'allowPayroll',
-        description: 'Daily pay rates of employees (in Indian rupees per day) and budgets (INR) and daily billing rates (INR per day) of projects.',
+        description: "Daily pay rates of employees and budgets and daily billing rates of projects. All amounts are in the organization's currency, named in the currency field.",
         parameters: {},
         run: async (organizationId) => {
             const [employees, projects] = await Promise.all([
                 prisma.employee.findMany({ where: { organizationId }, select: { fullName: true, dailyRate: true } }),
                 prisma.project.findMany({ where: { organizationId }, select: { name: true, budget: true, billableRate: true } })
             ]);
-            return { data: { employees, projects } };
+            return { data: { currency: await getOrgCurrency(organizationId), employees, projects } };
         }
     },
     {

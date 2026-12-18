@@ -2,7 +2,8 @@ const prisma = require('../../config/db');
 const { mergeIntervals, subtractIntervals } = require('../../utils/timesheetCalc');
 const { sendMail } = require('../../utils/email.service');
 const { calculateDayPay, dailyMinutesInRange, leaveDateKeys } = require('../../utils/dayPay');
-const { formatINR } = require('../../utils/money');
+const { formatMoney } = require('../../utils/money');
+const { getOrgCurrency } = require('../../utils/orgCurrency');
 const { tzOffsetMinutes } = require('../../utils/orgTime');
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -395,7 +396,8 @@ const emailPayslip = async (organizationId, payload) => {
         throw err;
     }
 
-    const fmt = formatINR;
+    const currency = await getOrgCurrency(organizationId);
+    const fmt = (value) => formatMoney(value, currency);
     const subject = `Payslip for ${period} — ${employee.fullName}`;
     const text = [
         `Hello ${employee.fullName},`,

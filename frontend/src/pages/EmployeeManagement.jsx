@@ -1,3 +1,4 @@
+import { currencySymbol } from '../utils/currency';
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -511,7 +512,7 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                        <label className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider px-1">Daily Rate (₹/day)</label>
+                        <label className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider px-1">Daily Rate ({currencySymbol()}/day)</label>
                         <input
                             type="number"
                             step="0.01"
