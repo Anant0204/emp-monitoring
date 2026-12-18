@@ -30,6 +30,7 @@ import {
     Copy,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { EmployeeProfile } from './EmployeeProfile';
 import { useEmployeeStore } from '../store/employeeStore';
 import { useTeamStore } from '../store/teamStore';
 import { useAuthStore } from '../store/authStore';
@@ -964,7 +965,7 @@ const AdvancedCalendar = ({ isOpen, onClose, selectedPreset, onSelectPreset, tri
     return createPortal(calendarContent, document.body);
 };
 
-const EmployeeRow = ({ employee, onEdit, onDelete, onTransparencyClick, visibleColumns }) => {
+const EmployeeRow = ({ employee, onView, onEdit, onDelete, onTransparencyClick, visibleColumns }) => {
     const navigate = useNavigate();
     const { role: userRole } = useAuthStore();
     const rolePath = userRole ? `/${userRole.toLowerCase()}` : '';
@@ -1084,7 +1085,7 @@ const EmployeeRow = ({ employee, onEdit, onDelete, onTransparencyClick, visibleC
                 <td className="p-4" colSpan={99}>
                     <div
                         className="bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs p-5 flex flex-col gap-4 active:scale-[0.98] transition-transform cursor-pointer relative"
-                        onClick={() => navigate(`${rolePath}/employees/${employee.id}`)}
+                        onClick={() => onView?.(employee)}
                     >
                         {/* Status Badge (Top Right) */}
                         <div className={cn("absolute top-5 right-5 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider shrink-0", badgeClass)}>
@@ -1146,7 +1147,7 @@ const EmployeeRow = ({ employee, onEdit, onDelete, onTransparencyClick, visibleC
                         {/* Actions */}
                         <div className="flex flex-wrap gap-2.5 pt-1">
                             <button
-                                onClick={(e) => { e.stopPropagation(); navigate(`${rolePath}/employees/${employee.id}`); }}
+                                onClick={(e) => { e.stopPropagation(); onView?.(employee); }}
                                 className="flex-1 h-11 rounded-xl bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] text-[#29291F] dark:text-[#F5F1E9] text-[10px] font-bold uppercase tracking-wider hover:bg-[#EEE8DD] dark:hover:bg-[#2E362A] transition-all flex items-center justify-center gap-2 cursor-pointer"
                             >
                                 <Eye size={16} /> Profile
@@ -1178,7 +1179,7 @@ const EmployeeRow = ({ employee, onEdit, onDelete, onTransparencyClick, visibleC
             {/* ── DESKTOP TABLE ROW (hidden below md) ── */}
             <tr
                 className="hidden md:table-row group hover:bg-[#EEE8DD]/30 dark:hover:bg-[#1E2419] cursor-pointer transition-all duration-200 border-b border-[#E5DED2]/60 dark:border-[#384232]/60 last:border-0"
-                onClick={() => navigate(`${rolePath}/employees/${employee.id}`)}
+                onClick={() => onView?.(employee)}
             >
                 {visibleColumns.includes('User') && (
                     <td className="px-4 py-2">
@@ -1203,11 +1204,6 @@ const EmployeeRow = ({ employee, onEdit, onDelete, onTransparencyClick, visibleC
                                     )}>
                                         {(employee.role || 'EMPLOYEE').toUpperCase()}
                                     </span>
-                                    {employee.speciality && (
-                                        <span className="px-1.5 py-0.2 rounded bg-[#5E7D64]/12 text-[#5E7D64] dark:text-[#8BB394] border border-[#5E7D64]/25 text-[9px] font-bold truncate max-w-[140px]">
-                                            {employee.speciality}
-                                        </span>
-                                    )}
                                 </div>
                                 <p className="text-[10px] font-medium text-[#777367] dark:text-[#B8B3A7]">{employee.email}</p>
                             </div>
@@ -1259,7 +1255,7 @@ const EmployeeRow = ({ employee, onEdit, onDelete, onTransparencyClick, visibleC
                 <td className="px-4 py-2 text-right relative">
                     <div className="flex items-center justify-end gap-1.5">
                         <button
-                            onClick={(e) => { e.stopPropagation(); navigate(`${rolePath}/employees/${employee.id}`); }}
+                            onClick={(e) => { e.stopPropagation(); onView?.(employee); }}
                             className="h-8 w-8 rounded-lg bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#D6CDBC]/70 dark:border-[#384232] text-[#777367] dark:text-[#B8B3A7] hover:text-[#30382B] dark:hover:text-[#F5F1E9] hover:bg-[#EEE8DD] dark:hover:bg-[#2E362A] flex items-center justify-center transition-all shadow-warm-xs cursor-pointer"
                             title="View Profile"
                         >
@@ -1303,6 +1299,7 @@ export function EmployeeManagement() {
     const [selectedEmployee, setSelectedEmployee] = useState(null);
     const [transparencyEmployee, setTransparencyEmployee] = useState(null);
     const [editingEmployee, setEditingEmployee] = useState(null);
+    const [viewingEmployeeId, setViewingEmployeeId] = useState(null);
     const [deletingEmployee, setDeletingEmployee] = useState(null);
     const [showAddModal, setShowAddModal] = useState(false);
     const [addModalTab, setAddModalTab] = useState('single');
@@ -1402,6 +1399,12 @@ export function EmployeeManagement() {
                 onUpdate={handleUpdateEmployee}
             />
 
+            <EmployeeProfile
+                employeeId={viewingEmployeeId}
+                isModal
+                onClose={() => setViewingEmployeeId(null)}
+            />
+
             <DeleteConfirmationModal
                 isOpen={showDeleteModal}
                 onClose={() => { setShowDeleteModal(false); setDeletingEmployee(null); }}
@@ -1495,6 +1498,7 @@ export function EmployeeManagement() {
                                     onSelect={setSelectedEmployee}
                                     onTransparencyClick={setTransparencyEmployee}
                                     onEdit={(e) => { setEditingEmployee(e); setShowEditModal(true); }}
+                                    onView={(e) => setViewingEmployeeId(e.id)}
                                     onDelete={(e) => { setDeletingEmployee(e); setShowDeleteModal(true); }}
                                     visibleColumns={visibleColumns}
                                 />

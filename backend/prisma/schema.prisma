@@ -193,6 +193,7 @@ model Project {
   dueDate            DateTime?
   managerId          String?
   manager            Employee?            @relation("ProjectManager", fields: [managerId], references: [id], onDelete: SetNull)
+  assignedTo         String?              @db.Text
 
   @@index([organizationId], map: "projects_organizationId_fkey")
   @@index([managerId], map: "projects_managerId_fkey")

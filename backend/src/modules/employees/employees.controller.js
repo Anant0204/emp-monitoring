@@ -64,6 +64,7 @@ const getEmployees = async (req, res, next) => {
                 accountStatus: emp.accountStatus || emp.status.toLowerCase(),
                 avatar: emp.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(emp.fullName)}&background=random`,
                 role: emp.role,
+                speciality: emp.speciality || null,
                 organizationId: emp.organizationId,
                 teamId: emp.teamId,
                 computerType: emp.computerType,

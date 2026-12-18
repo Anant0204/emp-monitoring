@@ -10,7 +10,8 @@ import {
     Download,
     Edit3,
     Trash2,
-    Eye
+    Eye,
+    ChevronDown
 } from 'lucide-react';
 import { NewProjectModal } from '../components/NewProjectModal';
 import { ProjectDetailModal } from '../components/ProjectDetailModal';
@@ -33,6 +34,14 @@ export function Projects() {
     const rolePath = role ? `/${role.toLowerCase()}` : '';
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [projectSearch, setProjectSearch] = useState('');
+    const [openAssignId, setOpenAssignId] = useState(null);
+
+    useEffect(() => {
+        if (!openAssignId) return;
+        const close = () => setOpenAssignId(null);
+        document.addEventListener('click', close);
+        return () => document.removeEventListener('click', close);
+    }, [openAssignId]);
     const [isGridView, setIsGridView] = useState(false);
 
     useEffect(() => {
@@ -121,6 +130,7 @@ export function Projects() {
                         <thead className="bg-[#E5DDCF]/40 dark:bg-[#1E2419]/60 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7] border-b border-[#D6CDBC] dark:border-[#384232]">
                             <tr>
                                 <th className="px-4 py-2.5">Project Name</th>
+                                <th className="px-3 py-2.5">Assign To</th>
                                 <th className="px-3 py-2.5 text-center">Assignees</th>
                                 <th className="px-3 py-2.5 text-center">Tasks</th>
                                 {role !== 'EMPLOYEE' ? (
@@ -139,18 +149,18 @@ export function Projects() {
                                 if (loading) {
                                     return (
                                         <tr>
-                                            <td colSpan={role !== 'EMPLOYEE' ? 6 : 4} className="px-4 py-10 text-center font-semibold text-xs text-[#777367] dark:text-[#B8B3A7] animate-pulse">
+                                            <td colSpan={role !== 'EMPLOYEE' ? 7 : 5} className="px-4 py-10 text-center font-semibold text-xs text-[#777367] dark:text-[#B8B3A7] animate-pulse">
                                                 Fetching project data...
                                             </td>
                                         </tr>
                                     );
                                 }
 
-                                const filtered = projects.filter(p => `${p.projectName || p.name || ''} ${p.clientName || ''}`.toLowerCase().includes(projectSearch.toLowerCase()));
+                                const filtered = projects.filter(p => `${p.projectName || p.name || ''} ${p.clientName || ''} ${p.assignedTo || ''}`.toLowerCase().includes(projectSearch.toLowerCase()));
                                 if (filtered.length === 0) {
                                     return (
                                         <tr>
-                                            <td colSpan={role !== 'EMPLOYEE' ? 6 : 4} className="px-4 py-12 text-center">
+                                            <td colSpan={role !== 'EMPLOYEE' ? 7 : 5} className="px-4 py-12 text-center">
                                                 <div className="flex flex-col items-center justify-center">
                                                     <div className="h-12 w-12 rounded-full bg-[#EEE8DD] dark:bg-[#1E2419] flex items-center justify-center mb-2">
                                                         <Search size={20} className="text-[#B9955B]" />
@@ -199,6 +209,39 @@ export function Projects() {
                                                 </div>
                                             </div>
                                         </td>
+                                        <td className="px-3 py-2 relative">
+                                            {(() => {
+                                                const names = Array.isArray(project.assignedEmployees) && project.assignedEmployees.length > 0
+                                                    ? project.assignedEmployees
+                                                    : (project.assignedTo ? String(project.assignedTo).split(',').map(s => s.trim()).filter(Boolean) : []);
+                                                if (names.length === 0) {
+                                                    return <span className="text-[11px] text-[#9E988A] italic">Unassigned</span>;
+                                                }
+                                                const rowKey = project.id || idx;
+                                                const isOpen = openAssignId === rowKey;
+                                                return (
+                                                    <div className="relative inline-block" onClick={(e) => e.stopPropagation()}>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setOpenAssignId(isOpen ? null : rowKey)}
+                                                            className="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-lg bg-[#EEE8DD] dark:bg-[#1E2419] border border-[#D6CDBC] dark:border-[#384232] text-[11px] font-semibold text-[#29291F] dark:text-[#F5F1E9] hover:border-[#B9955B] transition-colors cursor-pointer whitespace-nowrap"
+                                                        >
+                                                            <span className="truncate max-w-[95px]">{names.length === 1 ? names[0] : `${names.length} Assigned`}</span>
+                                                            <ChevronDown size={11} className={cn("text-[#777367] transition-transform", isOpen && "rotate-180")} />
+                                                        </button>
+                                                        {isOpen && (
+                                                            <div className="absolute left-0 top-full mt-1 z-50 w-44 bg-[#FBF9F5] dark:bg-[#252B20] rounded-xl shadow-xl border border-[#D6CDBC] dark:border-[#384232] py-1 max-h-44 overflow-y-auto">
+                                                                {names.map((n, i) => (
+                                                                    <div key={i} className="px-3 py-1.5 text-[11px] font-medium text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#EEE8DD]/60 dark:hover:bg-[#1E2419] truncate">
+                                                                        {n}
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })()}
+                                        </td>
                                         <td className="px-3 py-2 text-center text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">
                                             {project.assignees}
                                         </td>
@@ -215,6 +258,16 @@ export function Projects() {
                                                 </td>
                                                 <td className="px-4 py-2 text-right">
                                                     <div className="flex items-center justify-end gap-1.5">
+                                                        <button
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                navigate(`${rolePath}/tasks?addTask=true&projectId=${project.id}`);
+                                                            }}
+                                                            className="h-7 w-7 flex items-center justify-center rounded-lg bg-[#EEE8DD] dark:bg-[#1E2419] text-[#5E7D64] hover:text-[#30382B] dark:hover:text-[#F5F1E9] border border-[#D6CDBC] dark:border-[#384232] transition-all cursor-pointer"
+                                                            title="Add Task to this Project"
+                                                        >
+                                                            <Plus size={13} />
+                                                        </button>
                                                         <button
                                                             onClick={(e) => {
                                                                 e.stopPropagation();

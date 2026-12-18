@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
     Layout,
     CheckSquare,
@@ -77,14 +78,14 @@ export const normalizeTaskStatus = (status) => {
 };
 
 // --- Modals (Tasks & Objectives) ---
-const CreateTaskModal = ({ isOpen, onClose, onSave, defaultStatus = 'Backlog', employees = [], projects = [] }) => {
+const CreateTaskModal = ({ isOpen, onClose, onSave, defaultStatus = 'Backlog', defaultProjectId = '', employees = [], projects = [] }) => {
     const { role } = useAuthStore();
     const [title, setTitle] = useState('');
     const [assignee, setAssignee] = useState('');
     const [priority, setPriority] = useState('Medium');
     const [dueDate, setDueDate] = useState('');
     const [status, setStatus] = useState(() => normalizeTaskStatus(defaultStatus));
-    const [selectedProjectId, setSelectedProjectId] = useState('');
+    const [selectedProjectId, setSelectedProjectId] = useState(defaultProjectId || '');
     const [assigneeId, setAssigneeId] = useState('');
     const [estimatedHours, setEstimatedHours] = useState('');
     const [description, setDescription] = useState('');
@@ -92,7 +93,10 @@ const CreateTaskModal = ({ isOpen, onClose, onSave, defaultStatus = 'Backlog', e
 
     useEffect(() => {
         setStatus(normalizeTaskStatus(defaultStatus));
-    }, [defaultStatus, isOpen]);
+        if (isOpen && defaultProjectId) {
+            setSelectedProjectId(defaultProjectId);
+        }
+    }, [defaultStatus, defaultProjectId, isOpen]);
 
     useEffect(() => {
         if (isOpen) document.body.style.overflow = 'hidden';
@@ -1157,8 +1161,23 @@ export function TasksProjects() {
     const [searchQuery, setSearchQuery] = useState('');
 
     // Modals
+    const [searchParams, setSearchParams] = useSearchParams();
     const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
     const [taskModalDefaultStatus, setTaskModalDefaultStatus] = useState('To Do');
+    const [taskModalDefaultProjectId, setTaskModalDefaultProjectId] = useState('');
+
+    useEffect(() => {
+        const addTask = searchParams.get('addTask');
+        const projectId = searchParams.get('projectId');
+        if (addTask === 'true') {
+            if (projectId) setTaskModalDefaultProjectId(projectId);
+            setTaskModalDefaultStatus('Backlog');
+            setIsTaskModalOpen(true);
+            searchParams.delete('addTask');
+            searchParams.delete('projectId');
+            setSearchParams(searchParams, { replace: true });
+        }
+    }, [searchParams, setSearchParams]);
     const [isGoalModalOpen, setIsGoalModalOpen] = useState(false);
     const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
     const [viewArchive, setViewArchive] = useState(false);
@@ -2200,9 +2219,13 @@ export function TasksProjects() {
 
             <CreateTaskModal
                 isOpen={isTaskModalOpen}
-                onClose={() => setIsTaskModalOpen(false)}
+                onClose={() => {
+                    setIsTaskModalOpen(false);
+                    setTaskModalDefaultProjectId('');
+                }}
                 onSave={handleSaveTask}
                 defaultStatus={taskModalDefaultStatus}
+                defaultProjectId={taskModalDefaultProjectId}
                 employees={scopedEmployees}
                 projects={projects}
             />

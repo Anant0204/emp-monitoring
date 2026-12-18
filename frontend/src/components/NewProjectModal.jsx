@@ -129,134 +129,145 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
             />
 
             {/* Modal Card */}
-            <div className="relative w-full max-w-lg bg-[#FBF9F5] dark:bg-[#252B20] text-[#29291F] dark:text-[#F5F1E9] rounded-2xl shadow-warm-xl border border-[#E5DED2] dark:border-[#384232] overflow-hidden animate-scale-in z-10 my-auto">
+            <div className="relative w-full max-w-2xl bg-[#FBF9F5] dark:bg-[#252B20] text-[#29291F] dark:text-[#F5F1E9] rounded-xl shadow-warm-xl border border-[#D6CDBC] dark:border-[#384232] overflow-hidden animate-scale-in z-10 my-auto">
                 {/* Header */}
-                <div className="px-6 py-5 border-b border-[#E5DED2] dark:border-[#384232] flex items-center justify-between bg-[#F5F1E9]/50 dark:bg-[#1E2419]/50">
+                <div className="px-4 py-3 border-b border-[#E5DED2] dark:border-[#384232] flex items-center justify-between bg-[#F5F1E9]/60 dark:bg-[#1E2419]/60">
                     <div>
-                        <h2 className="text-lg font-bold font-serif text-[#29291F] dark:text-[#F5F1E9]">
+                        <h2 className="text-base font-bold font-serif text-[#29291F] dark:text-[#F5F1E9] leading-tight">
                             {initialData ? 'Edit Project' : 'New Project'}
                         </h2>
-                        <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] mt-0.5">
+                        <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7]">
                             {initialData ? 'Update project details and assignments' : 'Create a new project and assign team members'}
                         </p>
                     </div>
                     <button 
                         onClick={onClose} 
-                        className="p-1.5 rounded-xl text-[#777367] hover:text-[#29291F] dark:text-[#B8B3A7] dark:hover:text-[#F5F1E9] hover:bg-[#EEE8DD] dark:hover:bg-[#30382B] transition-all cursor-pointer"
+                        className="p-1.5 rounded-lg text-[#777367] hover:text-[#29291F] dark:text-[#B8B3A7] dark:hover:text-[#F5F1E9] hover:bg-[#EEE8DD] dark:hover:bg-[#30382B] transition-all cursor-pointer"
                         title="Close"
                     >
-                        <X size={18} />
+                        <X size={16} />
                     </button>
                 </div>
 
                 {/* Form Content */}
                 <form onSubmit={handleSave}>
-                    <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto scrollbar-thin">
-                        {/* Project Name */}
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block">
-                                Project Name <span className="text-[#A84B4B]">*</span>
-                            </label>
-                            <input
-                                type="text"
-                                value={projectName}
-                                onChange={(e) => {
-                                    setProjectName(e.target.value);
-                                    if (showError) setShowError(false);
-                                }}
-                                placeholder="e.g. Website Redesign"
-                                className={`w-full bg-[#F5F1E9] dark:bg-[#1E2419] border rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none transition-all focus:border-[#B9955B] ${
-                                    showError ? 'border-[#A84B4B]' : 'border-[#E5DED2] dark:border-[#384232]'
-                                }`}
-                            />
-                            {showError && <p className="text-[10px] text-[#A84B4B] font-bold">Project name is required</p>}
-                        </div>
+                    <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        {/* Left Column: Core Project Fields */}
+                        <div className="space-y-2.5">
+                            {/* Project Name */}
+                            <div className="space-y-1">
+                                <label className="text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] block">
+                                    Project Name <span className="text-[#A84B4B]">*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    value={projectName}
+                                    onChange={(e) => {
+                                        setProjectName(e.target.value);
+                                        if (showError) setShowError(false);
+                                    }}
+                                    placeholder="e.g. Website Redesign"
+                                    className={`w-full h-8 bg-[#F5F1E9] dark:bg-[#1E2419] border rounded-lg px-3 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none transition-all focus:border-[#B9955B] ${
+                                        showError ? 'border-[#A84B4B]' : 'border-[#E5DED2] dark:border-[#384232]'
+                                    }`}
+                                />
+                                {showError && <p className="text-[10px] text-[#A84B4B] font-bold">Project name is required</p>}
+                            </div>
 
-                        {/* Client, status, dates and manager */}
-                        <div className="grid grid-cols-2 gap-3.5">
-                            <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block">Client Name</label>
-                                <input type="text" maxLength={150} value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="e.g. ABC Traders" className="w-full bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none transition-all focus:border-[#B9955B]" />
+                            {/* Client & Status */}
+                            <div className="grid grid-cols-2 gap-2.5">
+                                <div className="space-y-1">
+                                    <label className="text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] block">Client Name</label>
+                                    <input type="text" maxLength={150} value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="e.g. ABC Traders" className="w-full h-8 bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-lg px-3 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none transition-all focus:border-[#B9955B]" />
+                                </div>
+                                <div className="space-y-1">
+                                    <label className="text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] block">Status</label>
+                                    <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full h-8 bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-lg px-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none transition-all focus:border-[#B9955B]">
+                                        {Object.entries(PROJECT_STATUS_LABELS).map(([value, text]) => (
+                                            <option key={value} value={value}>{text}</option>
+                                        ))}
+                                    </select>
+                                </div>
                             </div>
-                            <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block">Status</label>
-                                <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none transition-all focus:border-[#B9955B]">
-                                    {Object.entries(PROJECT_STATUS_LABELS).map(([value, text]) => (
-                                        <option key={value} value={value}>{text}</option>
-                                    ))}
-                                </select>
+
+                            {/* Start Date & Deadline */}
+                            <div className="grid grid-cols-2 gap-2.5">
+                                <div className="space-y-1">
+                                    <label className="text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] block">Start Date</label>
+                                    <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full h-8 bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-lg px-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none transition-all focus:border-[#B9955B]" />
+                                </div>
+                                <div className="space-y-1">
+                                    <label className="text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] block">Deadline</label>
+                                    <input type="date" min={startDate || undefined} value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="w-full h-8 bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-lg px-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none transition-all focus:border-[#B9955B]" />
+                                </div>
                             </div>
-                            <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block">Start Date</label>
-                                <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none transition-all focus:border-[#B9955B]" />
-                            </div>
-                            <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block">Deadline</label>
-                                <input type="date" min={startDate || undefined} value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="w-full bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none transition-all focus:border-[#B9955B]" />
-                            </div>
-                            <div className="space-y-1.5 col-span-2">
-                                <label className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block">Project Manager</label>
-                                <select value={managerId} onChange={(e) => setManagerId(e.target.value)} className="w-full bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none transition-all focus:border-[#B9955B]">
+
+                            {/* Project Manager */}
+                            <div className="space-y-1">
+                                <label className="text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] block">Project Manager</label>
+                                <select value={managerId} onChange={(e) => setManagerId(e.target.value)} className="w-full h-8 bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-lg px-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none transition-all focus:border-[#B9955B]">
                                     <option value="">Not assigned</option>
                                     {managerOptions.map(m => (
                                         <option key={m.id} value={m.id}>{m.name}</option>
                                     ))}
                                 </select>
                             </div>
-                        </div>
 
-                        {/* Bill Rate & Budget (2 columns) */}
-                        <div className="grid grid-cols-2 gap-3.5">
-                            <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block">
-                                    Bill Rate (₹/day)
-                                </label>
-                                <div className="relative">
-                                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777367] font-bold text-xs">₹</span>
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        step="0.01"
-                                        value={projectBillRate}
-                                        onChange={(e) => setProjectBillRate(e.target.value)}
-                                        className="w-full bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-xl pl-7 pr-3 py-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none transition-all focus:border-[#B9955B]"
-                                    />
+                            {/* Bill Rate & Budget */}
+                            <div className="grid grid-cols-2 gap-2.5">
+                                <div className="space-y-1">
+                                    <label className="text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] block">
+                                        Bill Rate (₹/day)
+                                    </label>
+                                    <div className="relative">
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#777367] font-bold text-xs">₹</span>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            value={projectBillRate}
+                                            onChange={(e) => setProjectBillRate(e.target.value)}
+                                            className="w-full h-8 bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-lg pl-6 pr-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none transition-all focus:border-[#B9955B]"
+                                        />
+                                    </div>
+                                </div>
+                                <div className="space-y-1">
+                                    <label className="text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] block">
+                                        Estimated Costs (₹)
+                                    </label>
+                                    <div className="relative">
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#777367] font-bold text-xs">₹</span>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            value={projectBudget}
+                                            onChange={(e) => setProjectBudget(e.target.value)}
+                                            className="w-full h-8 bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-lg pl-6 pr-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none transition-all focus:border-[#B9955B]"
+                                        />
+                                    </div>
                                 </div>
                             </div>
-                            <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block">
-                                    Estimated Costs (₹)
+                        </div>
+
+                        {/* Right Column: Description & Assign Employees */}
+                        <div className="space-y-2.5 flex flex-col">
+                            {/* Project Description */}
+                            <div className="space-y-1">
+                                <label className="font-bold text-[#29291F] dark:text-[#F5F1E9] block uppercase tracking-wider text-[10px]">
+                                    Project Description
                                 </label>
-                                <div className="relative">
-                                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777367] font-bold text-xs">₹</span>
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        step="0.01"
-                                        value={projectBudget}
-                                        onChange={(e) => setProjectBudget(e.target.value)}
-                                        className="w-full bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-xl pl-7 pr-3 py-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none transition-all focus:border-[#B9955B]"
-                                    />
-                                </div>
+                                <textarea
+                                    value={description}
+                                    onChange={(e) => setDescription(e.target.value)}
+                                    placeholder="Enter project scope, goals, or notes..."
+                                    rows={2}
+                                    className="w-full bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-lg px-3 py-1.5 text-xs font-medium text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none transition-all focus:border-[#B9955B] resize-none"
+                                />
                             </div>
-                        </div>
 
-                        {/* Project Description */}
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block uppercase tracking-wider text-[10px]">
-                                Project Description
-                            </label>
-                            <textarea
-                                value={description}
-                                onChange={(e) => setDescription(e.target.value)}
-                                placeholder="Enter project scope, goals, or notes..."
-                                rows={3}
-                                className="w-full bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-xl px-3.5 py-2.5 text-xs font-medium text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none transition-all focus:border-[#B9955B] resize-none"
-                            />
-                        </div>
-
-                        {/* Assign Employees */}
-                        <div className="space-y-2 pt-1">
+                            {/* Assign Employees */}
+                            <div className="space-y-1.5 flex-1 flex flex-col">
                             <div className="flex items-center justify-between gap-2">
                                 <label className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider flex items-center gap-1.5">
                                     <Users size={12} className="text-[#B9955B]" />
@@ -299,7 +310,7 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
                                     </div>
 
                                     {/* Scrollable Checklist */}
-                                    <div className="max-h-44 overflow-y-auto divide-y divide-[#E5DED2]/60 dark:divide-[#384232]/60">
+                                    <div className="max-h-40 overflow-y-auto divide-y divide-[#E5DED2]/60 dark:divide-[#384232]/60">
                                         {filteredEmployees.length === 0 ? (
                                             <p className="text-xs text-[#777367] italic p-3 text-center">
                                                 No matching employees found
@@ -362,22 +373,23 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
                                     No employees found to assign
                                 </p>
                             )}
+                            </div>
                         </div>
                     </div>
 
                     {/* Footer */}
-                    <div className="px-6 py-4 bg-[#F5F1E9]/60 dark:bg-[#1E2419]/60 border-t border-[#E5DED2] dark:border-[#384232] flex items-center justify-end gap-2.5">
+                    <div className="px-4 py-3 bg-[#F5F1E9]/60 dark:bg-[#1E2419]/60 border-t border-[#E5DED2] dark:border-[#384232] flex items-center justify-end gap-2">
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-5 py-2.5 rounded-xl border border-[#D6CDBC] dark:border-[#384232] text-xs font-semibold text-[#777367] dark:text-[#B8B3A7] hover:bg-[#EEE8DD] dark:hover:bg-[#283025] transition-all cursor-pointer"
+                            className="h-8 px-4 rounded-lg border border-[#D6CDBC] dark:border-[#384232] text-xs font-semibold text-[#777367] dark:text-[#B8B3A7] hover:bg-[#EEE8DD] dark:hover:bg-[#283025] transition-all cursor-pointer"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="px-6 py-2.5 rounded-xl bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] text-xs font-bold transition-all shadow-warm-xs uppercase tracking-wider cursor-pointer active:scale-95 disabled:opacity-50"
+                            className="h-8 px-5 rounded-lg bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] text-xs font-bold transition-all shadow-warm-xs uppercase tracking-wider cursor-pointer disabled:opacity-50"
                         >
                             {isSubmitting ? 'Saving...' : 'Save'}
                         </button>
