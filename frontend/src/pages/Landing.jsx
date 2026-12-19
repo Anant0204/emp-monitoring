@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import {
     Sparkles, LogIn, ArrowRight, Zap, CalendarCheck, CheckSquare,
     Wallet, BarChart3, Bell, Shield, Users, User, UserPlus,
-    Activity, Lock, Monitor, FileText, Mail, Sun, Moon
+    Activity, Lock, Monitor, FileText, Mail, Sun, Moon, Phone, MapPin
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { useTheme } from '../hooks/useTheme';
@@ -475,13 +475,21 @@ export function Landing({ openLogin = false }) {
             </main>
 
             <footer className="border-t border-[#E5DED2] dark:border-[#323B2D] bg-[#FDFBF7] dark:bg-[#161C14]">
-                <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-5 flex flex-col md:flex-row items-center justify-between gap-4">
                     <Brand />
-                    <div className="flex items-center gap-5 text-xs font-semibold text-[#5C584D] dark:text-[#B8B3A7]">
-                        <a href="#features" className="hover:text-[#B9955B] transition-colors">Features</a>
-                        <a href="#how-it-works" className="hover:text-[#B9955B] transition-colors">How it works</a>
-                        <a href="#roles" className="hover:text-[#B9955B] transition-colors">Roles</a>
-                        <button type="button" onClick={() => setShowLogin(true)} className="hover:text-[#B9955B] transition-colors cursor-pointer">Login</button>
+                    <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-[#5C584D] dark:text-[#B8B3A7]">
+                        <a href="mailto:info@kiaantechnology.com" className="inline-flex items-center gap-1.5 hover:text-[#B9955B] transition-colors">
+                            <Mail size={13} className="text-[#B9955B]" />
+                            <span>info@kiaantechnology.com</span>
+                        </a>
+                        <a href="tel:+919752100980" className="inline-flex items-center gap-1.5 hover:text-[#B9955B] transition-colors">
+                            <Phone size={13} className="text-[#B9955B]" />
+                            <span>+91 97521 00980</span>
+                        </a>
+                        <span className="inline-flex items-center gap-1.5">
+                            <MapPin size={13} className="text-[#B9955B]" />
+                            <span>Indore, MP, India</span>
+                        </span>
                     </div>
                     <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7]">
                         &copy; {new Date().getFullYear()} {NAME}
