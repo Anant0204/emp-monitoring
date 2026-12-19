@@ -1,7 +1,33 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import authService from '../../services/authService';
-import { ShieldCheck, Lock, KeyRound, AlertTriangle, Eye, EyeOff } from 'lucide-react';
+import { ShieldCheck, Lock, KeyRound, AlertTriangle, Eye, EyeOff, Camera, Trash2 } from 'lucide-react';
+
+// Shrinks a chosen picture to a 256 x 256 JPEG so it stays small (well under the 60 KB the server accepts)
+const MAX_PHOTO_CHARS = 55000;
+const shrinkPicture = (file) => new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size; canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const side = Math.min(img.width, img.height);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+        URL.revokeObjectURL(url);
+        let out = '';
+        for (const q of [0.85, 0.7, 0.55, 0.4]) {
+            out = canvas.toDataURL('image/jpeg', q);
+            if (out.length <= MAX_PHOTO_CHARS) return resolve(out);
+        }
+        reject(new Error('This picture is too detailed. Please choose a simpler one.'));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('This file could not be read as a picture.')); };
+    img.src = url;
+});
 
 export function PersonalInfoTab() {
     const { user: authUser, setSession } = useAuthStore();
@@ -16,9 +42,31 @@ export function PersonalInfoTab() {
     });
     const [status, setStatus] = useState({ loading: false, error: '', success: '' });
     const [showPasswords, setShowPasswords] = useState({ current: false, new: false, retype: false });
-    const avatarPreview = activeUser.avatar || null;
+    const [avatarPreview, setAvatarPreview] = useState(activeUser.avatar || null);
+    const fileInput = useRef(null);
+    const avatarChanged = (avatarPreview || null) !== (activeUser.avatar || null);
 
-    const isDirty = formData.name !== (activeUser.fullName || activeUser.name) || formData.email !== activeUser.email || formData.newPassword.length > 0;
+    const handlePickPhoto = async (e) => {
+        const file = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+            setStatus({ loading: false, error: 'Please choose a PNG, JPG or WebP picture.', success: '' });
+            return;
+        }
+        if (file.size > 8 * 1024 * 1024) {
+            setStatus({ loading: false, error: 'The picture is larger than 8 MB.', success: '' });
+            return;
+        }
+        try {
+            setAvatarPreview(await shrinkPicture(file));
+            setStatus({ loading: false, error: '', success: '' });
+        } catch (err) {
+            setStatus({ loading: false, error: err.message, success: '' });
+        }
+    };
+
+    const isDirty = formData.name !== (activeUser.fullName || activeUser.name) || formData.email !== activeUser.email || formData.newPassword.length > 0 || avatarChanged;
     const isPasswordMatch = formData.newPassword === formData.retypePassword;
     const canSave = isDirty && (formData.newPassword.length === 0 || isPasswordMatch);
 
@@ -26,7 +74,7 @@ export function PersonalInfoTab() {
         setStatus({ loading: true, error: '', success: '' });
         try {
             // Update Profile if changed
-            if (formData.name !== (activeUser.fullName || activeUser.name) || formData.email !== activeUser.email || avatarPreview !== activeUser.avatar) {
+            if (formData.name !== (activeUser.fullName || activeUser.name) || formData.email !== activeUser.email || avatarChanged) {
                 const res = await authService.updateProfile({ 
                     name: formData.name, 
                     email: formData.email,
@@ -79,9 +127,23 @@ export function PersonalInfoTab() {
                                 </div>
                             )}
                         </div>
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                             <p className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] truncate">{formData.name || 'User'}</p>
                             <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] truncate">{formData.email}</p>
+                            <div className="mt-1.5 flex items-center gap-2">
+                                <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" onChange={handlePickPhoto} className="hidden" />
+                                <button type="button" onClick={() => fileInput.current && fileInput.current.click()}
+                                    className="h-7 px-2.5 rounded-lg border border-[#B9955B] text-[#8A6A33] dark:text-[#D3B98D] hover:bg-[#B9955B]/10 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                                    <Camera size={12} /> {avatarPreview ? 'Change photo' : 'Upload photo'}
+                                </button>
+                                {avatarPreview && (
+                                    <button type="button" onClick={() => setAvatarPreview(null)}
+                                        className="h-7 px-2.5 rounded-lg text-[11px] font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 inline-flex items-center gap-1.5 cursor-pointer">
+                                        <Trash2 size={12} /> Remove
+                                    </button>
+                                )}
+                            </div>
+                            {avatarChanged && <p className="mt-1 text-[10px] text-[#777367] dark:text-[#B8B3A7]">Click Save Changes to apply the new photo.</p>}
                         </div>
                     </div>
 
