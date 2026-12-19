@@ -236,13 +236,29 @@ const TOOLS = [
     {
         name: 'get_pay_and_budgets',
         flag: 'allowPayroll',
-        description: "Daily pay rates of employees and budgets and daily billing rates of projects. All amounts are in the organization's currency, named in the currency field.",
+        description: "Pay of employees (a daily rate, or the gross monthly salary for monthly-paid people) and budgets and daily billing rates of projects. All amounts are in the organization's currency, named in the currency field.",
         parameters: {},
         run: async (organizationId) => {
-            const [employees, projects] = await Promise.all([
-                prisma.employee.findMany({ where: { organizationId }, select: { fullName: true, dailyRate: true } }),
+            const [people, projects] = await Promise.all([
+                prisma.employee.findMany({ where: { organizationId }, select: { id: true, fullName: true, dailyRate: true, payRateType: true } }),
                 prisma.project.findMany({ where: { organizationId }, select: { name: true, budget: true, billableRate: true } })
             ]);
+            // Monthly-paid people: show the gross monthly salary of the structure in force today (totals only, no deduction details)
+            const monthly = new Map();
+            if (prisma.salaryStructure && people.some(p => p.payRateType === 'MONTHLY')) {
+                try {
+                    const { effectiveStructure } = require('../../utils/monthlyPay');
+                    const { monthlyGrossOf } = require('../../utils/salaryCalc');
+                    const rows = await prisma.salaryStructure.findMany({ where: { organizationId, effectiveFrom: { lte: new Date() } } });
+                    for (const p of people.filter(x => x.payRateType === 'MONTHLY')) {
+                        const s = effectiveStructure(rows.filter(r => r.employeeId === p.id), new Date().toISOString().slice(0, 10));
+                        if (s) monthly.set(p.id, monthlyGrossOf(s));
+                    }
+                } catch { /* the salary tables may not exist yet */ }
+            }
+            const employees = people.map(p => monthly.has(p.id)
+                ? { fullName: p.fullName, payType: 'MONTHLY', monthlyGrossSalary: monthly.get(p.id) }
+                : { fullName: p.fullName, payType: 'DAILY', dailyRate: p.dailyRate });
             return { data: { currency: await getOrgCurrency(organizationId), employees, projects } };
         }
     },

@@ -17,6 +17,7 @@ import { WorkloadDistribution } from './pages/reports/WorkloadDistribution';
 import { AppsWebsites } from './pages/reports/AppsWebsites';
 import { LocationInsights } from './pages/reports/LocationInsights';
 import { Payroll } from './pages/Payroll';
+import { MyPayslip } from './pages/MyPayslip';
 import { Alerts } from './pages/Alerts';
 import { Notifications } from './pages/Notifications';
 import { Compliance } from './pages/Compliance';
@@ -35,6 +36,7 @@ import { ShiftScheduling } from './pages/settings/alerts/ShiftScheduling';
 import { OtherAlerts } from './pages/settings/alerts/OtherAlerts';
 import { AuditLogs } from './pages/settings/AuditLogs';
 import { AiControl } from './pages/settings/AiControl';
+import { PayrollRules } from './pages/settings/PayrollRules';
 import { EmailReports } from './pages/settings/EmailReports';
 import { BillingLayout } from './pages/settings/billing/BillingLayout';
 import { ManualTime } from './pages/settings/ManualTime';
@@ -162,8 +164,13 @@ function App() {
                                             <Route path="process-mining" element={<ProcessMining />} />
                                         </Route>
                                         <Route path="payroll" element={
-                                            <RoleRoute allowedRoles={['ADMIN']}>
+                                            <RoleRoute allowedRoles={['ADMIN', 'MANAGER']}>
                                                 <Payroll />
+                                            </RoleRoute>
+                                        } />
+                                        <Route path="my-payslip" element={
+                                            <RoleRoute allowedRoles={['EMPLOYEE', 'MANAGER']}>
+                                                <MyPayslip />
                                             </RoleRoute>
                                         } />
                                         <Route path="alerts" element={
@@ -224,6 +231,11 @@ function App() {
                                         <Route path="settings/ai-control" element={
                                             <RoleRoute allowedRoles={['ADMIN']}>
                                                 <AiControl />
+                                            </RoleRoute>
+                                        } />
+                                        <Route path="settings/payroll-rules" element={
+                                            <RoleRoute allowedRoles={['ADMIN']}>
+                                                <PayrollRules />
                                             </RoleRoute>
                                         } />
                                         <Route path="settings/audit-logs" element={

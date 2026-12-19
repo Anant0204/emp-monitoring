@@ -91,6 +91,14 @@ const attendanceService = {
         return res.data;
     },
 
+    // Month lock (admin: check, lock, unlock; everybody: the list of locked months)
+    getLocks: async () => (await apiClient.get('/attendance/locks')).data,
+    getLockStatus: async (month) => (await apiClient.get('/attendance/lock', { params: { month }, skipToast: true })).data,
+    lockMonth: async (month) => (await apiClient.post('/attendance/lock', { month }, { skipToast: true })).data,
+    reopenPerson: async (month, employeeId, reason) => (await apiClient.post('/attendance/unlock/person', { month, employeeId, reason }, { skipToast: true })).data,
+    relockPerson: async (month, employeeId) => (await apiClient.post('/attendance/lock/person', { month, employeeId }, { skipToast: true })).data,
+    unlockMonth: async (month, reason) => (await apiClient.post('/attendance/unlock', { month, reason }, { skipToast: true })).data,
+
     getHolidays: async (params = {}) => {
         const res = await apiClient.get('/attendance/holidays', { params });
         return res.data;

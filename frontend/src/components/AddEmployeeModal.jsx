@@ -33,6 +33,8 @@ import { logAction } from '../utils/logAction';
 import { useToast } from '../context/ToastContext';
 import { QuickAddDepartment } from './QuickAddDepartment';
 import API_BASE_URL from '../config/api';
+import salaryService from '../services/salaryService';
+import SalaryStructureEditor, { emptyStructure, toPayload, hasSalary } from './salary/SalaryStructureEditor';
 
 const TIME_SLOTS = Array.from({ length: 96 }, (_, i) => {
     const totalMins = i * 15;
@@ -125,6 +127,15 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
     const [invitedSuccess, setInvitedSuccess] = useState(null);
     const [showQuickAddTeam, setShowQuickAddTeam] = useState(false);
     const [showBatchQuickAddTeam, setShowBatchQuickAddTeam] = useState(false);
+
+    // Monthly salary (admin only): filled here when the person is created
+    const [salaryForm, setSalaryForm] = useState(emptyStructure());
+    const [salaryRules, setSalaryRules] = useState(null);
+    const [showSalary, setShowSalary] = useState(false);
+    const isAdmin = String(role || user?.role || '').toUpperCase() === 'ADMIN';
+    useEffect(() => {
+        if (isAdmin && showSalary && !salaryRules) salaryService.getRules().then(setSalaryRules).catch(() => {});
+    }, [isAdmin, showSalary, salaryRules]);
 
     // Single Employee Form
     const [singleForm, setSingleForm] = useState({
@@ -276,6 +287,18 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
 
             const res = await inviteEmployee(payload);
             toast.success(`Employee "${singleForm.fullName}" added to database successfully!`);
+
+            // The person exists now: save the monthly salary (the employee is already created if this fails)
+            if (isAdmin && showSalary && hasSalary(salaryForm) && res?.data?.id) {
+                try {
+                    await salaryService.saveStructure(res.data.id, toPayload(salaryForm));
+                    toast.success('Salary details saved');
+                } catch (salaryErr) {
+                    toast.error(`Employee was added, but salary was not saved: ${salaryErr.response?.data?.message || salaryErr.message}. Add it from the employee's profile.`);
+                }
+            }
+            setSalaryForm(emptyStructure());
+            setShowSalary(false);
             logAction(user?.name || 'Admin', user?.role || 'Admin', 'Create', 'Employee', `Created employee: "${singleForm.fullName}"`);
 
             await fetchEmployees();
@@ -354,25 +377,29 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
         }
     };
 
+    const labelCls = 'text-[11px] font-bold uppercase tracking-wider text-[#3A372E] dark:text-[#D5D0C5] px-0.5 block';
+    const inputCls = 'w-full h-9 px-3 rounded-lg border border-[#C8BFB0] dark:border-[#444F3C] bg-white dark:bg-[#141912] text-xs font-semibold text-[#1F1F17] dark:text-[#F5F1E9] placeholder:text-[#8E897C] outline-none focus:border-[#B9955B] focus:ring-2 focus:ring-[#B9955B]/20 transition-all';
+    const cardCls = 'bg-[#FDFBF7] dark:bg-[#1E2419] border border-[#D6CDBC] dark:border-[#384232] rounded-xl p-3.5 space-y-3';
+
     return createPortal(
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/50 backdrop-blur-sm overflow-hidden p-2 sm:p-4">
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/55 backdrop-blur-sm overflow-hidden p-2 sm:p-4">
             <div className="absolute inset-0 transition-opacity" onClick={onClose}></div>
-            <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] border border-slate-100 dark:border-slate-800 animate-in fade-in zoom-in-95 duration-200">
+            <div className="relative w-full max-w-3xl bg-[#F8F5EF] dark:bg-[#161C14] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] border border-[#D6CDBC] dark:border-[#384232] animate-in fade-in zoom-in-95 duration-200">
 
                 {/* Header */}
-                <div className="flex items-center justify-between px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-[#D6CDBC] dark:border-[#384232] bg-[#FDFBF7] dark:bg-[#1E2419] shrink-0">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-2xl bg-primary-50 dark:bg-primary-900/30 flex items-center justify-center text-primary-600 shrink-0">
-                            <UserPlus size={20} />
+                        <div className="w-9 h-9 rounded-xl bg-[#EEE8DD] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] flex items-center justify-center text-[#B9955B] shrink-0">
+                            <UserPlus size={18} />
                         </div>
                         <div>
-                            <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">Add New Employee</h2>
-                            <p className="text-[11px] sm:text-xs text-slate-400 font-medium">Create a new team member and link tracking settings</p>
+                            <h2 className="font-serif text-base font-bold text-[#29291F] dark:text-[#F5F1E9]">Add New Employee</h2>
+                            <p className="text-[11px] text-[#5C584D] dark:text-[#B8B3A7] font-medium">Create a new team member and link tracking settings</p>
                         </div>
                     </div>
                     <button
                         onClick={onClose}
-                        className="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors"
+                        className="w-8 h-8 rounded-lg hover:bg-[#EEE8DD] dark:hover:bg-[#252B20] flex items-center justify-center text-[#5C584D] hover:text-[#29291F] dark:hover:text-[#F5F1E9] transition-colors cursor-pointer"
                     >
                         <X size={18} />
                     </button>
@@ -380,7 +407,7 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
 
                 {/* Tab Navigation */}
                 {!invitedSuccess && (
-                    <div className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 pt-3 sm:pt-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 overflow-x-auto scrollbar-none">
+                    <div className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 pt-2.5 border-b border-[#D6CDBC] dark:border-[#384232] bg-[#EDE6D8] dark:bg-[#22291E] overflow-x-auto scrollbar-none shrink-0">
                         {[
                             { id: 'single', label: 'Manual Add Employee', icon: UserPlus },
                             { id: 'batch', label: 'Batch Invite', icon: Users },
@@ -392,12 +419,12 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                 <button
                                     key={tab.id}
                                     onClick={() => setActiveTab(tab.id)}
-                                    className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-t-xl text-xs font-black transition-all border-b-2 -mb-px whitespace-nowrap ${isActive
-                                        ? 'border-primary-600 text-primary-600 bg-white dark:bg-slate-900'
-                                        : 'border-transparent text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
+                                    className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-t-xl text-xs font-bold transition-all border-b-2 -mb-px whitespace-nowrap cursor-pointer ${isActive
+                                        ? 'border-[#B9955B] text-[#29291F] dark:text-[#F5F1E9] bg-[#F8F5EF] dark:bg-[#161C14]'
+                                        : 'border-transparent text-[#5C584D] dark:text-[#B8B3A7] hover:text-[#29291F] dark:hover:text-[#F5F1E9]'
                                         }`}
                                 >
-                                    <Icon size={14} />
+                                    <Icon size={14} className={isActive ? 'text-[#B9955B]' : ''} />
                                     <span>{tab.label}</span>
                                 </button>
                             );
@@ -406,7 +433,7 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                 )}
 
                 {/* Body Content */}
-                <div className="overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 space-y-6">
+                <div className="overflow-y-auto px-4 sm:px-6 py-4 space-y-4">
                     {invitedSuccess ? (
                         <div className="space-y-5 py-2 animate-in fade-in zoom-in-95 duration-200">
                             <div className="flex flex-col items-center text-center p-6 rounded-2xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/30">
@@ -508,228 +535,252 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                         <>
                             {/* ── 1. Single Employee Form (Direct Add) ─────────────────── */}
                             {activeTab === 'single' && (
-                                <form onSubmit={handleSingleSubmit} className="space-y-4">
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                        <div className="space-y-1.5">
-                                            <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1">
-                                                Full Name <span className="text-rose-500">*</span>
+                                <form onSubmit={handleSingleSubmit} className="space-y-3.5">
+                                    {/* Section 1: Basic Information */}
+                                    <div className={cardCls}>
+                                        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#B9955B] border-b border-[#E5DED2] dark:border-[#384232] pb-1.5">
+                                            Basic Information
+                                        </p>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            <div className="space-y-1">
+                                                <label className={labelCls}>
+                                                    Full Name <span className="text-rose-600">*</span>
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    required
+                                                    placeholder="e.g. Rahul Sharma"
+                                                    value={singleForm.fullName}
+                                                    onChange={(e) => setSingleForm({ ...singleForm, fullName: e.target.value })}
+                                                    className={inputCls}
+                                                />
+                                            </div>
+
+                                            <div className="space-y-1">
+                                                <label className={labelCls}>
+                                                    Email Address <span className="text-rose-600">*</span>
+                                                </label>
+                                                <input
+                                                    type="email"
+                                                    required
+                                                    placeholder="rahul@company.com"
+                                                    value={singleForm.email}
+                                                    onChange={(e) => setSingleForm({ ...singleForm, email: e.target.value })}
+                                                    className={inputCls}
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-1">
+                                            <label className={labelCls}>
+                                                Speciality / Skillset
                                             </label>
                                             <input
                                                 type="text"
-                                                required
-                                                placeholder="e.g. Rahul Sharma"
-                                                value={singleForm.fullName}
-                                                onChange={(e) => setSingleForm({ ...singleForm, fullName: e.target.value })}
-                                                className="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-primary-500 transition-all"
+                                                placeholder="e.g. React Developer, UI/UX Designer, QA Engineer"
+                                                value={singleForm.speciality}
+                                                onChange={(e) => setSingleForm({ ...singleForm, speciality: e.target.value })}
+                                                className={inputCls}
                                             />
                                         </div>
 
-                                        <div className="space-y-1.5">
-                                            <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1">
-                                                Email Address <span className="text-rose-500">*</span>
-                                            </label>
-                                            <input
-                                                type="email"
-                                                required
-                                                placeholder="rahul@company.com"
-                                                value={singleForm.email}
-                                                onChange={(e) => setSingleForm({ ...singleForm, email: e.target.value })}
-                                                className="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-primary-500 transition-all"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="space-y-1.5">
-                                        <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1">
-                                            Speciality / Skillset
-                                        </label>
-                                        <input
-                                            type="text"
-                                            placeholder="e.g. React Developer, UI/UX Designer, QA Engineer"
-                                            value={singleForm.speciality}
-                                            onChange={(e) => setSingleForm({ ...singleForm, speciality: e.target.value })}
-                                            className="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-primary-500 transition-all"
-                                        />
-                                    </div>
-
-                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                        <div className="space-y-1.5">
-                                            <div className="flex items-center justify-between gap-1 px-1">
-                                                <label className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                                                    Department / Team
-                                                </label>
-                                                {canCreateTeam && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setShowQuickAddTeam((v) => !v)}
-                                                        className="text-[10px] font-bold text-primary-600 hover:underline flex items-center gap-0.5 shrink-0 cursor-pointer"
-                                                    >
-                                                        <Plus size={11} />
-                                                        <span>Add New</span>
-                                                    </button>
-                                                )}
-                                            </div>
-                                            <select
-                                                value={singleForm.teamId}
-                                                onChange={(e) => setSingleForm({ ...singleForm, teamId: e.target.value })}
-                                                className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-primary-500 transition-all cursor-pointer"
-                                            >
-                                                {teams.map(t => (
-                                                    <option key={t.id} value={t.id}>{t.name}</option>
-                                                ))}
-                                                {teams.length === 0 && <option value="">General Team</option>}
-                                            </select>
-                                        </div>
-
-                                        <div className="space-y-1.5">
-                                            <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1">
-                                                Role
-                                            </label>
-                                            <select
-                                                value={singleForm.role}
-                                                onChange={(e) => setSingleForm({ ...singleForm, role: e.target.value })}
-                                                className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-primary-500 transition-all cursor-pointer"
-                                            >
-                                                <option value="EMPLOYEE">Employee</option>
-                                                <option value="MANAGER">Manager</option>
-                                            </select>
-                                        </div>
-
-                                        <div className="space-y-1.5">
-                                            <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1">
-                                                Status
-                                            </label>
-                                            <select
-                                                value={singleForm.status}
-                                                onChange={(e) => setSingleForm({ ...singleForm, status: e.target.value })}
-                                                className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-primary-500 transition-all cursor-pointer"
-                                            >
-                                                <option value="ACTIVE">Active</option>
-                                                <option value="INVITED">Pending / Invited</option>
-                                            </select>
-                                        </div>
-                                    </div>
-
-                                    {showQuickAddTeam && (
-                                        <QuickAddDepartment
-                                            onCreated={handleDepartmentCreated}
-                                            onCancel={() => setShowQuickAddTeam(false)}
-                                        />
-                                    )}
-
-                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                        <div className="space-y-1.5">
-                                            <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1">
-                                                Work Location
-                                            </label>
-                                            <select
-                                                value={singleForm.location}
-                                                onChange={(e) => {
-                                                    const nextMode = e.target.value;
-                                                    setSingleForm({
-                                                        ...singleForm,
-                                                        location: nextMode,
-                                                        workZoneId: nextMode === 'Remote' ? '' : (singleForm.workZoneId || offices?.[0]?.id || ''),
-                                                    });
-                                                }}
-                                                className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-primary-500 transition-all cursor-pointer"
-                                            >
-                                                <option value="Remote">Remote</option>
-                                                <option value="Office">Office</option>
-                                                <option value="Branch">Branch</option>
-                                            </select>
-                                        </div>
-
-                                        {(singleForm.location === 'Office' || singleForm.location === 'Branch') && (
-                                            <div className="space-y-1.5">
-                                                <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1">
-                                                    Assigned Office / Branch
-                                                </label>
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                            <div className="space-y-1">
+                                                <div className="flex items-center justify-between gap-1 px-0.5">
+                                                    <label className="text-[11px] font-bold uppercase tracking-wider text-[#3A372E] dark:text-[#D5D0C5]">
+                                                        Department / Team
+                                                    </label>
+                                                    {canCreateTeam && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setShowQuickAddTeam((v) => !v)}
+                                                            className="text-[10px] font-bold text-[#B9955B] hover:underline flex items-center gap-0.5 shrink-0 cursor-pointer"
+                                                        >
+                                                            <Plus size={11} />
+                                                            <span>Add New</span>
+                                                        </button>
+                                                    )}
+                                                </div>
                                                 <select
-                                                    value={singleForm.workZoneId}
-                                                    onChange={(e) => setSingleForm({ ...singleForm, workZoneId: e.target.value })}
-                                                    className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-primary-500 transition-all cursor-pointer"
+                                                    value={singleForm.teamId}
+                                                    onChange={(e) => setSingleForm({ ...singleForm, teamId: e.target.value })}
+                                                    className={`${inputCls} cursor-pointer`}
                                                 >
-                                                    <option value="">Select Office / Branch</option>
-                                                    {(offices || []).map((o) => (
-                                                        <option key={o.id} value={o.id}>
-                                                            {o.name} ({Math.round(o.radius || 100)}m)
-                                                        </option>
+                                                    {teams.map(t => (
+                                                        <option key={t.id} value={t.id}>{t.name}</option>
                                                     ))}
+                                                    {teams.length === 0 && <option value="">General Team</option>}
                                                 </select>
                                             </div>
-                                        )}
 
-                                        <div className="space-y-1.5">
-                                            <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1">
-                                                Computer Type
-                                            </label>
-                                            <select
-                                                value={singleForm.computerType}
-                                                onChange={(e) => setSingleForm({ ...singleForm, computerType: e.target.value })}
-                                                className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-primary-500 transition-all cursor-pointer"
-                                            >
-                                                <option value="PERSONAL">Personal Computer</option>
-                                                <option value="COMPANY">Company Computer</option>
-                                            </select>
-                                        </div>
+                                            <div className="space-y-1">
+                                                <label className={labelCls}>
+                                                    Role
+                                                </label>
+                                                <select
+                                                    value={singleForm.role}
+                                                    onChange={(e) => setSingleForm({ ...singleForm, role: e.target.value })}
+                                                    className={`${inputCls} cursor-pointer`}
+                                                >
+                                                    <option value="EMPLOYEE">Employee</option>
+                                                    <option value="MANAGER">Manager</option>
+                                                </select>
+                                            </div>
 
-                                        <div className="space-y-1.5">
-                                            <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1">
-                                                Daily Rate ({currencySymbol()}/day)
-                                            </label>
-                                            <div className="relative">
-                                                <input
-                                                    type="number"
-                                                    step="0.01"
-                                                    min="0"
-                                                    placeholder="0.00"
-                                                    value={singleForm.dailyRate}
-                                                    onChange={(e) => setSingleForm({ ...singleForm, dailyRate: e.target.value })}
-                                                    className="w-full h-10 pl-7 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-primary-500 transition-all"
-                                                />
-                                                <Banknote size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                                            <div className="space-y-1">
+                                                <label className={labelCls}>
+                                                    Status
+                                                </label>
+                                                <select
+                                                    value={singleForm.status}
+                                                    onChange={(e) => setSingleForm({ ...singleForm, status: e.target.value })}
+                                                    className={`${inputCls} cursor-pointer`}
+                                                >
+                                                    <option value="ACTIVE">Active</option>
+                                                    <option value="INVITED">Pending / Invited</option>
+                                                </select>
                                             </div>
                                         </div>
-                                    </div>
 
-                                    <div className="space-y-1.5 pt-1">
-                                        <div className="flex items-center justify-between px-1">
-                                            <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
-                                                <Key size={11} /> Login Password (Optional)
-                                            </label>
-                                            <button
-                                                type="button"
-                                                onClick={generatePassword}
-                                                className="text-[10px] font-bold text-primary-600 hover:underline"
-                                            >
-                                                Generate Password
-                                            </button>
-                                        </div>
-                                        <div className="relative">
-                                            <input
-                                                type={showPassword ? 'text' : 'password'}
-                                                placeholder="Min 6 characters (or leave empty to send setup email)"
-                                                value={singleForm.password}
-                                                onChange={(e) => setSingleForm({ ...singleForm, password: e.target.value })}
-                                                className="w-full h-10 pl-3.5 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono font-bold text-slate-800 dark:text-slate-100 outline-none focus:border-primary-500 transition-all"
+                                        {showQuickAddTeam && (
+                                            <QuickAddDepartment
+                                                onCreated={handleDepartmentCreated}
+                                                onCancel={() => setShowQuickAddTeam(false)}
                                             />
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowPassword(!showPassword)}
-                                                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                                            >
-                                                {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                                            </button>
-                                        </div>
-                                        <p className="text-[10px] text-slate-400 px-1">
-                                            When set, creates a direct web & desktop agent login account in database immediately.
-                                        </p>
+                                        )}
                                     </div>
 
-                                    {/* Shift Schedule (Optional) */}
-                                    <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                                        <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1 block">
+                                    {/* Section 2: Work & Access */}
+                                    <div className={cardCls}>
+                                        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#B9955B] border-b border-[#E5DED2] dark:border-[#384232] pb-1.5">
+                                            Work, Rate &amp; Login Access
+                                        </p>
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                            <div className="space-y-1">
+                                                <label className={labelCls}>
+                                                    Work Location
+                                                </label>
+                                                <select
+                                                    value={singleForm.location}
+                                                    onChange={(e) => {
+                                                        const nextMode = e.target.value;
+                                                        setSingleForm({
+                                                            ...singleForm,
+                                                            location: nextMode,
+                                                            workZoneId: nextMode === 'Remote' ? '' : (singleForm.workZoneId || offices?.[0]?.id || ''),
+                                                        });
+                                                    }}
+                                                    className={`${inputCls} cursor-pointer`}
+                                                >
+                                                    <option value="Remote">Remote</option>
+                                                    <option value="Office">Office</option>
+                                                    <option value="Branch">Branch</option>
+                                                </select>
+                                            </div>
+
+                                            {(singleForm.location === 'Office' || singleForm.location === 'Branch') && (
+                                                <div className="space-y-1">
+                                                    <label className={labelCls}>
+                                                        Assigned Office / Branch
+                                                    </label>
+                                                    <select
+                                                        value={singleForm.workZoneId}
+                                                        onChange={(e) => setSingleForm({ ...singleForm, workZoneId: e.target.value })}
+                                                        className={`${inputCls} cursor-pointer`}
+                                                    >
+                                                        <option value="">Select Office / Branch</option>
+                                                        {(offices || []).map((o) => (
+                                                            <option key={o.id} value={o.id}>
+                                                                {o.name} ({Math.round(o.radius || 100)}m)
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+                                            )}
+
+                                            <div className="space-y-1">
+                                                <label className={labelCls}>
+                                                    Computer Type
+                                                </label>
+                                                <select
+                                                    value={singleForm.computerType}
+                                                    onChange={(e) => setSingleForm({ ...singleForm, computerType: e.target.value })}
+                                                    className={`${inputCls} cursor-pointer`}
+                                                >
+                                                    <option value="PERSONAL">Personal Computer</option>
+                                                    <option value="COMPANY">Company Computer</option>
+                                                </select>
+                                            </div>
+
+                                            <div className="space-y-1">
+                                                <label className={labelCls}>
+                                                    Daily Rate ({currencySymbol()}/day)
+                                                </label>
+                                                <div className="relative">
+                                                    <input
+                                                        type="number"
+                                                        step="0.01"
+                                                        min="0"
+                                                        placeholder="0.00"
+                                                        value={singleForm.dailyRate}
+                                                        onChange={(e) => setSingleForm({ ...singleForm, dailyRate: e.target.value })}
+                                                        className={`${inputCls} pl-8`}
+                                                    />
+                                                    <Banknote size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#777367]" />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-1">
+                                            <div className="flex items-center justify-between px-0.5">
+                                                <label className="text-[11px] font-bold uppercase tracking-wider text-[#3A372E] dark:text-[#D5D0C5] flex items-center gap-1">
+                                                    <Key size={11} className="text-[#B9955B]" /> Login Password (Optional)
+                                                </label>
+                                                <button
+                                                    type="button"
+                                                    onClick={generatePassword}
+                                                    className="text-[11px] font-bold text-[#B9955B] hover:underline cursor-pointer"
+                                                >
+                                                    Generate Password
+                                                </button>
+                                            </div>
+                                            <div className="relative">
+                                                <input
+                                                    type={showPassword ? 'text' : 'password'}
+                                                    placeholder="Min 6 characters (or leave empty to send setup email)"
+                                                    value={singleForm.password}
+                                                    onChange={(e) => setSingleForm({ ...singleForm, password: e.target.value })}
+                                                    className={`${inputCls} pr-10 font-mono`}
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowPassword(!showPassword)}
+                                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5C584D] hover:text-[#29291F] dark:hover:text-[#F5F1E9] cursor-pointer"
+                                                >
+                                                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                                                </button>
+                                            </div>
+                                            <p className="text-[10px] text-[#5C584D] dark:text-[#B8B3A7] px-0.5">
+                                                When set, creates a direct web &amp; desktop agent login account in database immediately.
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {/* Section 3: Monthly salary (admin only) */}
+                                    {isAdmin && singleForm.role !== 'ADMIN' && (
+                                        <div className={cardCls}>
+                                            <button type="button" onClick={() => setShowSalary(v => !v)}
+                                                className="w-full flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#29291F] dark:text-[#F5F1E9] hover:text-[#B9955B] cursor-pointer">
+                                                <span className="flex items-center gap-2"><Banknote size={14} className="text-[#B9955B]" /> Monthly Salary Details (Optional)</span>
+                                                <span className="text-[#B9955B] text-xs">{showSalary ? '− Hide' : '+ Add Salary'}</span>
+                                            </button>
+                                            {showSalary && <div className="pt-2 border-t border-[#E5DED2] dark:border-[#384232]"><SalaryStructureEditor value={salaryForm} onChange={setSalaryForm} rules={salaryRules} /></div>}
+                                        </div>
+                                    )}
+
+                                    {/* Section 4: Shift Schedule (Optional) */}
+                                    <div className={cardCls}>
+                                        <label className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#B9955B] border-b border-[#E5DED2] dark:border-[#384232] pb-1.5 block">
                                             Assign Shift Schedule (Optional)
                                         </label>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -738,7 +789,7 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                                 { label: 'End Time', field: 'shiftEndTime' }
                                             ].map(({ label, field }) => (
                                                 <div key={field}>
-                                                    <span className="text-[10px] font-bold text-slate-400 px-1 block mb-1">{label}</span>
+                                                    <span className="text-[11px] font-bold text-[#3A372E] dark:text-[#D5D0C5] block mb-1">{label}</span>
                                                     <CompactTimeDropdown
                                                         value={singleForm[field] || ''}
                                                         onChange={(val) => setSingleForm({ ...singleForm, [field]: val })}
@@ -749,20 +800,20 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                         </div>
                                     </div>
 
-                                    <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+                                    <div className="flex items-center justify-end gap-2.5 pt-2">
                                         <button
                                             type="button"
                                             onClick={onClose}
-                                            className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all"
+                                            className="h-9 px-4 rounded-lg border border-[#C8BFB0] dark:border-[#444F3C] bg-white dark:bg-[#1E2419] text-xs font-bold text-[#3A372E] dark:text-[#D5D0C5] hover:bg-[#EEE8DD] dark:hover:bg-[#252B20] transition-all cursor-pointer"
                                         >
                                             Cancel
                                         </button>
                                         <button
                                             type="submit"
                                             disabled={submitting}
-                                            className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider shadow-lg shadow-emerald-600/20 active:scale-95 transition-all disabled:opacity-50 flex items-center gap-2"
+                                            className="h-9 px-5 rounded-lg bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] text-xs font-bold uppercase tracking-wider shadow-warm-xs active:scale-95 transition-all disabled:opacity-50 flex items-center gap-2 cursor-pointer"
                                         >
-                                            <UserPlus size={15} />
+                                            <UserPlus size={14} className="text-[#D3B98D]" />
                                             <span>{submitting ? 'Saving to DB...' : 'Save & Add Employee'}</span>
                                         </button>
                                     </div>

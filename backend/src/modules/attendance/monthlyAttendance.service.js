@@ -62,12 +62,47 @@ const getMonthlyAttendance = async (organizationId, monthInput, filters = {}, re
     }
     if (filters.teamId && requester.role === 'ADMIN') where.teamId = filters.teamId;
 
-    const employees = await prisma.employee.findMany({
+    let employees = await prisma.employee.findMany({
         where,
         select: { id: true, fullName: true, role: true, speciality: true, teamId: true, createdAt: true, team: { select: { name: true } } },
         orderBy: { fullName: 'asc' }
     });
-    const ids = employees.map(e => e.id);
+    let ids = employees.map(e => e.id);
+
+    // A locked month is read from the saved copy: later changes can not move its numbers
+    const lockService = require('./attendanceLock.service');
+    const lock = await lockService.getLock(organizationId, month);
+    let savedPeople = [];
+    let reopenedIds = [];
+    if (lock) {
+        // A saved person is locked: the flags are set here, whatever the copy held when it was saved
+        savedPeople = (await lockService.snapshots(organizationId, month, ids)).map(p => ({ ...p, reopened: false, inLock: true }));
+        const have = new Set(savedPeople.map(p => p.id));
+        const inLock = lockService.peopleOf(lock);
+        // People of the lock whose copy was removed are open for a correction: they are calculated live
+        reopenedIds = ids.filter(id => !have.has(id) && (!inLock || inLock.includes(id)));
+        const live = ids.filter(id => !have.has(id));
+        if (savedPeople.length || !ids.length) {
+            if (!live.length) {
+                let meta = {};
+                try { meta = JSON.parse(lock.meta); } catch { meta = {}; }
+                const order = new Map(employees.map((e, i) => [e.id, i]));
+                return {
+                    month, startKey, endKey, daysInMonth,
+                    today: todayKey,
+                    workDays: meta.workDays || [],
+                    holidays: meta.holidays || [],
+                    locked: true,
+                    lock: { month, lockedByName: lock.lockedByName || null, lockedAt: lock.createdAt },
+                    reopenedIds: [],
+                    employees: savedPeople.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
+                };
+            }
+            // some people are open: calculate only them below, then mix with the saved ones
+            employees = employees.filter(e => live.includes(e.id));
+            ids = employees.map(e => e.id);
+        }
+    }
 
     const [attendance, manual, breaks, leaves, holidays] = ids.length ? await Promise.all([
         prisma.attendance.findMany({
@@ -192,6 +227,12 @@ const getMonthlyAttendance = async (organizationId, monthInput, filters = {}, re
                 workingDays: elapsedWorking,
                 totalMinutes,
                 totalHours: toHours(totalMinutes),
+                overtimeMinutes: pay.overtimeMinutes,
+                // The day counts payroll needs (saved with a locked month)
+                payCounts: {
+                    fullDays: pay.fullDays, halfDays: pay.halfDays, leaveDays: pay.leaveDays, unpaidLeaveDays: pay.unpaidLeaveDays,
+                    holidayDays: pay.holidayDays, payableDays: pay.payableDays, overtimeMinutes: pay.overtimeMinutes
+                },
                 payableDays: pay.payableDays,
                 attendancePct: elapsedWorking > 0 ? Math.round((attended / elapsedWorking) * 1000) / 10 : null
             }
@@ -212,7 +253,13 @@ const getMonthlyAttendance = async (organizationId, monthInput, filters = {}, re
             name: h.name,
             isPaid: h.isPaid
         })),
-        employees: result
+        locked: !!lock,
+        lock: lock ? { month, lockedByName: lock.lockedByName || null, lockedAt: lock.createdAt } : null,
+        reopenedIds: lock ? reopenedIds : [],
+        // locked people come from the saved copy, reopened people are live
+        employees: lock
+            ? [...savedPeople, ...result.map(r => ({ ...r, reopened: reopenedIds.includes(r.id), inLock: reopenedIds.includes(r.id) }))].sort((a, b) => String(a.fullName).localeCompare(String(b.fullName)))
+            : result
     };
 };
 

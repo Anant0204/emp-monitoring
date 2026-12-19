@@ -4,6 +4,7 @@
  */
 const prisma = require('../../config/db');
 const { getIO } = require('../../socket/server');
+const attendanceLock = require('./attendanceLock.service');
 
 const fail = (message, statusCode) => {
     const err = new Error(message);
@@ -61,6 +62,7 @@ const holidaysService = {
     },
 
     create: async (organizationId, data, admin) => {
+        await attendanceLock.assertDatesOpen(organizationId, [data.date]);
         const date = toDate(data.date);
         const exists = await prisma.holiday.findFirst({ where: { organizationId, date } });
         if (exists) throw fail(`${data.date} is already marked as a holiday (${exists.name})`, 409);
@@ -83,6 +85,7 @@ const holidaysService = {
     // A date that is already a holiday is left as it is and reported back as skipped.
     createMany: async (organizationId, data, admin) => {
         const dates = Array.from(new Set(data.dates)).sort();
+        await attendanceLock.assertDatesOpen(organizationId, dates);
         const existing = await prisma.holiday.findMany({ where: { organizationId, date: { in: dates.map(toDate) } } });
         const taken = new Set(existing.map(h => keyOf(h.date)));
         const fresh = dates.filter(d => !taken.has(d));
@@ -112,6 +115,7 @@ const holidaysService = {
     update: async (organizationId, id, data) => {
         const existing = await prisma.holiday.findFirst({ where: { id, organizationId } });
         if (!existing) throw fail('Holiday not found', 404);
+        await attendanceLock.assertDatesOpen(organizationId, [existing.date, data.date]);
 
         const patch = {};
         if (data.name !== undefined) patch.name = data.name.trim();
@@ -128,6 +132,8 @@ const holidaysService = {
     },
 
     remove: async (organizationId, id) => {
+        const existing = await prisma.holiday.findFirst({ where: { id, organizationId } });
+        if (existing) await attendanceLock.assertDatesOpen(organizationId, [existing.date]);
         const removed = await prisma.holiday.deleteMany({ where: { id, organizationId } });
         if (!removed.count) throw fail('Holiday not found', 404);
         notify(organizationId, 'holiday-remove');

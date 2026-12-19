@@ -135,21 +135,21 @@ export function ApprovalsQueueView() {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-3">
             {/* Header & Bulk Action Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-4 bg-[#EEE8DD] dark:bg-[#252B20] p-4 rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
-                <div className="flex flex-wrap items-center gap-3">
-                    <h2 className="font-serif text-base font-bold text-[#29291F] dark:text-[#F5F1E9] uppercase tracking-wider flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#EEE8DD] dark:bg-[#252B20] px-3 py-2 rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
+                <div className="flex flex-wrap items-center gap-2.5">
+                    <h2 className="font-serif text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] uppercase tracking-wider flex items-center gap-2">
                         <span>Approval Queue</span>
                     </h2>
 
                     {/* Filter Status Tabs */}
-                    <div className="flex items-center gap-1 bg-[#F5F1E9] dark:bg-[#1E2419] p-1 rounded-xl border border-[#D6CDBC] dark:border-[#384232]">
+                    <div className="flex items-center gap-0.5 bg-[#F5F1E9] dark:bg-[#1E2419] p-0.5 rounded-lg border border-[#D6CDBC] dark:border-[#384232]">
                         <button
                             type="button"
                             onClick={() => setFilterStatus('ALL')}
                             className={cn(
-                                "px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer",
+                                "px-2.5 py-1 rounded-md text-[11px] font-bold transition cursor-pointer",
                                 filterStatus === 'ALL'
                                     ? "bg-[#30382B] text-[#FDFBF7] shadow-warm-xs"
                                     : "text-[#777367] dark:text-[#B8B3A7] hover:text-[#29291F]"
@@ -161,7 +161,7 @@ export function ApprovalsQueueView() {
                             type="button"
                             onClick={() => setFilterStatus('SUBMITTED')}
                             className={cn(
-                                "px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1",
+                                "px-2.5 py-1 rounded-md text-[11px] font-bold transition cursor-pointer flex items-center gap-1",
                                 filterStatus === 'SUBMITTED'
                                     ? "bg-[#FAF0E1] text-[#C98A3C] border border-[#E8D4B8]"
                                     : "text-[#777367] dark:text-[#B8B3A7] hover:text-[#C98A3C]"
@@ -173,7 +173,7 @@ export function ApprovalsQueueView() {
                             type="button"
                             onClick={() => setFilterStatus('APPROVED')}
                             className={cn(
-                                "px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1",
+                                "px-2.5 py-1 rounded-md text-[11px] font-bold transition cursor-pointer flex items-center gap-1",
                                 filterStatus === 'APPROVED'
                                     ? "bg-[#EAEFEA] text-[#5E7D64] border border-[#C5D7C7]"
                                     : "text-[#777367] dark:text-[#B8B3A7] hover:text-[#5E7D64]"
@@ -185,7 +185,7 @@ export function ApprovalsQueueView() {
                             type="button"
                             onClick={() => setFilterStatus('REJECTED')}
                             className={cn(
-                                "px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1",
+                                "px-2.5 py-1 rounded-md text-[11px] font-bold transition cursor-pointer flex items-center gap-1",
                                 filterStatus === 'REJECTED'
                                     ? "bg-[#FAF3F2] text-[#A84B4B] border border-[#F2D6D3]"
                                     : "text-[#777367] dark:text-[#B8B3A7] hover:text-[#A84B4B]"
@@ -196,23 +196,23 @@ export function ApprovalsQueueView() {
                     </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                     {selected.length > 0 && (
                         <button
                             onClick={handleBulkApprove}
                             disabled={actionLoading}
-                            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] text-xs font-semibold uppercase tracking-wider transition shadow-warm-xs disabled:opacity-50 cursor-pointer active:scale-95"
+                            className="flex items-center gap-1.5 h-7 px-3 rounded-lg bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] text-[10px] font-semibold uppercase tracking-wider transition shadow-warm-xs disabled:opacity-50 cursor-pointer active:scale-95"
                         >
-                            <Check size={14} className="text-[#D3B98D]" />
+                            <Check size={12} className="text-[#D3B98D]" />
                             Approve {selected.length} Selected
                         </button>
                     )}
 
                     <button
                         onClick={handleDownloadPayroll}
-                        className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#E5DDCF] rounded-xl transition border border-[#D6CDBC] dark:border-[#384232] cursor-pointer shadow-warm-xs"
+                        className="flex items-center gap-1.5 h-7 px-2.5 text-[11px] font-semibold bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#E5DDCF] rounded-lg transition border border-[#D6CDBC] dark:border-[#384232] cursor-pointer shadow-warm-xs"
                     >
-                        <Download size={13} className="text-[#B9955B]" />
+                        <Download size={12} className="text-[#B9955B]" />
                         Payroll CSV
                     </button>
                 </div>
@@ -220,29 +220,29 @@ export function ApprovalsQueueView() {
 
             {/* Queue Table */}
             {loading ? (
-                <div className="p-16 flex flex-col items-center justify-center text-[#777367] dark:text-[#B8B3A7] gap-2 bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232]">
-                    <Loader2 size={28} className="animate-spin text-[#B9955B]" />
+                <div className="p-10 flex flex-col items-center justify-center text-[#777367] dark:text-[#B8B3A7] gap-2 bg-[#FDFBF7] dark:bg-[#161C14] rounded-xl border border-[#D6CDBC] dark:border-[#384232]">
+                    <Loader2 size={24} className="animate-spin text-[#B9955B]" />
                     <span className="text-xs font-bold">Loading approval queue...</span>
                 </div>
             ) : displayedQueue.length === 0 ? (
-                <div className="p-16 text-center bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
-                    <div className="text-3xl mb-2">🎉</div>
-                    <h3 className="font-serif text-xl font-normal text-[#29291F] dark:text-[#F5F1E9]">
+                <div className="p-10 text-center bg-[#FDFBF7] dark:bg-[#161C14] rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
+                    <div className="text-2xl mb-1.5">🎉</div>
+                    <h3 className="font-serif text-lg font-normal text-[#29291F] dark:text-[#F5F1E9]">
                         {filterStatus === 'ALL' ? 'Queue is Clear' : `No ${filterStatus.toLowerCase()} timesheets`}
                     </h3>
-                    <p className="text-xs text-[#777367] dark:text-[#B8B3A7] mt-1">
+                    <p className="text-xs text-[#777367] dark:text-[#B8B3A7] mt-0.5">
                         {filterStatus === 'SUBMITTED' 
                             ? 'There are currently no timesheets awaiting approval.' 
                             : 'No records matching the selected filter.'}
                     </p>
                 </div>
             ) : (
-                <div className="bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden">
+                <div className="bg-[#FDFBF7] dark:bg-[#161C14] rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden">
                     <div className="w-full overflow-x-auto scrollbar-thin">
-                        <table className="w-full min-w-[850px] text-left border-collapse">
+                        <table className="w-full min-w-[780px] text-left border-collapse">
                         <thead>
-                            <tr className="border-b border-[#D6CDBC]/70 dark:border-[#384232] bg-[#E5DDCF]/60 dark:bg-[#1E2419] text-[10px] font-bold uppercase tracking-[0.14em] text-[#777367] dark:text-[#B8B3A7]">
-                                <th className="p-4 w-10">
+                            <tr className="border-b border-[#D6CDBC] dark:border-[#384232] bg-[#EDE6D8] dark:bg-[#22291E] text-[10px] font-bold uppercase tracking-wider text-[#29291F] dark:text-[#F5F1E9]">
+                                <th className="px-3 py-2 w-8">
                                     <input
                                         type="checkbox"
                                         checked={selected.length === pendingList.length && pendingList.length > 0}
@@ -252,17 +252,17 @@ export function ApprovalsQueueView() {
                                         title={pendingList.length > 0 ? "Select all pending" : "No pending items to select"}
                                     />
                                 </th>
-                                <th className="p-4">Employee</th>
-                                <th className="p-4">Team</th>
-                                <th className="p-4">Week Period</th>
-                                <th className="p-4">Hours</th>
-                                <th className="p-4">Paid Days</th>
-                                <th className="p-4">Total Pay</th>
-                                <th className="p-4">Status</th>
-                                <th className="p-4 text-right">Actions</th>
+                                <th className="px-3 py-2">Employee</th>
+                                <th className="px-3 py-2">Team</th>
+                                <th className="px-3 py-2 whitespace-nowrap">Week Period</th>
+                                <th className="px-3 py-2 whitespace-nowrap">Hours</th>
+                                <th className="px-3 py-2 whitespace-nowrap">Paid Days</th>
+                                <th className="px-3 py-2 whitespace-nowrap">Total Pay</th>
+                                <th className="px-3 py-2 whitespace-nowrap">Status</th>
+                                <th className="px-3 py-2 text-right whitespace-nowrap">Actions</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#D6CDBC]/50 dark:divide-[#384232] text-xs">
+                        <tbody className="divide-y divide-[#D6CDBC]/60 dark:divide-[#384232] text-xs">
                             {displayedQueue.map((ts) => {
                                 const isChecked = selected.includes(ts.timesheetId);
                                 const isPending = ts.status === 'SUBMITTED';
@@ -274,7 +274,7 @@ export function ApprovalsQueueView() {
                                             isChecked ? 'bg-[#FAF0E1]/50 dark:bg-[#30382B]/50' : ''
                                         }`}
                                     >
-                                        <td className="p-4">
+                                        <td className="px-3 py-2">
                                             {isPending ? (
                                                 <input
                                                     type="checkbox"
@@ -286,42 +286,42 @@ export function ApprovalsQueueView() {
                                                 <span className="text-[#C5BEAF] dark:text-[#505A4A]">—</span>
                                             )}
                                         </td>
-                                        <td className="p-4 font-bold text-[#29291F] dark:text-[#F5F1E9]">
+                                        <td className="px-3 py-2 font-bold text-[#29291F] dark:text-[#F5F1E9] whitespace-nowrap">
                                             <div>{ts.employeeName}</div>
                                             <div className="text-[10px] text-[#777367] dark:text-[#B8B3A7] font-normal">{ts.employeeEmail}</div>
                                         </td>
-                                        <td className="p-4 text-[#777367] dark:text-[#B8B3A7] font-medium">
+                                        <td className="px-3 py-2 text-[#777367] dark:text-[#B8B3A7] font-medium whitespace-nowrap">
                                             {ts.teamName || 'General'}
                                         </td>
-                                        <td className="p-4 text-[#777367] dark:text-[#B8B3A7] font-medium">
+                                        <td className="px-3 py-2 text-[#777367] dark:text-[#B8B3A7] font-medium whitespace-nowrap">
                                             <div className="flex items-center gap-1.5">
-                                                <Calendar size={12} className="text-[#B9955B]" />
+                                                <Calendar size={12} className="text-[#B9955B] shrink-0" />
                                                 <span>{ts.weekStart}</span>
                                             </div>
                                             <div className="text-[10px] text-[#777367] dark:text-[#B8B3A7]">
                                                 Submitted {new Date(ts.submittedAt).toLocaleDateString()}
                                             </div>
                                         </td>
-                                        <td className="p-4 font-semibold text-[#29291F] dark:text-[#F5F1E9] tabular-nums">
+                                        <td className="px-3 py-2 font-semibold text-[#29291F] dark:text-[#F5F1E9] tabular-nums whitespace-nowrap">
                                             {fmtH(ts.totalMinutes)}
                                         </td>
-                                        <td className="p-4 font-semibold text-[#29291F] dark:text-[#F5F1E9] tabular-nums">
+                                        <td className="px-3 py-2 font-semibold text-[#29291F] dark:text-[#F5F1E9] tabular-nums whitespace-nowrap">
                                             {ts.payableDays ?? '-'}
                                         </td>
-                                        <td className="p-4 font-bold text-[#5E7D64] dark:text-[#8BB394] tabular-nums">
+                                        <td className="px-3 py-2 font-bold text-[#5E7D64] dark:text-[#8BB394] tabular-nums whitespace-nowrap">
                                             {fmtMoney(ts.totalPay)}
                                         </td>
-                                        <td className="p-4">
+                                        <td className="px-3 py-2 whitespace-nowrap">
                                             {ts.status === 'APPROVED' && (
-                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EAEFEA] dark:bg-[#1E2B20] text-[#5E7D64] dark:text-[#8BB394] border border-[#C5D7C7] dark:border-[#325238]">
-                                                    <CheckCircle2 size={12} />
+                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#EAEFEA] dark:bg-[#1E2B20] text-[#5E7D64] dark:text-[#8BB394] border border-[#C5D7C7] dark:border-[#325238]">
+                                                    <CheckCircle2 size={11} />
                                                     Approved
                                                 </span>
                                             )}
                                             {ts.status === 'REJECTED' && (
                                                 <div className="flex flex-col">
-                                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-[#FAF3F2] dark:bg-[#2E1E1E] text-[#A84B4B] dark:text-[#E07A7A] border border-[#F2D6D3] dark:border-[#572E2E]">
-                                                        <XCircle size={12} />
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#FAF3F2] dark:bg-[#2E1E1E] text-[#A84B4B] dark:text-[#E07A7A] border border-[#F2D6D3] dark:border-[#572E2E]">
+                                                        <XCircle size={11} />
                                                         Rejected
                                                     </span>
                                                     {ts.approvals && ts.approvals[0]?.comment && (
@@ -332,31 +332,31 @@ export function ApprovalsQueueView() {
                                                 </div>
                                             )}
                                             {ts.status === 'SUBMITTED' && (
-                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-[#FAF0E1] dark:bg-[#2C2415] text-[#C98A3C] dark:text-[#E5B56D] border border-[#E8D4B8] dark:border-[#5C4A28]">
-                                                    <Clock size={12} />
+                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#FAF0E1] dark:bg-[#2C2415] text-[#C98A3C] dark:text-[#E5B56D] border border-[#E8D4B8] dark:border-[#5C4A28]">
+                                                    <Clock size={11} />
                                                     Pending Review
                                                 </span>
                                             )}
                                         </td>
-                                        <td className="p-4 text-right">
+                                        <td className="px-3 py-2 text-right whitespace-nowrap">
                                             {isPending ? (
-                                                <div className="flex items-center justify-end gap-2">
+                                                <div className="flex items-center justify-end gap-1.5">
                                                     <button
                                                         onClick={() => handleApproveSingle(ts)}
                                                         disabled={actionLoading}
-                                                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] font-semibold text-xs transition disabled:opacity-50 cursor-pointer shadow-warm-xs"
+                                                        className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] font-semibold text-[11px] transition disabled:opacity-50 cursor-pointer shadow-warm-xs"
                                                         title="Approve Timesheet"
                                                     >
-                                                        <Check size={13} className="text-[#D3B98D]" />
+                                                        <Check size={12} className="text-[#D3B98D]" />
                                                         Approve
                                                     </button>
                                                     <button
                                                         onClick={() => setRejectModal({ open: true, timesheet: ts, comment: '' })}
                                                         disabled={actionLoading}
-                                                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#FAF3F2] dark:bg-[#2E1E1E] hover:bg-[#F5E4E2] dark:hover:bg-[#3B2626] text-[#A84B4B] dark:text-[#E07A7A] border border-[#F2D6D3] dark:border-[#572E2E] font-semibold text-xs transition disabled:opacity-50 cursor-pointer"
+                                                        className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[#FAF3F2] dark:bg-[#2E1E1E] hover:bg-[#F5E4E2] dark:hover:bg-[#3B2626] text-[#A84B4B] dark:text-[#E07A7A] border border-[#F2D6D3] dark:border-[#572E2E] font-semibold text-[11px] transition disabled:opacity-50 cursor-pointer"
                                                         title="Reject Timesheet"
                                                     >
-                                                        <X size={13} />
+                                                        <X size={12} />
                                                         Reject
                                                     </button>
                                                 </div>

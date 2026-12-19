@@ -8,6 +8,7 @@ import {
     CheckSquare,
     BarChart3,
     CreditCard,
+    FileText,
     Bell,
     Users,
     Settings,
@@ -39,6 +40,7 @@ const navItems = [
     { name: 'Time & Attendance', icon: Clock, path: '/time-attendance', key: 'timeAttendance' },
     { name: 'Alerts & Incidents', icon: Bell, path: '/alerts', key: 'alerts' },
     { name: 'Payroll', icon: CreditCard, path: '/payroll', key: 'payroll' },
+    { name: 'My Payslip', icon: FileText, path: '/my-payslip', key: 'myPayslip' },
     // { name: 'Compliance', icon: ShieldCheck, path: '/compliance', key: 'compliance' },
     { name: 'Settings', icon: Settings, path: '/settings', key: 'settings' },
 ];

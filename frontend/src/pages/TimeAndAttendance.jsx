@@ -66,6 +66,8 @@ export function TimeAndAttendance() {
     const dailyLogActive = activeTab === 'Monthly Attendance' && attView === 'Daily Log';
     const [viewMode, setViewMode] = useState('Day View');
     const [isManualTimeModalOpen, setIsManualTimeModalOpen] = useState(false);
+    const [manualTarget, setManualTarget] = useState(null);
+    const [monthlyRefreshKey, setMonthlyRefreshKey] = useState(0);
     const [isTimeOffMenuOpen, setIsTimeOffMenuOpen] = useState(false);
     const [isAddTimeOffModalOpen, setIsAddTimeOffModalOpen] = useState(false);
     const [isImportTimeOffModalOpen, setIsImportTimeOffModalOpen] = useState(false);
@@ -247,7 +249,7 @@ export function TimeAndAttendance() {
                 <div className="flex items-center gap-3">
                     {(role === 'ADMIN' || role === 'MANAGER') && (
                         <button
-                            onClick={() => setIsManualTimeModalOpen(true)}
+                            onClick={() => { setManualTarget(null); setIsManualTimeModalOpen(true); }}
                             className="flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#B9955B] hover:bg-[#A17D45] text-white font-semibold text-[11px] tracking-wider shadow-warm-xs transition-all cursor-pointer active:scale-95"
                         >
                             <Clock size={13} />
@@ -262,7 +264,7 @@ export function TimeAndAttendance() {
                 <div className="flex items-center gap-8 border-b border-[#E5DED2] dark:border-[#384232] min-w-max">
                     {[
                         'Monthly Attendance',
-                        ...(role === 'MANAGER' ? ['Timesheets'] : []),
+                        ...(role === 'ADMIN' || role === 'MANAGER' ? ['Timesheets'] : []),
                         ...(role === 'EMPLOYEE' ? ['My Timesheet'] : []),
                         'Leave Management',
                         'Holiday Calendar'
@@ -297,7 +299,16 @@ export function TimeAndAttendance() {
                     ))}
                 </div>
             )}
-            {activeTab === 'Monthly Attendance' && attView === 'Month' && <MonthlyAttendanceView />}
+            {activeTab === 'Monthly Attendance' && attView === 'Month' && (
+                <MonthlyAttendanceView
+                    refreshKey={monthlyRefreshKey}
+                    onGoLeave={() => setActiveTab('Leave Management')}
+                    onMarkCell={(person, day) => {
+                        setManualTarget({ employeeId: person.id, date: day.date });
+                        setIsManualTimeModalOpen(true);
+                    }}
+                />
+            )}
 
             {/* Timesheets: weekly sheets (submit for approval) and the approvals queue */}
             {(activeTab === 'Timesheets' || activeTab === 'My Timesheet') && (
@@ -597,13 +608,17 @@ export function TimeAndAttendance() {
             {isManualTimeModalOpen && (
                 <AddManualTimeModal
                     isOpen={isManualTimeModalOpen}
-                    onClose={() => setIsManualTimeModalOpen(false)}
+                    onClose={() => { setIsManualTimeModalOpen(false); setManualTarget(null); }}
                     employees={employees.filter(e => (e.role || '').toUpperCase() !== 'ADMIN')}
+                    initialEmployeeId={manualTarget?.employeeId || ''}
+                    initialDate={manualTarget?.date || ''}
                     onSave={async (formData) => {
                         try {
                             await addManualTime(formData);
                             toast.success('Daily attendance marked successfully!');
                             setIsManualTimeModalOpen(false);
+                            setManualTarget(null);
+                            setMonthlyRefreshKey(k => k + 1);
                             const params = {
                                 startDate: dateRange?.start,
                                 endDate: dateRange?.end,

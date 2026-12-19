@@ -15,6 +15,20 @@ const {
 const holidaysService = require('./holidays.service');
 const { workingWeekdays } = require('../../utils/dayPay');
 const { getMonthlyAttendance } = require('./monthlyAttendance.service');
+const lockService = require('./attendanceLock.service');
+
+// Who is doing an admin action (for the lock log)
+const actorOf = async (req) => {
+    const id = req.user.employeeId || req.user.id || null;
+    let name = null;
+    try {
+        if (req.user.employeeId) {
+            const emp = await prisma.employee.findUnique({ where: { id: req.user.employeeId }, select: { fullName: true } });
+            name = emp ? emp.fullName : null;
+        }
+    } catch { /* the name is only for the log */ }
+    return { id, name };
+};
 
 async function assertManagerTeamScope(req, targetEmployeeId, organizationId) {
     if (req.user.role !== 'MANAGER') return { allowed: true };
@@ -430,6 +444,60 @@ const attendanceController = {
                 { role, employeeId }
             );
             return successResponse(res, data, 'Monthly attendance fetched successfully');
+        } catch (error) {
+            return errorResponse(res, error.message, error.statusCode || 400);
+        }
+    },
+
+    // Month lock: everybody may see which months are locked, only an admin checks, locks and unlocks
+    getLocks: async (req, res) => {
+        try {
+            const organizationId = await getOrganizationId(req);
+            return successResponse(res, await lockService.list(organizationId), 'Locked months fetched successfully');
+        } catch (error) {
+            return errorResponse(res, error.message, error.statusCode || 400);
+        }
+    },
+    getLockStatus: async (req, res) => {
+        try {
+            const organizationId = await getOrganizationId(req);
+            return successResponse(res, await lockService.status(organizationId, req.query.month), 'Lock status fetched successfully');
+        } catch (error) {
+            return errorResponse(res, error.message, error.statusCode || 400);
+        }
+    },
+    lockMonth: async (req, res) => {
+        try {
+            const organizationId = await getOrganizationId(req);
+            return successResponse(res, await lockService.lock(organizationId, req.body && req.body.month, await actorOf(req)), 'Month locked');
+        } catch (error) {
+            return errorResponse(res, error.message, error.statusCode || 400);
+        }
+    },
+    unlockMonth: async (req, res) => {
+        try {
+            const organizationId = await getOrganizationId(req);
+            const body = req.body || {};
+            return successResponse(res, await lockService.unlock(organizationId, body.month, await actorOf(req), body.reason), 'Month unlocked');
+        } catch (error) {
+            return errorResponse(res, error.message, error.statusCode || 400);
+        }
+    },
+
+    reopenPerson: async (req, res) => {
+        try {
+            const organizationId = await getOrganizationId(req);
+            const body = req.body || {};
+            return successResponse(res, await lockService.reopenPerson(organizationId, body.month, body.employeeId, await actorOf(req), body.reason), 'Person reopened for correction');
+        } catch (error) {
+            return errorResponse(res, error.message, error.statusCode || 400);
+        }
+    },
+    relockPerson: async (req, res) => {
+        try {
+            const organizationId = await getOrganizationId(req);
+            const body = req.body || {};
+            return successResponse(res, await lockService.relockPerson(organizationId, body.month, body.employeeId, await actorOf(req)), 'Person locked again');
         } catch (error) {
             return errorResponse(res, error.message, error.statusCode || 400);
         }

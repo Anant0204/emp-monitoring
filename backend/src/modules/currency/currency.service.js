@@ -204,6 +204,36 @@ const switchCurrency = async (organizationId, to, { expectedRate, admin = {} } =
             counts.timesheets++;
         }
 
+        // Monthly salary structures and the payroll ceilings (frozen payslips keep their own currency)
+        counts.salaries = 0;
+        if (tx.salaryStructure) {
+            const money = ['basic', 'hra', 'conveyance', 'medical', 'specialAllowance', 'pfEmployee', 'esicEmployee', 'professionalTax', 'tds'];
+            const convertList = (text) => {
+                try {
+                    const list = JSON.parse(text || '[]');
+                    return JSON.stringify((Array.isArray(list) ? list : []).map(item => ({ ...item, amount: convert(item && item.amount) })));
+                } catch { return text; }
+            };
+            const rows = await tx.salaryStructure.findMany({ where: { organizationId } });
+            for (const row of rows) {
+                const data = {};
+                for (const key of money) data[key] = convert(row[key]);
+                data.customEarnings = convertList(row.customEarnings);
+                data.customDeductions = convertList(row.customDeductions);
+                await tx.salaryStructure.update({ where: { id: row.id }, data });
+                counts.salaries++;
+            }
+        }
+        if (tx.payrollSetting) {
+            const setting = await tx.payrollSetting.findUnique({ where: { organizationId } });
+            if (setting) {
+                await tx.payrollSetting.update({
+                    where: { organizationId },
+                    data: { pfWageCeiling: convert(setting.pfWageCeiling), esicGrossLimit: convert(setting.esicGrossLimit) }
+                });
+            }
+        }
+
         await tx.organization.update({ where: { id: organizationId }, data: { currency: toCode } });
         await tx.currencyChange.create({
             data: {

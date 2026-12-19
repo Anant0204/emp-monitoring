@@ -26,6 +26,7 @@ import {
     Zap
 } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import usePayrollStore from '../store/payrollStore';
 import { formatMoney, formatMoneyPlain, currencySymbol } from '../utils/currency';
@@ -50,11 +51,11 @@ import { twMerge } from 'tailwind-merge';
 
 import api from '../services/apiClient';
 import payrollService from '../services/payrollService';
+import salaryService from '../services/salaryService';
+import { useAuthStore } from '../store/authStore';
 import { toast } from '../utils/toastManager';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { WeeklyTimesheetsView } from '../components/timesheets/WeeklyTimesheetsView';
-import { ApprovalsQueueView } from '../components/timesheets/ApprovalsQueueView';
 
 const cn = (...inputs) => twMerge(clsx(inputs));
 
@@ -109,9 +110,83 @@ export function Payroll() {
     }, [summary?.monthlyTrends, summary?.totalPayroll, summary?.totalHours]);
 
     const [selectedPayslip, setSelectedPayslip] = useState(null);
+
+    // Finalizing a month (admin): one finished calendar month in the date filter, saved as a frozen payslip
+    const { role: authRole, user: authUser } = useAuthStore();
+    const isAdmin = String(authRole || authUser?.role || '').toUpperCase() === 'ADMIN';
+    const slipMonth = useMemo(() => {
+        const { start, end } = dateRange || {};
+        if (!start || !end) return null;
+        const month = String(start).slice(0, 7);
+        const [y, m] = month.split('-').map(Number);
+        const last = `${month}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`;
+        return String(start).slice(0, 10) === `${month}-01` && String(end).slice(0, 10) === last ? month : null;
+    }, [dateRange]);
+    const monthOver = !!slipMonth && slipMonth < new Date().toISOString().slice(0, 7);
+    const [slips, setSlips] = useState({});
+    const [busySlip, setBusySlip] = useState(null);
+    const loadSlips = () => {
+        if (!slipMonth) { setSlips({}); return Promise.resolve(); }
+        return salaryService.listPayslips(slipMonth)
+            .then(list => setSlips(Object.fromEntries(list.map(s => [s.employeeId, s]))))
+            .catch(() => setSlips({}));
+    };
+    useEffect(() => { loadSlips(); }, [slipMonth]); // eslint-disable-line react-hooks/exhaustive-deps
+    const errText = (err) => err?.response?.data?.message || err?.message || 'Something went wrong';
+
+    const finalizeSlip = async (row) => {
+        if (!window.confirm(`Finalize ${row.employee}'s payslip for ${slipMonth}? It is saved and frozen until you reopen it.`)) return;
+        setBusySlip(row.id);
+        try {
+            await salaryService.finalize(row.id, slipMonth);
+            toast.success(`Payslip finalized for ${row.employee}`);
+            await loadSlips();
+        } catch (err) {
+            toast.error(errText(err));
+        } finally { setBusySlip(null); }
+    };
+    const reopenSlip = async (row) => {
+        const reason = window.prompt(`Reopen ${row.employee}'s payslip for ${slipMonth}? Enter a reason (optional), or Cancel to keep it.`, '');
+        if (reason === null) return;
+        setBusySlip(row.id);
+        try {
+            await salaryService.reopen(row.id, slipMonth, reason.trim() || undefined);
+            toast.success(`Payslip reopened for ${row.employee}`);
+            await loadSlips();
+        } catch (err) {
+            toast.error(errText(err));
+        } finally { setBusySlip(null); }
+    };
+    // A finalized payslip opens as it was saved, not as it would be calculated today
+    const openSlip = async (row) => {
+        if (!slips[row.id]) { setSelectedPayslip(row); return; }
+        try {
+            const saved = await salaryService.getPayslip(row.id, slipMonth);
+            setSelectedPayslip({
+                ...row,
+                particulars: saved.details?.particulars || row.particulars,
+                grossPay: saved.grossEarned, deductions: saved.totalDeductions, netPay: saved.netPay,
+                payableDays: saved.payableDays, workingDays: saved.workingDays,
+                status: 'Finalized', finalized: true
+            });
+        } catch (err) {
+            toast.error(errText(err));
+            setSelectedPayslip(row);
+        }
+    };
     const [isSendingSlip, setIsSendingSlip] = useState(false);
-    const [activeTab, setActiveTab] = useState('overview'); // overview, timesheets, payslips, invoices
-    const [tsView, setTsView] = useState('Weekly'); // Weekly or Approvals (inside the Timesheets tab)
+    // A link from Monthly Attendance can open a tab and a month: /payroll?tab=payslips&month=2026-01
+    const [searchParams] = useSearchParams();
+    const linkTab = searchParams.get('tab');
+    const [activeTab, setActiveTab] = useState(['overview', 'payslips', 'invoices'].includes(linkTab) ? linkTab : 'overview'); // overview, payslips, invoices
+    useEffect(() => {
+        const m = searchParams.get('month');
+        if (m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m)) {
+            const [y, mo] = m.split('-').map(Number);
+            const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+            useFilterStore.getState().setDateRange(`${m}-01`, `${m}-${String(last).padStart(2, '0')}`);
+        }
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
     const [searchQuery, setSearchQuery] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 25;
@@ -134,8 +209,9 @@ export function Payroll() {
     }, [fetchSummary, fetchRecords, dateRange, selectedEmployee, selectedTeam]);
 
     useEffect(() => {
-        fetchInvoices();
-    }, [fetchInvoices]);
+        // Client invoices are for the admin only
+        if (isAdmin) fetchInvoices();
+    }, [fetchInvoices, isAdmin]);
 
     const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
     const [newInvoice, setNewInvoice] = useState({
@@ -228,44 +304,142 @@ export function Payroll() {
         addNotification("Payroll report downloaded as PDF.", "success");
     };
 
+    const getPayslipParticulars = (payslip) => {
+        if (Array.isArray(payslip?.particulars) && payslip.particulars.length > 0) {
+            return payslip.particulars;
+        }
+        return [
+            { label: 'Basic Salary', type: 'Earning', amount: payslip?.grossPay || 0 },
+            { label: 'House Rent Allowance (HRA)', type: 'Earning', amount: 0 },
+            { label: 'Conveyance Allowance', type: 'Earning', amount: 0 },
+            { label: 'Medical Allowance', type: 'Earning', amount: 0 },
+            { label: 'Special Allowance', type: 'Earning', amount: 0 },
+            ...(payslip?.overtimePay > 0 ? [{ label: `Overtime (${payslip.overtimeHours || 0}h)`, type: 'Earning', amount: payslip.overtimePay }] : []),
+            { label: 'Provident Fund (PF)', type: 'Deduction', amount: 0 },
+            { label: 'Professional Tax', type: 'Deduction', amount: 0 },
+            { label: 'Income Tax (TDS)', type: 'Deduction', amount: payslip?.deductions || 0 },
+            { label: 'Employee ESIC', type: 'Deduction', amount: 0 },
+            { label: 'Other Deduction', type: 'Deduction', amount: 0 }
+        ];
+    };
+
+    // Sum of the fixed (full-month) amounts of one kind, or '-' when the slip has none (daily-rate people)
+    const fixedTotal = (payslip, type) => {
+        const rows = getPayslipParticulars(payslip).filter(p => p.type === type && p.monthly != null);
+        return rows.length ? formatMoneyPlain(rows.reduce((t, p) => t + (Number(p.monthly) || 0), 0)) : '-';
+    };
+
     const handleDownloadIndividualPayslip = (payslip) => {
         const doc = new jsPDF();
-        const dateStr = new Date().toISOString().split('T')[0];
+        const pageW = doc.internal.pageSize.getWidth();
+        const orgTitle = payslip.orgName || (payslip.team ? `${payslip.team} • Payroll` : 'Employee Monitoring Payroll');
+        const empCode = String(payslip.id || '—').slice(0, 8).toUpperCase();
+        const particulars = getPayslipParticulars(payslip);
 
+        // Top Header
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(14);
+        doc.setTextColor(15, 23, 42);
+        doc.text(orgTitle, 14, 18);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(100, 116, 139);
+        doc.text('Official Salary Statement', 14, 24);
+
+        doc.setFont('helvetica', 'bold');
         doc.setFontSize(18);
-        doc.text('Employee Payslip', 14, 20);
-        doc.setFontSize(10);
-        doc.setTextColor(100);
-        doc.text(`Employee: ${payslip.employee} (${payslip.role}${payslip.team ? ` • ${payslip.team}` : ''})`, 14, 28);
-        doc.text(`Generated on: ${dateStr}`, 14, 34);
+        doc.setTextColor(15, 23, 42);
+        doc.text('Payslip', pageW - 14, 18, { align: 'right' });
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(71, 85, 105);
+        doc.text(`For ${payslip.period || 'Current Month'}`, pageW - 14, 24, { align: 'right' });
+        doc.text(`Status: ${payslip.status || 'Ready'}`, pageW - 14, 29, { align: 'right' });
 
-        const grossFormatted = formatMoneyPlain(payslip.grossPay || 0);
-        const deductionsFormatted = `-${formatMoneyPlain(payslip.deductions || 0)}`;
-        const netFormatted = payslip.netPay !== undefined
-            ? formatMoneyPlain(payslip.netPay || 0)
-            : grossFormatted;
+        doc.setDrawColor(203, 213, 225);
+        doc.line(14, 33, pageW - 14, 33);
 
-        const rows = [
-            ['Employee', payslip.employee],
-            ['Role', payslip.role],
-            ['Period', payslip.period || 'Current'],
-            ['Daily Rate', `${formatMoneyPlain(payslip.dailyRate || 0)}/day`],
-            ['Paid Days', `${payslip.payableDays ?? 0} (${payslip.fullDays ?? 0} full, ${payslip.halfDays ?? 0} half, ${payslip.leaveDays ?? 0} leave)`],
-            ['Hours Tracked', `${payslip.totalHours}h`],
-            ...(payslip.overtimePay > 0 ? [['Overtime', `${payslip.overtimeHours}h (+${formatMoneyPlain(payslip.overtimePay)})`]] : []),
-            ['Gross Pay', grossFormatted],
-            ['Tax Deductions (20%)', deductionsFormatted],
-            ['Net Payable', netFormatted],
-            ['Status', payslip.status]
-        ];
+        // Employee Details Table
+        autoTable(doc, {
+            startY: 37,
+            head: [[{ content: 'Employee Details', colSpan: 4, styles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold', fontSize: 9 } }]],
+            body: [
+                ['Employee Name', `: ${payslip.employee || '—'}`, 'Pay Period', `: ${payslip.period || 'Current Month'}`],
+                ['Employee ID', `: ${empCode}`, 'Daily Rate', `: ${formatMoneyPlain(payslip.dailyRate || 0)}/day`],
+                ['Designation', `: ${payslip.role || 'Employee'}`, 'Paid Days', `: ${payslip.payableDays ?? 0} (${payslip.totalHours || 0}h)`],
+                ['Department', `: ${payslip.team || 'General'}`, 'Full / Half / Leave', `: ${payslip.fullDays ?? 0} / ${payslip.halfDays ?? 0} / ${payslip.leaveDays ?? 0}`]
+            ],
+            theme: 'plain',
+            styles: { fontSize: 8.5, cellPadding: 2, textColor: [30, 41, 59] },
+            columnStyles: {
+                0: { cellWidth: 30, textColor: [100, 116, 139] },
+                1: { cellWidth: 60, fontStyle: 'bold' },
+                2: { cellWidth: 32, textColor: [100, 116, 139] },
+                3: { cellWidth: 60, fontStyle: 'bold' }
+            },
+            tableLineColor: [203, 213, 225],
+            tableLineWidth: 0.2
+        });
+
+        // Particulars Table
+        const partRows = particulars.map((p, idx) => [
+            String(idx + 1),
+            p.label,
+            p.monthly == null ? '-' : formatMoneyPlain(p.monthly || 0),
+            formatMoneyPlain(p.amount || 0)
+        ]);
 
         autoTable(doc, {
-            head: [['Field', 'Details']],
-            body: rows,
-            startY: 42,
-            styles: { fontSize: 10 },
-            headStyles: { fillColor: [48, 56, 43] }
+            startY: doc.lastAutoTable.finalY + 6,
+            head: [['#', 'Particulars', 'Fixed Pay', 'Actual Pay']],
+            body: [
+                ...partRows,
+                [{ content: 'Total Earnings', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [255, 255, 255] } }, { content: fixedTotal(payslip, 'Earning'), styles: { halign: 'right', fillColor: [255, 255, 255] } }, { content: formatMoneyPlain(payslip.grossPay || 0), styles: { fontStyle: 'bold', halign: 'right', fillColor: [255, 255, 255] } }],
+                [{ content: 'Total Deductions', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [255, 255, 255] } }, { content: fixedTotal(payslip, 'Deduction'), styles: { halign: 'right', fillColor: [255, 255, 255] } }, { content: formatMoneyPlain(payslip.deductions || 0), styles: { fontStyle: 'bold', halign: 'right', fillColor: [255, 255, 255] } }],
+                [{ content: 'Net Pay (Payable Amount)', colSpan: 3, styles: { fontStyle: 'bold', fontSize: 10, fillColor: [239, 246, 255], textColor: [15, 23, 42] } }, { content: formatMoneyPlain(payslip.netPay ?? payslip.grossPay ?? 0), styles: { fontStyle: 'bold', fontSize: 10, halign: 'right', fillColor: [239, 246, 255], textColor: [15, 23, 42] } }]
+            ],
+            theme: 'grid',
+            headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold', fontSize: 8.5 },
+            styles: { fontSize: 8.5, cellPadding: 2.5, lineColor: [226, 232, 240], lineWidth: 0.2 },
+            columnStyles: {
+                0: { cellWidth: 12, halign: 'left' },
+                1: { cellWidth: 92 },
+                2: { cellWidth: 38, halign: 'right' },
+                3: { cellWidth: 40, halign: 'right' }
+            },
+            didParseCell: (data) => {
+                if (data.section === 'body' && data.column.index === 2 && data.row.index < partRows.length) {
+                    if (data.cell.raw === 'Earning') {
+                        data.cell.styles.textColor = [22, 101, 52];
+                        data.cell.styles.fontStyle = 'bold';
+                    } else if (data.cell.raw === 'Deduction') {
+                        data.cell.styles.textColor = [185, 28, 28];
+                        data.cell.styles.fontStyle = 'bold';
+                    }
+                }
+            }
         });
+
+        // Summary Footer
+        autoTable(doc, {
+            startY: doc.lastAutoTable.finalY + 6,
+            head: [['Attendance Summary', '', 'Pay Summary', '']],
+            body: [
+                ['Hours Tracked', `: ${payslip.totalHours || 0}h`, 'Total Earnings', `: ${formatMoneyPlain(payslip.grossPay || 0)}`],
+                ['Full / Half / Leave', `: ${payslip.fullDays ?? 0} / ${payslip.halfDays ?? 0} / ${payslip.leaveDays ?? 0}`, 'Total Deductions', `: ${formatMoneyPlain(payslip.deductions || 0)}`],
+                ['Paid Days', `: ${payslip.payableDays ?? 0}`, 'Net Pay', `: ${formatMoneyPlain(payslip.netPay ?? payslip.grossPay ?? 0)}`]
+            ],
+            theme: 'plain',
+            headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold', fontSize: 8.5 },
+            styles: { fontSize: 8.5, cellPadding: 2, textColor: [30, 41, 59] },
+            tableLineColor: [203, 213, 225],
+            tableLineWidth: 0.2
+        });
+
+        const finalY = doc.lastAutoTable.finalY + 10;
+        doc.setFontSize(8);
+        doc.setTextColor(100, 116, 139);
+        doc.text('Note: This is a system-generated payslip and does not require a signature.', 14, finalY);
 
         doc.save(`payslip_${payslip.employee.replace(/\s+/g, '_')}.pdf`);
         addNotification(`Payslip for ${payslip.employee} downloaded as PDF.`, "success");
@@ -325,10 +499,9 @@ export function Payroll() {
                 <div className="flex items-center gap-6 border-b border-[#E5DED2] dark:border-[#384232] min-w-max">
                     {[
                         ['overview', 'Overview'],
-                        ['timesheets', 'Timesheets'],
                         ['payslips', 'Payslips'],
                         ['invoices', 'Invoices']
-                    ].map(([key, label]) => (
+                    ].filter(([key]) => key !== 'invoices' || isAdmin).map(([key, label]) => (
                         <button
                             key={key}
                             onClick={() => setActiveTab(key)}
@@ -410,6 +583,13 @@ export function Payroll() {
                                 <FilterDropdown />
                             </div>
                         </div>
+                        {isAdmin && (
+                            <p className="px-4 py-1.5 text-[10px] font-semibold text-[#777367] dark:text-[#B8B3A7] border-b border-[#D6CDBC]/60 dark:border-[#384232]">
+                                {monthOver
+                                    ? `Finalizing month ${slipMonth}: lock its attendance first (Time & Attendance > Monthly Attendance > Lock month). A finalized payslip is saved and frozen; reopen it to correct a mistake.`
+                                    : 'To finalize payslips, choose one full finished month (for example Last Month) in the date filter.'}
+                            </p>
+                        )}
                         <div className="overflow-x-hidden md:overflow-x-auto">
                             <table className="w-full text-left block md:table">
                                 <thead className="bg-[#EEE8DD]/70 dark:bg-[#1E2419] border-b border-[#D6CDBC] dark:border-[#384232] hidden md:table-header-group">
@@ -454,7 +634,8 @@ export function Payroll() {
                                             <td className="px-0 py-1.5 md:px-4 md:py-2 block md:table-cell">
                                                 {(() => {
                                                     const isRejected = row.timesheetStatus === 'REJECTED';
-                                                    const isApproved = row.status === 'Approved' || row.status === 'Ready';
+                                                    const isFinal = !!slips[row.id];
+                                                    const isApproved = isFinal || row.status === 'Approved' || row.status === 'Ready';
                                                     const isNoHours = row.status === 'No Hours';
 
                                                     const badgeClass = isRejected
@@ -470,18 +651,31 @@ export function Payroll() {
                                                     return (
                                                         <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider", badgeClass)}>
                                                             <Icon size={11} />
-                                                            {isRejected ? 'Rejected' : row.status}
+                                                            {isFinal ? 'Finalized' : (isRejected ? 'Rejected' : row.status)}
                                                         </span>
                                                     );
                                                 })()}
                                             </td>
                                             <td className="px-0 py-2 md:px-4 md:py-2 text-right block md:table-cell">
-                                                <button
-                                                    onClick={() => setSelectedPayslip(row)}
-                                                    className="w-full md:w-auto px-2.5 py-1 rounded-lg bg-[#30382B] text-[#FDFBF7] text-[10px] font-semibold hover:bg-[#3C4536] transition-all shadow-warm-xs uppercase tracking-wider cursor-pointer"
-                                                >
-                                                    View Slip
-                                                </button>
+                                                <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                                                    {isAdmin && monthOver && row.payType === 'MONTHLY' && (slips[row.id] ? (
+                                                        <button disabled={busySlip === row.id} onClick={() => reopenSlip(row)}
+                                                            className="px-2.5 py-1 rounded-lg border border-amber-300 text-amber-700 dark:text-amber-400 text-[10px] font-semibold uppercase tracking-wider hover:bg-amber-50 dark:hover:bg-amber-900/20 disabled:opacity-50 cursor-pointer">
+                                                            Reopen
+                                                        </button>
+                                                    ) : (
+                                                        <button disabled={busySlip === row.id} onClick={() => finalizeSlip(row)}
+                                                            className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-semibold uppercase tracking-wider hover:bg-emerald-700 disabled:opacity-50 cursor-pointer">
+                                                            Finalize
+                                                        </button>
+                                                    ))}
+                                                    <button
+                                                        onClick={() => openSlip(row)}
+                                                        className="w-full md:w-auto px-2.5 py-1 rounded-lg bg-[#30382B] text-[#FDFBF7] text-[10px] font-semibold hover:bg-[#3C4536] transition-all shadow-warm-xs uppercase tracking-wider cursor-pointer"
+                                                    >
+                                                        View Slip
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}
@@ -530,23 +724,6 @@ export function Payroll() {
                         )}
                     </div>
                     )}
-                </div>
-            )}
-
-            {activeTab === 'timesheets' && (
-                <div className="space-y-3 animate-fade-in">
-                    <div className="flex items-center gap-1 w-fit bg-[#FDFBF7] dark:bg-[#161C14] border border-[#E5DED2] dark:border-[#384232] rounded-xl p-1">
-                        {[['Weekly', 'Weekly Timesheets'], ['Approvals', 'Approvals Queue']].map(([key, label]) => (
-                            <button
-                                key={key}
-                                onClick={() => setTsView(key)}
-                                className={`h-8 px-3.5 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer ${tsView === key ? 'bg-[#30382B] text-[#FDFBF7]' : 'text-[#777367] dark:text-[#B8B3A7] hover:text-[#29291F]'}`}
-                            >
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-                    {tsView === 'Approvals' ? <ApprovalsQueueView /> : <WeeklyTimesheetsView employees={employees} />}
                 </div>
             )}
 
@@ -680,113 +857,218 @@ export function Payroll() {
             {/* Payslip Modal */}
             {selectedPayslip && createPortal(
                 <div
-                    className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-300 pointer-events-auto"
+                    className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-300 pointer-events-auto"
                     style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh' }}
                     onClick={() => setSelectedPayslip(null)}
                 >
                     <div
-                        className="w-full max-w-lg bg-[#FBF9F5] dark:bg-[#1C2419] rounded-[2rem] p-6 md:p-8 shadow-2xl border border-[#E5DED2] dark:border-[#384232] animate-in zoom-in-95 duration-200 max-h-[92vh] overflow-y-auto custom-scrollbar text-left"
+                        className="w-full max-w-2xl bg-white dark:bg-[#1C2419] rounded-2xl p-5 sm:p-7 shadow-2xl border border-slate-200 dark:border-[#384232] animate-in zoom-in-95 duration-200 max-h-[92vh] overflow-y-auto custom-scrollbar text-left text-slate-800 dark:text-[#F5F1E9]"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        {/* Header */}
-                        <div className="flex items-center justify-between mb-6 md:mb-7 pb-4 md:pb-5 border-b border-[#E5DED2] dark:border-[#384232]">
-                            <div className="flex items-center gap-3.5 md:gap-4 min-w-0">
-                                <div className="h-12 w-12 md:h-14 md:w-14 rounded-full bg-[#EEE8DD] dark:bg-[#384232] text-[#30382B] dark:text-[#F5F1E9] border border-[#E5DED2] dark:border-[#4A5742] flex items-center justify-center font-bold text-sm md:text-base shrink-0 overflow-hidden shadow-inner">
+                        {/* Top Header: Company & Payslip Title */}
+                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-slate-200 dark:border-[#384232]">
+                            <div className="flex items-center gap-3">
+                                <div className="h-11 w-11 rounded-xl bg-[#30382B] text-[#FDFBF7] flex items-center justify-center font-serif font-bold text-base shrink-0 overflow-hidden">
                                     {selectedPayslip.avatar ? (
                                         <img src={selectedPayslip.avatar} alt={selectedPayslip.employee} className="w-full h-full object-cover" />
                                     ) : (
                                         <span>{(selectedPayslip.employee || '?').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}</span>
                                     )}
                                 </div>
-                                <div className="min-w-0">
-                                    <h3 className="text-base md:text-xl font-serif font-bold text-[#29291F] dark:text-[#F5F1E9] leading-tight truncate">{selectedPayslip.employee}</h3>
-                                    <p className="text-[10px] md:text-xs text-[#777367] dark:text-[#A8A295] font-bold uppercase tracking-wider truncate">{selectedPayslip.role} {selectedPayslip.team ? `• ${selectedPayslip.team}` : ''}</p>
-                                </div>
-                            </div>
-                            <button
-                                onClick={() => setSelectedPayslip(null)}
-                                className="h-9 w-9 flex items-center justify-center rounded-xl hover:bg-[#EEE8DD] dark:hover:bg-[#252B20] text-[#777367] hover:text-[#29291F] dark:hover:text-[#F5F1E9] transition-colors shrink-0 cursor-pointer"
-                            >
-                                <X size={18} />
-                            </button>
-                        </div>
-
-                        <div className="space-y-5">
-                            {/* Period Info */}
-                            <div className="grid grid-cols-2 gap-3 md:gap-3.5">
-                                <div className="p-3.5 rounded-xl bg-[#EEE8DD]/50 dark:bg-[#252B20] border border-[#E5DED2]/80 dark:border-[#384232]/80 shadow-warm-xs">
-                                    <p className="text-[10px] md:text-[11px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider mb-1">Pay Period</p>
-                                    <p className="text-xs md:text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] tracking-tight">{selectedPayslip.period || 'Current Month'}</p>
-                                </div>
-                                <div className="p-3.5 rounded-xl bg-[#EEE8DD]/50 dark:bg-[#252B20] border border-[#E5DED2]/80 dark:border-[#384232]/80 shadow-warm-xs">
-                                    <p className="text-[10px] md:text-[11px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider mb-1">Daily Rate</p>
-                                    <p className="text-xs md:text-sm font-bold text-[#29291F] dark:text-[#F5F1E9]">{formatMoney(selectedPayslip.dailyRate || 0)}/day</p>
-                                </div>
-                                <div className="p-3.5 rounded-xl bg-[#EEE8DD]/50 dark:bg-[#252B20] border border-[#E5DED2]/80 dark:border-[#384232]/80 shadow-warm-xs">
-                                    <p className="text-[10px] md:text-[11px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider mb-1">Paid Days</p>
-                                    <p className="text-xs md:text-sm font-bold text-[#29291F] dark:text-[#F5F1E9]">{selectedPayslip.payableDays ?? 0} ({selectedPayslip.totalHours}h tracked)</p>
-                                </div>
-                                <div className="p-3.5 rounded-xl bg-[#EEE8DD]/50 dark:bg-[#252B20] border border-[#E5DED2]/80 dark:border-[#384232]/80 shadow-warm-xs">
-                                    <p className="text-[10px] md:text-[11px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider mb-1">Full / Half / Leave</p>
-                                    <p className="text-xs md:text-sm font-bold text-[#C98A3C] dark:text-[#D4A359]">{selectedPayslip.fullDays ?? 0} / {selectedPayslip.halfDays ?? 0} / {selectedPayslip.leaveDays ?? 0}</p>
-                                </div>
-                            </div>
-
-                            {/* Earnings Breakdown */}
-                            <div className="space-y-1">
-                                <p className="text-[10px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider px-1 mb-2">Earnings Breakdown</p>
-                                {selectedPayslip.overtimePay > 0 && (
-                                    <div className="flex justify-between items-center py-2.5 border-b border-[#E5DED2]/80 dark:border-[#384232]/80">
-                                        <span className="text-xs md:text-sm font-semibold text-[#777367] dark:text-[#B8B3A7]">Overtime ({selectedPayslip.overtimeHours}h, included in gross)</span>
-                                        <span className="text-xs md:text-sm font-bold text-[#5E7D64] dark:text-[#8BB394]">+{formatMoney(selectedPayslip.overtimePay)}</span>
-                                    </div>
-                                )}
-                                <div className="flex justify-between items-center py-2.5 border-b border-[#E5DED2]/80 dark:border-[#384232]/80">
-                                    <span className="text-xs md:text-sm font-semibold text-[#777367] dark:text-[#B8B3A7]">Gross Pay ({selectedPayslip.payableDays ?? 0} days × {formatMoney(selectedPayslip.dailyRate || 0)}/day)</span>
-                                    <span className="text-xs md:text-sm font-bold text-[#29291F] dark:text-[#F5F1E9]">{formatMoney(selectedPayslip.grossPay || 0)}</span>
-                                </div>
-                                <div className="flex justify-between items-center py-2.5 border-b border-[#E5DED2]/80 dark:border-[#384232]/80 text-rose-600 dark:text-rose-400">
-                                    <span className="text-xs md:text-sm font-bold uppercase tracking-tight">Tax Deductions (20%)</span>
-                                    <span className="text-xs md:text-sm font-bold">-{formatMoney(selectedPayslip.deductions || 0)}</span>
-                                </div>
-                            </div>
-
-                            {/* Net Pay Banner */}
-                            <div className="p-4 md:p-5 rounded-2xl bg-[#161C14] border border-[#C9A96E]/40 text-[#F5F1E9] flex flex-row justify-between items-center shadow-xl">
                                 <div>
-                                    <p className="text-[10px] font-bold text-[#C9A96E] uppercase tracking-[0.2em] mb-1">Net Payable</p>
-                                    <p className="text-2xl md:text-3xl font-serif font-black text-[#F5F1E9]">{formatMoney(selectedPayslip.netPay || 0)}</p>
+                                    <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-[#F5F1E9] leading-tight">
+                                        {selectedPayslip.team ? `${selectedPayslip.team} • Payroll` : 'Employee Monitoring Payroll'}
+                                    </h3>
+                                    <p className="text-[11px] text-slate-500 dark:text-[#B8B3A7] font-medium">
+                                        Official Salary Statement
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="flex items-start justify-between sm:justify-end gap-3">
+                                <div className="sm:text-right">
+                                    <h4 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-[#F5F1E9] leading-none">Payslip</h4>
+                                    <p className="text-[11px] font-semibold text-slate-600 dark:text-[#B8B3A7] mt-1">
+                                        For {selectedPayslip.period || 'Current Month'}
+                                    </p>
+                                    <p className="text-[11px] font-medium text-slate-500 dark:text-[#9E988A]">
+                                        Status: <span className="font-bold text-slate-800 dark:text-[#F5F1E9]">{selectedPayslip.status || 'Ready'}</span>
+                                    </p>
                                 </div>
                                 <button
-                                    onClick={() => handleDownloadIndividualPayslip(selectedPayslip)}
-                                    title="Download Payslip"
-                                    className="h-11 w-11 md:h-12 md:w-12 items-center justify-center flex bg-[#C9A96E] text-[#161C14] hover:bg-[#d8b87d] rounded-xl shadow-lg transition-all hover:scale-105 active:scale-95 cursor-pointer shrink-0"
+                                    onClick={() => setSelectedPayslip(null)}
+                                    className="h-8 w-8 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-[#252B20] text-slate-500 hover:text-slate-900 dark:hover:text-[#F5F1E9] transition-colors shrink-0 cursor-pointer"
+                                    aria-label="Close"
                                 >
-                                    <Download size={18} className="md:w-[20px] md:h-[20px]" />
+                                    <X size={17} />
                                 </button>
                             </div>
+                        </div>
 
-                            {/* Actions */}
-                            <div className="grid grid-cols-1 pt-1">
+                        {/* Employee Details Section */}
+                        <div className="mt-4 rounded-lg border border-slate-200 dark:border-[#384232] overflow-hidden">
+                            <div className="bg-slate-100 dark:bg-[#22291E] px-3.5 py-1.5 border-b border-slate-200 dark:border-[#384232]">
+                                <p className="text-xs font-extrabold text-slate-800 dark:text-[#F5F1E9]">Employee Details</p>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-[#384232] bg-white dark:bg-[#161C14] text-xs">
+                                <div className="p-3.5 space-y-1.5">
+                                    <div className="grid grid-cols-[110px_12px_1fr] items-center">
+                                        <span className="text-slate-500 dark:text-[#B8B3A7] font-medium">Employee Name</span>
+                                        <span className="text-slate-400">:</span>
+                                        <span className="font-bold text-slate-900 dark:text-[#F5F1E9] truncate">{selectedPayslip.employee}</span>
+                                    </div>
+                                    <div className="grid grid-cols-[110px_12px_1fr] items-center">
+                                        <span className="text-slate-500 dark:text-[#B8B3A7] font-medium">Employee ID</span>
+                                        <span className="text-slate-400">:</span>
+                                        <span className="font-semibold text-slate-800 dark:text-[#F5F1E9]">{String(selectedPayslip.id || '—').slice(0, 8).toUpperCase()}</span>
+                                    </div>
+                                    <div className="grid grid-cols-[110px_12px_1fr] items-center">
+                                        <span className="text-slate-500 dark:text-[#B8B3A7] font-medium">Designation</span>
+                                        <span className="text-slate-400">:</span>
+                                        <span className="font-semibold text-slate-800 dark:text-[#F5F1E9]">{selectedPayslip.role || 'Employee'}</span>
+                                    </div>
+                                    <div className="grid grid-cols-[110px_12px_1fr] items-center">
+                                        <span className="text-slate-500 dark:text-[#B8B3A7] font-medium">Department</span>
+                                        <span className="text-slate-400">:</span>
+                                        <span className="font-semibold text-slate-800 dark:text-[#F5F1E9]">{selectedPayslip.team || 'General'}</span>
+                                    </div>
+                                </div>
+                                <div className="p-3.5 space-y-1.5">
+                                    <div className="grid grid-cols-[110px_12px_1fr] items-center">
+                                        <span className="text-slate-500 dark:text-[#B8B3A7] font-medium">Pay Period</span>
+                                        <span className="text-slate-400">:</span>
+                                        <span className="font-semibold text-slate-800 dark:text-[#F5F1E9]">{selectedPayslip.period || 'Current Month'}</span>
+                                    </div>
+                                    <div className="grid grid-cols-[110px_12px_1fr] items-center">
+                                        <span className="text-slate-500 dark:text-[#B8B3A7] font-medium">Daily Rate</span>
+                                        <span className="text-slate-400">:</span>
+                                        <span className="font-semibold text-slate-800 dark:text-[#F5F1E9]">{formatMoney(selectedPayslip.dailyRate || 0)}/day</span>
+                                    </div>
+                                    <div className="grid grid-cols-[110px_12px_1fr] items-center">
+                                        <span className="text-slate-500 dark:text-[#B8B3A7] font-medium">Paid Days</span>
+                                        <span className="text-slate-400">:</span>
+                                        <span className="font-semibold text-slate-800 dark:text-[#F5F1E9]">{selectedPayslip.payableDays ?? 0} ({selectedPayslip.totalHours || 0}h)</span>
+                                    </div>
+                                    <div className="grid grid-cols-[110px_12px_1fr] items-center">
+                                        <span className="text-slate-500 dark:text-[#B8B3A7] font-medium">Full / Half / Leave</span>
+                                        <span className="text-slate-400">:</span>
+                                        <span className="font-semibold text-slate-800 dark:text-[#F5F1E9]">{selectedPayslip.fullDays ?? 0} / {selectedPayslip.halfDays ?? 0} / {selectedPayslip.leaveDays ?? 0}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Particulars Table */}
+                        <div className="mt-4 rounded-lg border border-slate-200 dark:border-[#384232] overflow-hidden">
+                            <table className="w-full text-left text-xs border-collapse">
+                                <thead>
+                                    <tr className="bg-slate-100 dark:bg-[#22291E] border-b border-slate-200 dark:border-[#384232] text-slate-800 dark:text-[#F5F1E9] font-extrabold">
+                                        <th className="px-3 py-2 w-10">#</th>
+                                        <th className="px-3 py-2">Particulars</th>
+                                        <th className="px-3 py-2 text-right">Fixed Pay ({currencySymbol()})</th>
+                                        <th className="px-3 py-2 text-right">Actual Pay ({currencySymbol()})</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-200 dark:divide-[#384232] bg-white dark:bg-[#161C14]">
+                                    {getPayslipParticulars(selectedPayslip).map((item, idx) => (
+                                        <tr key={idx}>
+                                            <td className="px-3 py-2 text-slate-500">{idx + 1}</td>
+                                            <td className="px-3 py-2 font-medium text-slate-800 dark:text-[#F5F1E9]">{item.label}</td>
+                                            <td className="px-3 py-2 text-right tabular-nums text-slate-500 dark:text-[#B8B3A7]">{item.monthly == null ? '-' : formatMoneyPlain(item.monthly || 0)}</td>
+                                            <td className={cn('px-3 py-2 text-right font-semibold tabular-nums', item.type === 'Earning' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')}>{formatMoneyPlain(item.amount || 0)}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                                <tfoot className="border-t-2 border-slate-200 dark:border-[#384232] bg-white dark:bg-[#161C14]">
+                                    <tr className="border-b border-slate-200 dark:border-[#384232]">
+                                        <td colSpan={2} className="px-3 py-2 font-extrabold text-slate-800 dark:text-[#F5F1E9]">Total Earnings</td>
+                                        <td className="px-3 py-2 text-right tabular-nums text-slate-500 dark:text-[#B8B3A7]">{fixedTotal(selectedPayslip, 'Earning')}</td>
+                                        <td className="px-3 py-2 text-right font-bold tabular-nums text-slate-900 dark:text-[#F5F1E9]">{formatMoneyPlain(selectedPayslip.grossPay || 0)}</td>
+                                    </tr>
+                                    <tr className="border-b border-slate-200 dark:border-[#384232]">
+                                        <td colSpan={2} className="px-3 py-2 font-extrabold text-slate-800 dark:text-[#F5F1E9]">Total Deductions</td>
+                                        <td className="px-3 py-2 text-right tabular-nums text-slate-500 dark:text-[#B8B3A7]">{fixedTotal(selectedPayslip, 'Deduction')}</td>
+                                        <td className="px-3 py-2 text-right font-bold tabular-nums text-slate-900 dark:text-[#F5F1E9]">{formatMoneyPlain(selectedPayslip.deductions || 0)}</td>
+                                    </tr>
+                                    <tr className="bg-blue-50 dark:bg-[#22291E]">
+                                        <td colSpan={3} className="px-3 py-2.5 text-sm font-black text-slate-900 dark:text-[#F5F1E9]">Net Pay (Payable Amount)</td>
+                                        <td className="px-3 py-2.5 text-right text-sm font-black tabular-nums text-slate-900 dark:text-[#F5F1E9]">{formatMoney(selectedPayslip.netPay || 0)}</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        {/* Bottom Two Summary Boxes */}
+                        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <div className="rounded-lg border border-slate-200 dark:border-[#384232] overflow-hidden">
+                                <div className="bg-slate-100 dark:bg-[#22291E] px-3 py-1.5 border-b border-slate-200 dark:border-[#384232] font-extrabold text-slate-800 dark:text-[#F5F1E9]">
+                                    Attendance Summary
+                                </div>
+                                <div className="p-3 space-y-1 bg-white dark:bg-[#161C14]">
+                                    <div className="grid grid-cols-[110px_12px_1fr]">
+                                        <span className="text-slate-500 dark:text-[#B8B3A7]">Hours Tracked</span><span className="text-slate-400">:</span>
+                                        <span className="font-semibold text-slate-800 dark:text-[#F5F1E9]">{selectedPayslip.totalHours || 0}h</span>
+                                    </div>
+                                    <div className="grid grid-cols-[110px_12px_1fr]">
+                                        <span className="text-slate-500 dark:text-[#B8B3A7]">Full Days</span><span className="text-slate-400">:</span>
+                                        <span className="font-semibold text-slate-800 dark:text-[#F5F1E9]">{selectedPayslip.fullDays ?? 0}</span>
+                                    </div>
+                                    <div className="grid grid-cols-[110px_12px_1fr]">
+                                        <span className="text-slate-500 dark:text-[#B8B3A7]">Half Days</span><span className="text-slate-400">:</span>
+                                        <span className="font-semibold text-slate-800 dark:text-[#F5F1E9]">{selectedPayslip.halfDays ?? 0}</span>
+                                    </div>
+                                    <div className="grid grid-cols-[110px_12px_1fr]">
+                                        <span className="text-slate-500 dark:text-[#B8B3A7]">Leave Days</span><span className="text-slate-400">:</span>
+                                        <span className="font-semibold text-slate-800 dark:text-[#F5F1E9]">{selectedPayslip.leaveDays ?? 0}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="rounded-lg border border-slate-200 dark:border-[#384232] overflow-hidden">
+                                <div className="bg-slate-100 dark:bg-[#22291E] px-3 py-1.5 border-b border-slate-200 dark:border-[#384232] font-extrabold text-slate-800 dark:text-[#F5F1E9]">
+                                    Pay Summary
+                                </div>
+                                <div className="p-3 space-y-1 bg-white dark:bg-[#161C14]">
+                                    <div className="grid grid-cols-[115px_12px_1fr]">
+                                        <span className="text-slate-500 dark:text-[#B8B3A7]">Total Earnings</span><span className="text-slate-400">:</span>
+                                        <span className="font-semibold text-slate-800 dark:text-[#F5F1E9] tabular-nums">{formatMoney(selectedPayslip.grossPay || 0)}</span>
+                                    </div>
+                                    <div className="grid grid-cols-[115px_12px_1fr]">
+                                        <span className="text-slate-500 dark:text-[#B8B3A7]">Total Deductions</span><span className="text-slate-400">:</span>
+                                        <span className="font-semibold text-rose-600 dark:text-rose-400 tabular-nums">{formatMoney(selectedPayslip.deductions || 0)}</span>
+                                    </div>
+                                    <div className="grid grid-cols-[115px_12px_1fr]">
+                                        <span className="text-slate-500 dark:text-[#B8B3A7]">Net Pay</span><span className="text-slate-400">:</span>
+                                        <span className="font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">{formatMoney(selectedPayslip.netPay || 0)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Footer Note & Actions */}
+                        <div className="mt-4 pt-3 border-t border-slate-200 dark:border-[#384232] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <p className="text-[11px] text-slate-500 dark:text-[#B8B3A7]">
+                                <strong className="text-slate-700 dark:text-[#F5F1E9]">Note:</strong> This is a system-generated payslip and does not require a signature.
+                            </p>
+                            <div className="flex items-center gap-2 shrink-0">
+                                <button
+                                    onClick={() => handleDownloadIndividualPayslip(selectedPayslip)}
+                                    className="h-8 px-3 rounded-lg bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                                >
+                                    <Download size={13} className="text-[#C9A96E]" />
+                                    Download PDF
+                                </button>
                                 <button
                                     disabled={isSendingSlip}
                                     onClick={async () => {
                                         if (!selectedPayslip?.id || isSendingSlip) return;
                                         setIsSendingSlip(true);
                                         try {
+                                            // The server calculates the amounts itself (or uses the finalized payslip), only the person and period are sent
                                             const res = await payrollService.emailSlip({
                                                 employeeId: selectedPayslip.id,
-                                                period: selectedPayslip.period,
-                                                totalHours: selectedPayslip.totalHours,
-                                                payableDays: selectedPayslip.payableDays,
-                                                overtimeHours: selectedPayslip.overtimeHours,
-                                                overtimePay: selectedPayslip.overtimePay,
-                                                dailyRate: selectedPayslip.dailyRate,
-                                                status: selectedPayslip.status,
-                                                grossPay: selectedPayslip.grossPay,
-                                                deductions: selectedPayslip.deductions,
-                                                netPay: selectedPayslip.netPay,
-                                                status: selectedPayslip.status
+                                                startDate: dateRange.start,
+                                                endDate: dateRange.end
                                             });
                                             const data = res?.data;
                                             if (data?.sent) {
@@ -809,9 +1091,9 @@ export function Payroll() {
                                             setIsSendingSlip(false);
                                         }
                                     }}
-                                    className="py-3 rounded-xl border border-[#E5DED2] dark:border-[#384232] bg-[#EEE8DD]/40 dark:bg-[#252B20] text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#EEE8DD] dark:hover:bg-[#2E3727] font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-warm-xs active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
+                                    className="h-8 px-3 rounded-lg border border-slate-300 dark:border-[#384232] bg-slate-50 dark:bg-[#252B20] text-slate-800 dark:text-[#F5F1E9] hover:bg-slate-100 dark:hover:bg-[#2E3727] font-bold text-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                                 >
-                                    {isSendingSlip ? <Loader2 size={14} className="animate-spin text-[#C9A96E]" /> : <Send size={14} className="text-[#C9A96E]" />}
+                                    {isSendingSlip ? <Loader2 size={13} className="animate-spin text-[#C9A96E]" /> : <Send size={13} className="text-[#C9A96E]" />}
                                     {isSendingSlip ? 'Sending...' : 'Email Slip'}
                                 </button>
                             </div>

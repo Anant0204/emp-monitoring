@@ -20,6 +20,7 @@ import {
 import { timesheetService, mondayOf, addDaysStr, fmtMoney, fmtH } from '../../services/timesheetService';
 import { useAuthStore } from '../../store/authStore';
 import { toast } from '../../utils/toastManager';
+import { PageBar, PAGE_SIZE } from '../attendance/PageBar';
 
 const STATUS_BADGE = {
     DRAFT: 'bg-[#E5DDCF] dark:bg-[#252B20] text-[#777367] dark:text-[#B8B3A7] border-[#D6CDBC] dark:border-[#384232]',
@@ -49,8 +50,12 @@ export function WeeklyTimesheetsView({ employees = [] }) {
     const [rejectModal, setRejectModal] = useState({ open: false, timesheet: null, comment: '' });
     const [activeDayModal, setActiveDayModal] = useState(null);
     const [expandedIds, setExpandedIds] = useState({});
+    const [page, setPage] = useState(1);
 
     const toggleExpand = (id) => setExpandedIds(prev => ({ ...prev, [id]: !prev[id] }));
+
+    useEffect(() => { setPage(1); }, [weekStart, selectedEmployeeId]);
+    const pagedList = useMemo(() => timesheetsList.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [timesheetsList, page]);
 
     // Filter employees: If manager, only show employees in their assigned team. Filter out ADMIN role.
     const effectiveManagerTeamId = useMemo(() => {
@@ -343,7 +348,7 @@ export function WeeklyTimesheetsView({ employees = [] }) {
             ) : (
                 <div className="bg-[#FDFBF7] dark:bg-[#161C14] rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden divide-y divide-[#D6CDBC]/70 dark:divide-[#384232]">
                     {/* List Header */}
-                    <div className="hidden lg:grid lg:grid-cols-[minmax(180px,1.5fr)_minmax(160px,1.2fr)_80px_80px_125px_165px] items-center gap-3 px-4 py-2 bg-[#EDE6D8] dark:bg-[#22291E] text-[10px] font-bold uppercase tracking-wider text-[#29291F] dark:text-[#F5F1E9]">
+                    <div className="hidden lg:grid lg:grid-cols-[minmax(140px,1.2fr)_minmax(140px,1.1fr)_64px_64px_130px_minmax(220px,auto)] items-center gap-3 px-4 py-2 bg-[#EDE6D8] dark:bg-[#22291E] text-[10px] font-bold uppercase tracking-wider text-[#29291F] dark:text-[#F5F1E9]">
                         <div>Employee</div>
                         <div>Rate &amp; Days</div>
                         <div className="text-center">Hours</div>
@@ -351,13 +356,13 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                         <div className="text-center">Breakdown</div>
                         <div className="text-right">Action</div>
                     </div>
-                    {timesheetsList.map((data) => {
+                    {pagedList.map((data) => {
                         const rowKey = data.employeeId || data.timesheetId;
                         const isExpanded = !!expandedIds[rowKey];
                         return (
                         <div key={rowKey} className="px-4 py-2.5 hover:bg-[#F5F1E9]/60 dark:hover:bg-[#1E2419]/60 transition-colors">
                             {/* List Row */}
-                            <div className="flex flex-col lg:grid lg:grid-cols-[minmax(180px,1.5fr)_minmax(160px,1.2fr)_80px_80px_125px_165px] lg:items-center gap-2 lg:gap-3">
+                            <div className="flex flex-col lg:grid lg:grid-cols-[minmax(140px,1.2fr)_minmax(140px,1.1fr)_64px_64px_130px_minmax(220px,auto)] lg:items-center gap-2 lg:gap-3">
                                 <div className="min-w-0">
                                     <div className="flex items-center gap-2">
                                         <h2 className="font-serif text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] leading-tight truncate">
@@ -375,7 +380,7 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                                 <div className="text-[11px] text-[#777367] dark:text-[#B8B3A7] min-w-0">
                                     <span>Rate: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{fmtMoney(data.dailyRate)}/day</span></span>
                                     <span className="mx-1">·</span>
-                                    <span>Days: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{data.payableDays ?? 0}</span> <span className="text-[10px]">({data.fullDays ?? 0}F, {data.halfDays ?? 0}H, {data.leaveDays ?? 0}L{data.unpaidLeaveDays ? `, ${data.unpaidLeaveDays}U` : ''}{data.holidayDays ? `, ${data.holidayDays}Hol` : ''})</span></span>
+                                    <span>Days: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{data.payableDays ?? 0}</span></span>
                                     {data.overtimePay > 0 && <div className="text-[10px] font-semibold text-[#5E7D64] dark:text-[#8BB394]">OT {fmtH(data.overtimeMinutes)} (+{fmtMoney(data.overtimePay)})</div>}
                                 </div>
 
@@ -405,7 +410,7 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                                 </div>
 
                                 {/* Action Buttons Hub */}
-                                <div className="flex flex-wrap items-center lg:justify-end gap-1.5">
+                                <div className="flex flex-wrap lg:flex-nowrap items-center lg:justify-end gap-1.5 whitespace-nowrap">
                                         {/* If DRAFT or REJECTED: Show Submit for Approval */}
                                         {(data.status === 'DRAFT' || data.status === 'REJECTED') && (
                                             <button
@@ -460,23 +465,23 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                                         {/* If APPROVED: Show badge, and for ADMIN show Unlock button */}
                                         {data.status === 'APPROVED' && (
                                             <div className="flex items-center gap-1.5">
-                                                <span className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[#EAEFEA] dark:bg-[#1E2B20] text-[#5E7D64] dark:text-[#8BB394] text-[10px] font-bold border border-[#C5D7C7] dark:border-[#325238]">
-                                                    <CheckCircle2 size={11} />
-                                                    Approved & Locked
+                                                <span className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[#EAEFEA] dark:bg-[#1E2B20] text-[#5E7D64] dark:text-[#8BB394] text-[10px] font-bold border border-[#C5D7C7] dark:border-[#325238] whitespace-nowrap">
+                                                    <CheckCircle2 size={11} className="shrink-0" />
+                                                    Approved &amp; Locked
                                                 </span>
                                                 {role === 'ADMIN' && (
                                                     <button
                                                         onClick={() => handleUnlock(data)}
                                                         disabled={actionLoadingId === data.timesheetId}
-                                                        className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[#F5F1E9] hover:bg-[#E5DDCF] dark:bg-[#1E2419] dark:hover:bg-[#283025] text-[#B9955B] dark:text-[#D3B98D] border border-[#D6CDBC] dark:border-[#384232] text-[10px] font-bold uppercase tracking-wider shadow-warm-xs transition cursor-pointer active:scale-95 disabled:opacity-50"
+                                                        className="flex items-center justify-center h-7 w-7 rounded-lg bg-[#F5F1E9] hover:bg-[#E5DDCF] dark:bg-[#1E2419] dark:hover:bg-[#283025] text-[#B9955B] dark:text-[#D3B98D] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs transition cursor-pointer active:scale-95 disabled:opacity-50"
                                                         title="Unlock timesheet and return to draft"
+                                                        aria-label="Unlock timesheet"
                                                     >
                                                         {actionLoadingId === data.timesheetId ? (
-                                                            <Loader2 size={11} className="animate-spin" />
+                                                            <Loader2 size={13} className="animate-spin" />
                                                         ) : (
-                                                            <Unlock size={11} />
+                                                            <Unlock size={13} />
                                                         )}
-                                                        <span>Unlock</span>
                                                     </button>
                                                 )}
                                             </div>
@@ -615,6 +620,7 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                         </div>
                         );
                     })}
+                    <PageBar page={page} total={timesheetsList.length} onPage={setPage} noun="timesheets" />
                 </div>
             )}
 

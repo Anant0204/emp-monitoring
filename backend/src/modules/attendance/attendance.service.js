@@ -1,6 +1,7 @@
 const prisma = require('../../config/db');
 const { getIO, updateSessionStatus } = require('../../socket/server');
 const { getDistance } = require('../../utils/geo');
+const attendanceLock = require('./attendanceLock.service');
 
 function getOrgCalendarDayBounds(now, timeZone) {
     let offsetMinutes = -now.getTimezoneOffset();
@@ -742,6 +743,9 @@ const attendanceService = {
             throw err;
         }
 
+        // The month of this time must not be locked
+        await attendanceLock.assertDatesOpen(organizationId, [startDate, endDate], employeeId);
+
         // Guard: Prevent adding manual time if timesheet for this period is already approved and locked
         try {
             const timesheetsService = require('../timesheets/timesheets.service');
@@ -905,6 +909,9 @@ const attendanceService = {
             throw err;
         }
 
+        // No new leave in a locked month
+        await attendanceLock.assertRangeOpen(data.organizationId, startDate, endDate, data.employeeId);
+
         // One leave at a time: no overlap with a pending or approved leave
         const overlap = await prisma.timeOff.findFirst({
             where: {
@@ -991,6 +998,8 @@ const attendanceService = {
             err.statusCode = 404;
             throw err;
         }
+        // An approval changes pay and attendance, so it is not allowed in a locked month (a rejection is)
+        if (decision === 'APPROVED') await attendanceLock.assertRangeOpen(organizationId, existing.startDate, existing.endDate, existing.employeeId);
         const decided = await prisma.timeOff.updateMany({
             where: { id: timeOffId, organizationId, status: 'PENDING' },
             data: {

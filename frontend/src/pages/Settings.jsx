@@ -8,7 +8,8 @@ import {
     Search,
     Sparkles,
     ChevronRight,
-    Users
+    Users,
+    Banknote
 } from 'lucide-react';
 
 const SettingCard = ({ icon: Icon, title, description, badge, iconBg, onClick }) => (
@@ -73,6 +74,13 @@ export function Settings() {
             description: "View and update basic info about your company, industry, and organizational branding.",
             path: "/settings/organization",
             iconBg: "bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200/80 dark:border-amber-800/80"
+        },
+        {
+            icon: Banknote,
+            title: "Payroll Rules",
+            description: "PF and ESIC rates and limits used in monthly payslips.",
+            path: "/settings/payroll-rules",
+            iconBg: "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border-emerald-200/80 dark:border-emerald-800/80"
         },
         {
             icon: ClipboardList,

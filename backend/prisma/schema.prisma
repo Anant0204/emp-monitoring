@@ -81,6 +81,11 @@ model Organization {
   aiSummarySetting        AiSummarySetting?
   currencyChanges         CurrencyChange[]
   holidays                Holiday[]
+  payrollSetting          PayrollSetting?
+  salaryStructures        SalaryStructure[]
+  payslips                Payslip[]
+  attendanceLocks         AttendanceLock[]
+  attendanceSnapshots     AttendanceSnapshot[]
 
   @@map("organizations")
 }
@@ -164,6 +169,9 @@ model Employee {
   taskTimeLogs       TaskTimeLog[]
   tasks              Task[]
   timeOffs           TimeOff[]
+  salaryStructures   SalaryStructure[]
+  payslips           Payslip[]
+  attendanceSnapshots AttendanceSnapshot[]
   timesheets         Timesheet[]
   tracking           Tracking[]
   user               User?
@@ -368,6 +376,115 @@ model TimeOff {
   @@index([employeeId], map: "time_offs_employeeId_fkey")
   @@index([organizationId], map: "time_offs_organizationId_fkey")
   @@map("time_offs")
+}
+
+// Statutory rules of the organization (PF, ESIC). One row per organization, set by the admin.
+// Rates are percent. The wage ceiling and the ESIC gross limit are money in the organization currency.
+model PayrollSetting {
+  id               String       @id @default(uuid())
+  organizationId   String       @unique
+  pfEmployeeRate   Float        @default(12)
+  pfEmployerRate   Float        @default(12)
+  pfWageCeiling    Float        @default(15000)
+  pfCeilingOn      Boolean      @default(true)
+  esicEmployeeRate Float        @default(0.75)
+  esicEmployerRate Float        @default(3.25)
+  esicGrossLimit   Float        @default(21000)
+  updatedById      String?
+  updatedByName    String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("payroll_settings")
+}
+
+// A monthly salary structure of one person, valid from a date. A change is a new row, so the history stays.
+// All amounts are per month in the organization currency. customEarnings and customDeductions are JSON lists of { name, amount }.
+model SalaryStructure {
+  id               String       @id @default(uuid())
+  organizationId   String
+  employeeId       String
+  effectiveFrom    DateTime     @db.Date
+  basic            Float        @default(0)
+  hra              Float        @default(0)
+  conveyance       Float        @default(0)
+  medical          Float        @default(0)
+  specialAllowance Float        @default(0)
+  customEarnings   String?      @db.Text
+  pfAuto           Boolean      @default(true)
+  pfEmployee       Float        @default(0)
+  esicAuto         Boolean      @default(true)
+  esicEmployee     Float        @default(0)
+  professionalTax  Float        @default(0)
+  tds              Float        @default(0)
+  customDeductions String?      @db.Text
+  createdById      String?
+  createdByName    String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  employee         Employee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, effectiveFrom])
+  @@index([organizationId, employeeId])
+  @@map("salary_structures")
+}
+
+// A payslip saved for a month. It is a snapshot: later changes to the salary do not change it.
+// A finished month of attendance, frozen by the admin
+model AttendanceLock {
+  id             String       @id @default(uuid())
+  organizationId String
+  month          String
+  meta           String       @db.Text
+  lockedById     String?
+  lockedByName   String?
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, month])
+  @@map("attendance_locks")
+}
+
+// One person's days and totals of a locked month
+model AttendanceSnapshot {
+  id             String       @id @default(uuid())
+  organizationId String
+  month          String
+  employeeId     String
+  data           String       @db.LongText
+  createdAt      DateTime     @default(now())
+  employee       Employee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, month, employeeId])
+  @@index([organizationId, month])
+  @@map("attendance_snapshots")
+}
+
+model Payslip {
+  id                String       @id @default(uuid())
+  organizationId    String
+  employeeId        String
+  period            String
+  currency          String       @default("INR")
+  payableDays       Float        @default(0)
+  workingDays       Int          @default(0)
+  grossEarned       Float        @default(0)
+  totalDeductions   Float        @default(0)
+  netPay            Float        @default(0)
+  details           String       @db.Text
+  status            String       @default("FINALIZED")
+  finalizedById     String?
+  finalizedByName   String?
+  createdAt         DateTime     @default(now())
+  employee          Employee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, employeeId, period])
+  @@index([organizationId, period])
+  @@map("payslips")
 }
 
 // A company holiday: a non-working day, paid or unpaid. Working days of the week stay in Organization.workDays.

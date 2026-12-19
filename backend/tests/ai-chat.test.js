@@ -8,7 +8,7 @@ const stub = (rel, exports) => {
 };
 
 const employees = [
-    { id: 'e1', fullName: 'Asha', role: 'EMPLOYEE', status: 'ACTIVE', organizationId: 'o1', hourlyRate: 999, payRateType: 'HOURLY' },
+    { id: 'e1', fullName: 'Asha', role: 'EMPLOYEE', status: 'ACTIVE', organizationId: 'o1', dailyRate: 999, payRateType: 'DAILY' },
     { id: 'x1', fullName: 'Outsider', role: 'EMPLOYEE', status: 'ACTIVE', organizationId: 'o2', hourlyRate: 1, payRateType: 'HOURLY' }
 ];
 let settings, logs, metricCalls;

@@ -64,7 +64,7 @@ const check = (name, ok) => { ok ? pass++ : fail++; console.log(ok ? 'PASS' : 'F
     let [row] = await payroll.getPayrollRecords('o1', start, end);
     check('payroll gross is days times daily rate', row.grossPay === 1500 && row.payableDays === 1.5 && row.fullDays === 1 && row.halfDays === 1);
     check('payroll shows the daily rate, not an hourly rate or overtime', row.dailyRate === 1000 && !('hourlyRate' in row) && !('overTime' in row));
-    check('tax is still 20%', row.deductions === 300 && row.netPay === 1200);
+    check('no automatic tax: a daily-rate person gets the full day pay', row.deductions === 0 && row.netPay === 1500);
     check('hours are still shown for information', row.totalHours === 15);
 
     reset(); employees[0].dailyRate = 0;
@@ -161,10 +161,14 @@ const check = (name, ok) => { ok ? pass++ : fail++; console.log(ok ? 'PASS' : 'F
     check('CSV row has the day pay', /,1000\.00,1,1,0,0,0,1\.5,0\.00,0\.00,1500\.00,/.test(line));
 
     reset();
-    await payroll.emailPayslip('o1', { employeeId: 'e1', period: 'Jan 2026', totalHours: 15, payableDays: 1.5, dailyRate: 1000, grossPay: 125000, deductions: 25000, netPay: 100000, status: 'Approved' });
-    check('payslip email is in rupees with Indian grouping', /₹1,25,000/.test(sentMail.text) && /₹1,00,000/.test(sentMail.html) && !/\$/.test(sentMail.text));
-    check('payslip email shows the daily rate and days', /Daily Rate: ₹1,000\/day/.test(sentMail.text) && /Days Worked: 1\.5/.test(sentMail.text) && !/Hourly|Overtime/.test(sentMail.text));
-    check('payslip notification is in rupees', /₹1,00,000/.test(notices[0].description));
+    // Amounts in the request are ignored: the server calculates them (1.5 days x 1000 = 1500, no deduction)
+    await payroll.emailPayslip('o1', { employeeId: 'e1', startDate: '2026-01-05', endDate: '2026-01-11', grossPay: 125000, deductions: 25000, netPay: 100000, status: 'Approved', period: '<b>x</b>' });
+    check('payslip email amounts come from the server, not the request', /₹1,500/.test(sentMail.text) && /₹1,500/.test(sentMail.html) && !/1,25,000|1,00,000/.test(sentMail.text + sentMail.html));
+    check('payslip email is in rupees', !/\$/.test(sentMail.text));
+    let noDates; try { await payroll.emailPayslip('o1', { employeeId: 'e1' }); } catch (e) { noDates = e; }
+    check('payslip email needs a period', noDates && noDates.statusCode === 400);
+    check('payslip email shows the daily rate and days', /Daily Rate:<\/strong> ₹1,000\/day/.test(sentMail.html) && /Paid Days: 1\.5/.test(sentMail.text) && !/Hourly|Overtime/.test(sentMail.text));
+    check('payslip notification is in rupees', /₹1,500/.test(notices[0].description));
 
     console.log(`${pass} passed, ${fail} failed`);
     process.exit(fail ? 1 : 0);

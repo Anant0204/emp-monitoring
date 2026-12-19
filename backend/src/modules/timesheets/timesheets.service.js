@@ -9,6 +9,26 @@ const { calculateDayPay, buildDayFlags } = require('../../utils/dayPay');
 const { loadHolidays } = require('../../utils/holidays');
 const { tzOffsetMinutes } = require('../../utils/orgTime');
 const { getOrgCurrency } = require('../../utils/orgCurrency');
+const { effectiveStructure } = require('../../utils/monthlyPay');
+const { workingDaysInMonth, monthlyGrossOf } = require('../../utils/salaryCalc');
+
+// What one working day pays. A daily-rate person: the daily rate. A monthly-salary person: the monthly gross
+// of the structure in force that month divided by the working days of the month (the same day value the payslip uses).
+const dayRateFor = async (prismaClient, employee, organizationId, weekStartKey, weekEndKey, workDays) => {
+    if (!employee || employee.payRateType !== 'MONTHLY' || !prismaClient.salaryStructure) return employee.dailyRate;
+    try {
+        const structures = await prismaClient.salaryStructure.findMany({
+            where: { organizationId, employeeId: employee.id, effectiveFrom: { lte: new Date(`${weekEndKey}T00:00:00Z`) } },
+            orderBy: { effectiveFrom: 'desc' }
+        });
+        const structure = effectiveStructure(structures, weekEndKey);
+        if (!structure) return employee.dailyRate; // the salary starts later: the daily rate still applies
+        const days = workingDaysInMonth(weekEndKey.slice(0, 7), workDays);
+        return days > 0 ? monthlyGrossOf(structure) / days : 0;
+    } catch {
+        return employee.dailyRate;
+    }
+};
 
 const timesheetsService = {
     /**
@@ -135,7 +155,7 @@ const timesheetsService = {
         });
         const holidays = await loadHolidays(organizationId, startMs, endMs);
         const dayFlags = buildDayFlags({ leaves, holidays, startKey: weekStart, endKey: addDays(weekStart, 6), workDays: org && org.workDays });
-        const dayPay = calculateDayPay(days.map(day => ({ date: day.date, minutes: day.minutes, ...dayFlags.get(day.date) })), employee.dailyRate);
+        const dayPay = calculateDayPay(days.map(day => ({ date: day.date, minutes: day.minutes, ...dayFlags.get(day.date) })), await dayRateFor(prisma, employee, organizationId, weekStart, addDays(weekStart, 6), org && org.workDays));
         const pay = { totalPay: dayPay.totalPay };
         // Overtime is the time beyond a full day, day by day (not a weekly threshold)
         const overtimeMinutes = dayPay.overtimeMinutes;
@@ -589,6 +609,9 @@ const timesheetsService = {
             err.statusCode = 404;
             throw err;
         }
+
+        // The days of a locked month can not change, so its timesheets stay as they are
+        await require('../attendance/attendanceLock.service').assertRangeOpen(organizationId, timesheet.weekStart, addDays(timesheet.weekStart, 6), timesheet.employeeId);
 
         // Permissions: Only Admin or Manager can reopen
         if (requester.role === 'EMPLOYEE') {

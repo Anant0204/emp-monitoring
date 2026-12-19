@@ -10,23 +10,23 @@ const getTodayISO = () => {
     return `${y}-${m}-${d}`;
 };
 
-export const AddManualTimeModal = ({ isOpen, onClose, onSave, employees = [] }) => {
-    const [employeeId, setEmployeeId] = useState('');
-    const [date, setDate] = useState(getTodayISO);
+export const AddManualTimeModal = ({ isOpen, onClose, onSave, employees = [], initialEmployeeId = '', initialDate = '' }) => {
+    const [employeeId, setEmployeeId] = useState(initialEmployeeId || '');
+    const [date, setDate] = useState(() => initialDate || getTodayISO());
     const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
         if (isOpen) {
             document.body.style.overflow = 'hidden';
-            setEmployeeId('');
-            setDate(getTodayISO());
+            setEmployeeId(initialEmployeeId || '');
+            setDate(initialDate || getTodayISO());
         } else {
             document.body.style.overflow = 'unset';
         }
         return () => {
             document.body.style.overflow = 'unset';
         };
-    }, [isOpen]);
+    }, [isOpen, initialEmployeeId, initialDate]);
 
     if (!isOpen) return null;
 

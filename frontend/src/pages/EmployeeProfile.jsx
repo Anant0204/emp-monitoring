@@ -13,6 +13,7 @@ import agentService from '../services/agentService';
 import api from '../services/apiClient';
 import { formatFriendlyDuration } from '../store/taskStore';
 import { formatMoney } from '../utils/currency';
+import EmployeeSalaryCard from '../components/salary/EmployeeSalaryCard';
 
 export function EmployeeProfile({ employeeId: propEmployeeId, isModal = false, onClose } = {}) {
     const { id: routeId } = useParams();
@@ -362,6 +363,9 @@ export function EmployeeProfile({ employeeId: propEmployeeId, isModal = false, o
                             </div>
                         </div>
                     </div>
+
+                    {/* Monthly salary (admin only; the card hides itself for others) */}
+                    <EmployeeSalaryCard employeeId={employee.id || id} role={employee.role} />
 
                     {/* Detailed Window & Tab Activity Breakdown */}
                     <div className="bg-[#F5F1E9]/60 dark:bg-[#1E2419] rounded-xl p-3.5 shadow-warm-xs border border-[#D6CDBC] dark:border-[#384232]">

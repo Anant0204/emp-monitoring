@@ -105,37 +105,47 @@ export function AiAssistantButton() {
                         role="dialog"
                         aria-modal="true"
                         aria-label="AI Assistant"
-                        className="absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l border-[#E5DED2] bg-[#FBF9F5] shadow-2xl dark:border-[#384232] dark:bg-[#1A1F18]"
+                        className="absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l border-[#384232] bg-gradient-to-b from-[#1C2318] via-[#151A12] to-[#0F130D] text-[#F5F1E9] shadow-[-24px_0_64px_rgba(0,0,0,0.7)]"
                     >
-                        <div className="flex items-center justify-between border-b border-[#E5DED2] px-4 py-3 dark:border-[#384232]">
-                            <div className="flex items-center gap-2 text-[#29291F] dark:text-[#F5F1E9]">
-                                <Sparkles size={18} className="text-[#B9955B]" />
-                                <h2 className="text-sm font-bold">AI Assistant</h2>
+                        {/* Ambient 3D top glow */}
+                        <div className="pointer-events-none absolute -top-20 right-10 h-44 w-44 rounded-full bg-[#C9A96E]/15 blur-3xl" />
+
+                        <div className="relative flex items-center justify-between border-b border-[#384232] bg-[#1E251A]/80 px-4 py-3.5 shadow-[0_4px_20px_rgba(0,0,0,0.3)]">
+                            <div className="flex items-center gap-3">
+                                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#D3B98D] via-[#B9955B] to-[#8C6D38] text-[#161C14] shadow-[0_6px_18px_rgba(185,149,91,0.45),inset_0_1px_1px_rgba(255,255,255,0.45)]">
+                                    <Sparkles size={17} />
+                                </div>
+                                <div>
+                                    <h2 className="text-sm font-bold tracking-wide text-[#F5F1E9]">AI Assistant</h2>
+                                    <p className="text-[10px] font-semibold uppercase tracking-widest text-[#D3B98D]/90">
+                                        {ready ? 'Online · Neural Insights' : 'Configuration Required'}
+                                    </p>
+                                </div>
                             </div>
-                            <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="rounded-lg p-2 text-[#777367] hover:bg-[#EEE8DD] dark:hover:bg-[#283025] cursor-pointer">
-                                <X size={18} />
+                            <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="rounded-xl border border-[#384232] bg-[#252B20] p-2 text-[#B8B3A7] hover:bg-[#30382B] hover:text-[#F5F1E9] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition cursor-pointer">
+                                <X size={17} />
                             </button>
                         </div>
 
-                        <div className="flex-1 space-y-3 overflow-y-auto p-4">
+                        <div className="relative flex-1 space-y-3 overflow-y-auto p-4">
                             {status && (
-                                <p className="rounded-xl border border-[#E5DED2] bg-white p-3 text-xs font-medium text-[#29291F] dark:border-[#384232] dark:bg-[#252B20] dark:text-[#F5F1E9]">
+                                <p className="rounded-2xl border border-[#384232] bg-gradient-to-b from-[#232B1F] to-[#1A2017] p-3.5 text-xs font-medium text-[#F5F1E9] shadow-[0_10px_24px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.06)]">
                                     {status}
                                 </p>
                             )}
 
                             {ready && summary && messages.length === 0 && (
-                                <div className="rounded-xl border border-[#E5DED2] bg-white p-3 text-xs text-[#29291F] dark:border-[#384232] dark:bg-[#252B20] dark:text-[#F5F1E9]">
-                                    <p className="mb-1 font-bold">{summary.title}</p>
-                                    <p className="whitespace-pre-wrap break-words leading-relaxed">{summary.text}</p>
+                                <div className="rounded-2xl border border-[#384232] bg-gradient-to-b from-[#232B1F] to-[#1A2017] p-3.5 text-xs text-[#F5F1E9] shadow-[0_10px_24px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.06)]">
+                                    <p className="mb-1 font-bold text-[#D3B98D]">{summary.title}</p>
+                                    <p className="whitespace-pre-wrap break-words leading-relaxed text-[#D5D0C5]">{summary.text}</p>
                                 </div>
                             )}
 
                             {ready && messages.length === 0 && (
                                 <div className="space-y-2">
-                                    <p className="text-xs font-medium text-[#777367] dark:text-[#B8B3A7]">Ask about your employees, teams, projects or your own time.</p>
+                                    <p className="text-xs font-medium text-[#B8B3A7]">Ask about your employees, teams, projects or your own time.</p>
                                     {EXAMPLES.map((example) => (
-                                        <button key={example} type="button" onClick={() => send(example)} className="block w-full rounded-xl border border-[#E5DED2] bg-white px-3 py-2 text-left text-xs font-medium text-[#29291F] hover:bg-[#EEE8DD] dark:border-[#384232] dark:bg-[#252B20] dark:text-[#F5F1E9] cursor-pointer">
+                                        <button key={example} type="button" onClick={() => send(example)} className="block w-full rounded-xl border border-[#384232] bg-gradient-to-b from-[#232B1F] to-[#1A2017] px-3.5 py-2.5 text-left text-xs font-medium text-[#F5F1E9] shadow-[0_6px_16px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)] hover:-translate-y-0.5 hover:border-[#B9955B]/60 hover:text-white transition-all cursor-pointer">
                                             {example}
                                         </button>
                                     ))}
@@ -146,11 +156,11 @@ export function AiAssistantButton() {
                                 <div key={index} className={clsx('flex flex-col gap-2', message.role === 'user' ? 'items-end' : 'items-stretch')}>
                                     <p
                                         className={clsx(
-                                            'whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-xs leading-relaxed',
+                                            'whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed',
                                             message.role === 'user'
-                                                ? 'max-w-[85%] bg-[#30382B] text-white'
-                                                : 'border border-[#E5DED2] bg-white text-[#29291F] dark:border-[#384232] dark:bg-[#252B20] dark:text-[#F5F1E9]',
-                                            message.role === 'assistant' && message.failed && 'text-rose-600 dark:text-rose-400'
+                                                ? 'max-w-[85%] bg-gradient-to-br from-[#C9A96E] to-[#9A7A42] font-semibold text-[#161C14] shadow-[0_8px_20px_rgba(185,149,91,0.3),inset_0_1px_0_rgba(255,255,255,0.35)]'
+                                                : 'border border-[#384232] bg-gradient-to-b from-[#232B1F] to-[#1A2017] text-[#F5F1E9] shadow-[0_8px_20px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.06)]',
+                                            message.role === 'assistant' && message.failed && 'text-rose-400 border-rose-500/30'
                                         )}
                                     >
                                         {message.content}
@@ -159,9 +169,14 @@ export function AiAssistantButton() {
                                 </div>
                             ))}
 
-                            {busy && <p className="text-xs font-medium text-[#777367] dark:text-[#B8B3A7]">Thinking...</p>}
+                            {busy && (
+                                <div className="inline-flex items-center gap-2 rounded-xl border border-[#B9955B]/30 bg-[#B9955B]/10 px-3 py-1.5 text-xs font-medium text-[#D3B98D]">
+                                    <span className="h-2 w-2 animate-pulse rounded-full bg-[#D3B98D]" />
+                                    Thinking...
+                                </div>
+                            )}
 
-                            <button type="button" onClick={openControl} className="flex items-center gap-2 text-xs font-bold text-[#8C6D38] hover:underline dark:text-[#D3B98D] cursor-pointer">
+                            <button type="button" onClick={openControl} className="inline-flex items-center gap-2 rounded-xl border border-[#384232] bg-[#232B1F] px-3 py-1.5 text-xs font-bold text-[#D3B98D] hover:border-[#B9955B]/60 hover:bg-[#2B3426] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition cursor-pointer">
                                 <Settings size={14} />
                                 Open AI Control
                             </button>
@@ -170,7 +185,7 @@ export function AiAssistantButton() {
 
                         <form
                             onSubmit={(event) => { event.preventDefault(); send(input); }}
-                            className="flex items-center gap-2 border-t border-[#E5DED2] p-3 dark:border-[#384232]"
+                            className="flex items-center gap-2 border-t border-[#384232] bg-[#131811] p-3.5 shadow-[0_-8px_24px_rgba(0,0,0,0.4)]"
                         >
                             <input
                                 type="text"
@@ -178,10 +193,10 @@ export function AiAssistantButton() {
                                 onChange={(event) => setInput(event.target.value)}
                                 maxLength={1000}
                                 disabled={!ready}
-                                placeholder={ready ? 'Ask a question' : 'Chat is not available yet'}
-                                className="h-10 flex-1 rounded-xl border border-[#E5DED2] bg-white px-3 text-xs text-[#29291F] outline-none focus:border-[#B9955B] disabled:bg-[#EEE8DD] dark:border-[#384232] dark:bg-[#252B20] dark:text-[#F5F1E9]"
+                                placeholder={ready ? 'Ask a question...' : 'Chat is not available yet'}
+                                className="h-10 flex-1 rounded-xl border border-[#384232] bg-[#1A2017] px-3.5 text-xs text-[#F5F1E9] placeholder:text-[#777367] shadow-[inset_0_2px_6px_rgba(0,0,0,0.5)] outline-none focus:border-[#B9955B] disabled:opacity-50"
                             />
-                            <button type="submit" disabled={!ready || busy || !input.trim()} aria-label="Send" className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#30382B] text-white disabled:opacity-50 cursor-pointer">
+                            <button type="submit" disabled={!ready || busy || !input.trim()} aria-label="Send" className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#D3B98D] to-[#A17D45] text-[#161C14] shadow-[0_6px_16px_rgba(185,149,91,0.4),inset_0_1px_0_rgba(255,255,255,0.35)] hover:brightness-110 active:scale-95 transition disabled:opacity-40 disabled:shadow-none cursor-pointer">
                                 <Send size={16} />
                             </button>
                         </form>
