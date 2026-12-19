@@ -24,7 +24,8 @@ const m = (days, d) => days.find(x => x.date === d).minutes;
 check('UTC days split the shift 1.5h / 7.5h', m(utc, '2026-01-06') === 90 && m(utc, '2026-01-07') === 450);
 check('UTC split pays only a half day', calculateDayPay(utc, 1000).totalPay === 500);
 check('IST days keep the shift on Wednesday (9h)', m(ist, '2026-01-07') === 540 && m(ist, '2026-01-06') === 0);
-check('IST pays a full day', calculateDayPay(ist, 1000).totalPay === 1000);
+// 9h = one full day plus 1h overtime (1000 / 8 x 1.5 = 187.50)
+check('IST pays a full day (and one hour of overtime)', calculateDayPay(ist, 1000).payableDays === 1 && calculateDayPay(ist, 1000).totalPay === 1187.5);
 check('default offset is unchanged UTC days', JSON.stringify(buildDailyBreakdown(att, [], [], '2026-01-05')) === JSON.stringify(utc));
 
 // A normal 9 to 6 IST day is the same either way (03:30Z - 12:30Z)

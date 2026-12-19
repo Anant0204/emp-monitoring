@@ -18,6 +18,12 @@ router.get('/time-off', access(), attendanceController.getTimeOffs);
 router.post('/time-off', access(), attendanceController.createTimeOff);
 router.patch('/time-off/:id/review', roleMiddleware(['ADMIN', 'MANAGER']), access(), attendanceController.reviewTimeOff);
 router.delete('/time-off/:id', access(), attendanceController.cancelTimeOff);
+router.get('/monthly', access(), attendanceController.getMonthlyAttendance);
+router.get('/holidays', attendanceController.getHolidays);
+router.post('/holidays', roleMiddleware(['ADMIN']), attendanceController.createHoliday);
+router.post('/holidays/bulk', roleMiddleware(['ADMIN']), attendanceController.createHolidays);
+router.put('/holidays/:id', roleMiddleware(['ADMIN']), attendanceController.updateHoliday);
+router.delete('/holidays/:id', roleMiddleware(['ADMIN']), attendanceController.deleteHoliday);
 router.post('/start-break', attendanceController.startBreak);
 router.post('/end-break', attendanceController.endBreak);
 

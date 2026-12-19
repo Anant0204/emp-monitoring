@@ -80,6 +80,7 @@ model Organization {
   aiUsageLogs             AiUsageLog[]
   aiSummarySetting        AiSummarySetting?
   currencyChanges         CurrencyChange[]
+  holidays                Holiday[]
 
   @@map("organizations")
 }
@@ -347,6 +348,10 @@ model TimeOff {
   timezone       String?
   note           String?      @db.Text
   singleDay      Boolean      @default(false)
+  // Paid or unpaid leave (old rows stay paid); a half day is one day only, AM or PM
+  isPaid         Boolean      @default(true)
+  halfDay        Boolean      @default(false)
+  halfDayPeriod  String?
   // Leave approval: PENDING until reviewed; old and admin-added rows are APPROVED
   status         String       @default("APPROVED")
   reviewedById   String?
@@ -363,6 +368,24 @@ model TimeOff {
   @@index([employeeId], map: "time_offs_employeeId_fkey")
   @@index([organizationId], map: "time_offs_organizationId_fkey")
   @@map("time_offs")
+}
+
+// A company holiday: a non-working day, paid or unpaid. Working days of the week stay in Organization.workDays.
+model Holiday {
+  id             String       @id @default(uuid())
+  organizationId String
+  date           DateTime     @db.Date
+  name           String
+  isPaid         Boolean      @default(true)
+  createdById    String?
+  createdByName  String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, date])
+  @@index([organizationId, date])
+  @@map("holidays")
 }
 
 model ActivityLog {

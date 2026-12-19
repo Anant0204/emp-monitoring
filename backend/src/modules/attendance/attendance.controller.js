@@ -7,8 +7,14 @@ const {
     createShiftSchema,
     createTimeOffSchema,
     reviewTimeOffSchema,
+    holidaySchema,
+    holidayUpdateSchema,
+    holidayBulkSchema,
     formatZodError,
 } = require('./attendance.validation');
+const holidaysService = require('./holidays.service');
+const { workingWeekdays } = require('../../utils/dayPay');
+const { getMonthlyAttendance } = require('./monthlyAttendance.service');
 
 async function assertManagerTeamScope(req, targetEmployeeId, organizationId) {
     if (req.user.role !== 'MANAGER') return { allowed: true };
@@ -355,7 +361,8 @@ const attendanceController = {
                 req.params.id,
                 { id: currentEmployeeId || null, name: await reviewerName(currentEmployeeId) },
                 parsed.data.decision,
-                parsed.data.note
+                parsed.data.note,
+                parsed.data.isPaid
             );
             return successResponse(res, updated, parsed.data.decision === 'APPROVED' ? 'Leave approved' : 'Leave rejected');
         } catch (error) {
@@ -408,6 +415,90 @@ const attendanceController = {
         } catch (error) {
             const status = error.statusCode || 400;
             return errorResponse(res, error.message, status);
+        }
+    },
+
+    // Monthly attendance for the people the requester may see (admin all, manager the team, employee self)
+    getMonthlyAttendance: async (req, res) => {
+        try {
+            const organizationId = await getOrganizationId(req);
+            const { role, employeeId } = req.user;
+            const data = await getMonthlyAttendance(
+                organizationId,
+                req.query.month,
+                { employeeId: req.query.employeeId || undefined, teamId: req.query.teamId || undefined },
+                { role, employeeId }
+            );
+            return successResponse(res, data, 'Monthly attendance fetched successfully');
+        } catch (error) {
+            return errorResponse(res, error.message, error.statusCode || 400);
+        }
+    },
+
+    // Holidays: everybody in the organization can read them, only an admin changes them
+    getHolidays: async (req, res) => {
+        try {
+            const organizationId = await getOrganizationId(req);
+            const holidays = await holidaysService.list(organizationId, { year: req.query.year, month: req.query.month });
+            // The working days of the week come with the list so the calendar can show the weekly offs
+            const org = await prisma.organization.findUnique({ where: { id: organizationId }, select: { workDays: true } });
+            const working = workingWeekdays(org && org.workDays);
+            const workDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].filter(d => working.has(d.toLowerCase()));
+            return successResponse(res, { holidays, workDays }, 'Holidays fetched successfully');
+        } catch (error) {
+            return errorResponse(res, error.message, error.statusCode || 400);
+        }
+    },
+
+    createHoliday: async (req, res) => {
+        try {
+            const organizationId = await getOrganizationId(req);
+            const parsed = holidaySchema.safeParse(req.body);
+            if (!parsed.success) return errorResponse(res, formatZodError(parsed.error), 400);
+            const holiday = await holidaysService.create(organizationId, parsed.data, {
+                id: req.user.employeeId || null,
+                name: await reviewerName(req.user.employeeId)
+            });
+            return successResponse(res, holiday, 'Holiday added');
+        } catch (error) {
+            return errorResponse(res, error.message, error.statusCode || 400);
+        }
+    },
+
+    createHolidays: async (req, res) => {
+        try {
+            const organizationId = await getOrganizationId(req);
+            const parsed = holidayBulkSchema.safeParse(req.body);
+            if (!parsed.success) return errorResponse(res, formatZodError(parsed.error), 400);
+            const result = await holidaysService.createMany(organizationId, parsed.data, {
+                id: req.user.employeeId || null,
+                name: await reviewerName(req.user.employeeId)
+            });
+            return successResponse(res, result, result.created ? 'Holidays added' : 'These dates are already holidays');
+        } catch (error) {
+            return errorResponse(res, error.message, error.statusCode || 400);
+        }
+    },
+
+    updateHoliday: async (req, res) => {
+        try {
+            const organizationId = await getOrganizationId(req);
+            const parsed = holidayUpdateSchema.safeParse(req.body);
+            if (!parsed.success) return errorResponse(res, formatZodError(parsed.error), 400);
+            const holiday = await holidaysService.update(organizationId, req.params.id, parsed.data);
+            return successResponse(res, holiday, 'Holiday updated');
+        } catch (error) {
+            return errorResponse(res, error.message, error.statusCode || 400);
+        }
+    },
+
+    deleteHoliday: async (req, res) => {
+        try {
+            const organizationId = await getOrganizationId(req);
+            const result = await holidaysService.remove(organizationId, req.params.id);
+            return successResponse(res, result, 'Holiday removed');
+        } catch (error) {
+            return errorResponse(res, error.message, error.statusCode || 400);
         }
     },
 

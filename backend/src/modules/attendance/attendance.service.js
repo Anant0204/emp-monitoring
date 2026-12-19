@@ -921,6 +921,10 @@ const attendanceService = {
         }
 
         const status = data.status === 'PENDING' ? 'PENDING' : 'APPROVED';
+        // Paid unless it was asked as unpaid, or the leave type itself says so (Unpaid Leave, LOP, Loss of Pay)
+        const isPaid = typeof data.isPaid === 'boolean'
+            ? data.isPaid
+            : !/unpaid|\blop\b|loss of pay/i.test(String(data.timeOffType || data.type || ''));
         const timeOff = await prisma.timeOff.create({
             data: {
                 employeeId: data.employeeId,
@@ -936,6 +940,9 @@ const attendanceService = {
                 timezone: data.timezone || null,
                 note: data.note || null,
                 singleDay: data.singleDay || false,
+                isPaid,
+                halfDay: !!data.halfDay,
+                halfDayPeriod: data.halfDay ? data.halfDayPeriod || null : null,
             },
             include: { employee: { select: { fullName: true, role: true, teamId: true } } }
         });
@@ -974,7 +981,7 @@ const attendanceService = {
     },
 
     // Approve or reject a pending leave. Who may decide is checked by the controller.
-    reviewTimeOff: async (organizationId, timeOffId, reviewer, decision, note) => {
+    reviewTimeOff: async (organizationId, timeOffId, reviewer, decision, note, isPaid) => {
         const existing = await prisma.timeOff.findFirst({
             where: { id: timeOffId, organizationId },
             include: { employee: { select: { fullName: true, role: true, teamId: true } } }
@@ -991,7 +998,9 @@ const attendanceService = {
                 reviewedById: reviewer.id || null,
                 reviewedByName: reviewer.name || null,
                 reviewedAt: new Date(),
-                reviewNote: note || null
+                reviewNote: note || null,
+                // Only an approval can change paid or unpaid
+                ...(decision === 'APPROVED' && typeof isPaid === 'boolean' ? { isPaid } : {})
             }
         });
         if (!decided.count) {
@@ -999,13 +1008,14 @@ const attendanceService = {
             err.statusCode = 409;
             throw err;
         }
-        const updated = { ...existing, status: decision, reviewedById: reviewer.id || null, reviewedByName: reviewer.name || null, reviewNote: note || null };
+        const finalPaid = decision === 'APPROVED' && typeof isPaid === 'boolean' ? isPaid : existing.isPaid !== false;
+        const updated = { ...existing, status: decision, isPaid: finalPaid, reviewedById: reviewer.id || null, reviewedByName: reviewer.name || null, reviewNote: note || null };
 
         await attendanceService.notifyLeave(
             updated,
             decision === 'APPROVED' ? 'Leave approved' : 'Leave rejected',
             decision === 'APPROVED'
-                ? `${existing.employee?.fullName || 'Employee'}'s leave (${formatLeaveDates(existing)}) was approved. It is a paid leave.`
+                ? `${existing.employee?.fullName || 'Employee'}'s leave (${formatLeaveDates(existing)}) was approved. It is a ${finalPaid ? 'paid' : 'unpaid'} leave.`
                 : `${existing.employee?.fullName || 'Employee'}'s leave (${formatLeaveDates(existing)}) was rejected${note ? `: ${note}` : ''}.`,
             decision === 'APPROVED' ? 'success' : 'warning'
         );

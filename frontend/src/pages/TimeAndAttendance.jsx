@@ -37,6 +37,9 @@ import { useAuthStore } from '../store/authStore';
 import { toast } from '../utils/toastManager';
 import { WeeklyTimesheetsView } from '../components/timesheets/WeeklyTimesheetsView';
 import { ApprovalsQueueView } from '../components/timesheets/ApprovalsQueueView';
+import { MonthlyAttendanceView } from '../components/attendance/MonthlyAttendanceView';
+import { HolidayCalendarView } from '../components/attendance/HolidayCalendarView';
+import { PageBar, PAGE_SIZE } from '../components/attendance/PageBar';
 
 const isDayAttended = (t, dayStr) => {
     if (!t) return false;
@@ -56,7 +59,11 @@ const isDayAttended = (t, dayStr) => {
 export function TimeAndAttendance() {
     const { employees } = useRealTime();
     const { role } = useAuthStore();
-    const [activeTab, setActiveTab] = useState('Weekly Timesheets');
+    const [activeTab, setActiveTab] = useState('Monthly Attendance');
+    // Monthly Attendance has the month table and the daily log (clock in/out and GPS); Timesheets has the weekly sheets and the approvals queue
+    const [attView, setAttView] = useState('Month');
+    const [tsView, setTsView] = useState('Weekly');
+    const dailyLogActive = activeTab === 'Monthly Attendance' && attView === 'Daily Log';
     const [viewMode, setViewMode] = useState('Day View');
     const [isManualTimeModalOpen, setIsManualTimeModalOpen] = useState(false);
     const [isTimeOffMenuOpen, setIsTimeOffMenuOpen] = useState(false);
@@ -90,18 +97,27 @@ export function TimeAndAttendance() {
 
     const [selectedLocationRow, setSelectedLocationRow] = useState(null);
 
+    // Daily log rows (people and filters applied), shown 25 at a time
+    const [dailyPage, setDailyPage] = useState(1);
+    const dailyRows = useMemo(() => timesheets.filter(row => {
+        if ((row.employee?.role || '').toUpperCase() === 'ADMIN') return false;
+        const q = generalSearch.trim().toLowerCase();
+        const matchesSearch = !q ||
+            (row.employee?.fullName?.toLowerCase() ?? '').includes(q) ||
+            (row.employee?.team?.name?.toLowerCase() ?? '').includes(q);
+        const matchesTeam = !selectedTeam || row.employee?.teamId === selectedTeam;
+        const matchesEmp = !selectedEmployee || row.employeeId === selectedEmployee;
+        return matchesSearch && matchesTeam && matchesEmp;
+    }), [timesheets, generalSearch, selectedTeam, selectedEmployee]);
+    const pagedDaily = dailyRows.slice((dailyPage - 1) * PAGE_SIZE, dailyPage * PAGE_SIZE);
+    useEffect(() => { setDailyPage(1); }, [generalSearch, selectedTeam, selectedEmployee, dateRange]);
+
     // Re-fetch all data when date range or filters change
     useEffect(() => {
-        let start = dateRange?.start;
-        let end = dateRange?.end;
-
-        // When viewing Attendance Matrix, always query the full 7-day grid window so all matrix columns have data
-        if (activeTab === 'Attendance Matrix') {
-            const base = dateRange?.start ? parseISO(dateRange.start) : new Date();
-            const weekStart = startOfWeek(base, { weekStartsOn: 1 });
-            start = format(weekStart, 'yyyy-MM-dd');
-            end = format(addDays(weekStart, 6), 'yyyy-MM-dd');
-        }
+        // Only the daily log needs these lists
+        if (!dailyLogActive) return;
+        const start = dateRange?.start;
+        const end = dateRange?.end;
 
         const params = {
             startDate: start,
@@ -115,7 +131,7 @@ export function TimeAndAttendance() {
         }
         fetchShifts(params);
         fetchTimeOffs(params);
-    }, [activeTab, dateRange, selectedTeam, selectedEmployee, fetchTimesheets, fetchManualTimes, fetchShifts, fetchTimeOffs]);
+    }, [dailyLogActive, dateRange, selectedTeam, selectedEmployee, fetchTimesheets, fetchManualTimes, fetchShifts, fetchTimeOffs]);
 
     // Socket-based real-time refresh
     const { socket } = useRealTime();
@@ -124,14 +140,9 @@ export function TimeAndAttendance() {
 
         const handleAttendanceUpdate = (data) => {
             console.log('Real-time attendance update received:', data);
-            let start = dateRange?.start;
-            let end = dateRange?.end;
-            if (activeTab === 'Attendance Matrix') {
-                const base = dateRange?.start ? parseISO(dateRange.start) : new Date();
-                const weekStart = startOfWeek(base, { weekStartsOn: 1 });
-                start = format(weekStart, 'yyyy-MM-dd');
-                end = format(addDays(weekStart, 6), 'yyyy-MM-dd');
-            }
+            if (!dailyLogActive) return;
+            const start = dateRange?.start;
+            const end = dateRange?.end;
             const params = {
                 startDate: start,
                 endDate: end,
@@ -143,7 +154,7 @@ export function TimeAndAttendance() {
 
         socket.on('attendance:update', handleAttendanceUpdate);
         return () => socket.off('attendance:update', handleAttendanceUpdate);
-    }, [socket, activeTab, dateRange, selectedTeam, selectedEmployee, fetchTimesheets]);
+    }, [socket, dailyLogActive, dateRange, selectedTeam, selectedEmployee, fetchTimesheets]);
 
     // Build the 7-day grid starting from the start of the filter week (or today's week)
     const gridDays = useMemo(() => {
@@ -231,15 +242,15 @@ export function TimeAndAttendance() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 py-6 mb-4">
                 <div>
                     <h1 className="font-serif text-3xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight">Time & Attendance</h1>
-                    <p className="text-xs font-medium text-[#777367] dark:text-[#B8B3A7] mt-0.5">Daily timesheets, attendance logs and approval workflows</p>
+                    <p className="text-xs font-medium text-[#777367] dark:text-[#B8B3A7] mt-0.5">Monthly attendance, leave, holidays and timesheets</p>
                 </div>
                 <div className="flex items-center gap-3">
                     {(role === 'ADMIN' || role === 'MANAGER') && (
                         <button
                             onClick={() => setIsManualTimeModalOpen(true)}
-                            className="flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#B9955B] hover:bg-[#A17D45] text-white font-semibold text-[11px] tracking-wider shadow-warm-xs transition-all cursor-pointer active:scale-95"
+                            className="flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#B9955B] hover:bg-[#A17D45] text-white font-semibold text-[11px] tracking-wider shadow-warm-xs transition-all cursor-pointer active:scale-95"
                         >
-                            <Clock size={14} />
+                            <Clock size={13} />
                             <span>Mark Attendance</span>
                         </button>
                     )}
@@ -247,14 +258,14 @@ export function TimeAndAttendance() {
             </div>
 
             {/* Tabs */}
-            <div className="overflow-x-auto mb-8">
+            <div className="overflow-x-auto mb-5">
                 <div className="flex items-center gap-8 border-b border-[#E5DED2] dark:border-[#384232] min-w-max">
                     {[
-                        'Weekly Timesheets',
-                        'Daily Attendance',
-                        ...(role === 'ADMIN' || role === 'MANAGER' ? ['Approvals Queue'] : []),
-                        'Leaves',
-                        'Attendance Matrix'
+                        'Monthly Attendance',
+                        ...(role === 'MANAGER' ? ['Timesheets'] : []),
+                        ...(role === 'EMPLOYEE' ? ['My Timesheet'] : []),
+                        'Leave Management',
+                        'Holiday Calendar'
                     ].map(tab => (
                         <button
                             key={tab}
@@ -272,24 +283,57 @@ export function TimeAndAttendance() {
                 </div>
             </div>
 
-            {/* Weekly Timesheets Tab (Punchcard Workflow) */}
-            {activeTab === 'Weekly Timesheets' && (
-                <WeeklyTimesheetsView employees={employees} />
+            {/* Monthly Attendance: the month table, or the daily log with clock in/out and GPS */}
+            {activeTab === 'Monthly Attendance' && (
+                <div className="mb-4 flex items-center gap-0.5 w-fit bg-[#FDFBF7] dark:bg-[#161C14] border border-[#E5DED2] dark:border-[#384232] rounded-lg p-0.5">
+                    {['Month', 'Daily Log'].map(v => (
+                        <button
+                            key={v}
+                            onClick={() => setAttView(v)}
+                            className={`h-7 px-2.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer ${attView === v ? 'bg-[#30382B] text-[#FDFBF7]' : 'text-[#777367] dark:text-[#B8B3A7] hover:text-[#29291F]'}`}
+                        >
+                            {v}
+                        </button>
+                    ))}
+                </div>
+            )}
+            {activeTab === 'Monthly Attendance' && attView === 'Month' && <MonthlyAttendanceView />}
+
+            {/* Timesheets: weekly sheets (submit for approval) and the approvals queue */}
+            {(activeTab === 'Timesheets' || activeTab === 'My Timesheet') && (
+                <div className="space-y-5">
+                    {(role === 'ADMIN' || role === 'MANAGER') && (
+                        <div className="flex items-center gap-0.5 w-fit bg-[#FDFBF7] dark:bg-[#161C14] border border-[#E5DED2] dark:border-[#384232] rounded-lg p-0.5">
+                            {[['Weekly', 'Weekly Timesheets'], ['Approvals', 'Approvals Queue']].map(([key, label]) => (
+                                <button
+                                    key={key}
+                                    onClick={() => setTsView(key)}
+                                    className={`h-7 px-2.5 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer ${tsView === key ? 'bg-[#30382B] text-[#FDFBF7]' : 'text-[#777367] dark:text-[#B8B3A7] hover:text-[#29291F]'}`}
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                    {tsView === 'Approvals' && (role === 'ADMIN' || role === 'MANAGER')
+                        ? <ApprovalsQueueView />
+                        : <WeeklyTimesheetsView employees={employees} />}
+                </div>
             )}
 
-            {/* Approvals Queue Tab (Manager & Admin Workflow) */}
-            {activeTab === 'Approvals Queue' && (
-                <ApprovalsQueueView />
-            )}
-
-            {/* Leaves Tab: apply, approve or reject */}
-            {activeTab === 'Leaves' && (
+            {/* Leave Management: apply, approve or reject */}
+            {activeTab === 'Leave Management' && (
                 <LeaveRequestsView />
             )}
 
+            {/* Holiday Calendar: holidays and the working days of the week */}
+            {activeTab === 'Holiday Calendar' && (
+                <HolidayCalendarView />
+            )}
+
             {/* Filter Hub (For Daily Attendance & Matrix) */}
-            {(activeTab === 'Daily Attendance' || activeTab === 'Attendance Matrix') && (
-                <div className="flex flex-wrap items-center gap-4 mb-8">
+            {dailyLogActive && (
+                <div className="flex flex-wrap items-center gap-3 mb-3">
                     <GlobalCalendar />
 
                     <div className="ml-auto flex items-center gap-3">
@@ -305,7 +349,7 @@ export function TimeAndAttendance() {
                                 />
                             </div>
                         )}
-                        {activeTab === 'Daily Attendance' && (
+                        {dailyLogActive && (
                             <button
                                 onClick={handleDownload}
                                 title="Download CSV"
@@ -318,37 +362,30 @@ export function TimeAndAttendance() {
                 </div>
             )}
 
-            {/* Tab Specific Content: Daily Attendance */}
-            {activeTab === 'Daily Attendance' && (
-                <div className="space-y-6">
+            {/* Daily log: clock in/out, location and GPS */}
+            {dailyLogActive && (
+                <div className="space-y-0">
                     {viewMode === 'Day View' ? (
                         <div className="bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden overflow-x-auto">
-                            <table className="w-full text-left min-w-[1000px]">
+                            <table className="w-full text-left min-w-[820px]">
                                 <thead className="bg-[#E5DDCF]/70 dark:bg-[#1E2419] text-[#777367] dark:text-[#B8B3A7] font-bold text-[10px] uppercase tracking-[0.14em] border-b border-[#D6CDBC] dark:border-[#384232]">
                                     <tr>
-                                        <th className="px-6 py-4">Employee Name</th>
-                                        <th className="px-6 py-4">Location</th>
-                                        <th className="px-6 py-4">Team</th>
-                                        <th className="px-6 py-4">Date</th>
-                                        <th className="px-6 py-4">Clock-in</th>
-                                        <th className="px-6 py-4">Clock-out</th>
-                                        <th className="px-6 py-4">Total Hours</th>
-                                        <th className="px-6 py-4">Status</th>
+                                        <th className="px-3 py-2">Employee Name</th>
+                                        <th className="px-3 py-2">Location</th>
+                                        <th className="px-3 py-2">Team</th>
+                                        <th className="px-3 py-2">Date</th>
+                                        <th className="px-3 py-2">Clock-in</th>
+                                        <th className="px-3 py-2">Clock-out</th>
+                                        <th className="px-3 py-2">Total Hours</th>
+                                        <th className="px-3 py-2">Status</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-[#D6CDBC]/60 dark:divide-[#384232]">
-                                    {timesheets.filter(row => {
-                                        if ((row.employee?.role || '').toUpperCase() === 'ADMIN') return false;
-                                        const matchesSearch = (row.employee?.fullName?.toLowerCase() ?? '').includes(generalSearch.toLowerCase()) ||
-                                            (row.employee?.team?.name?.toLowerCase() ?? '').includes(generalSearch.toLowerCase());
-                                        const matchesTeam = !selectedTeam || row.employee?.teamId === selectedTeam;
-                                        const matchesEmp = !selectedEmployee || row.employeeId === selectedEmployee;
-                                        return matchesSearch && matchesTeam && matchesEmp;
-                                    }).map((row) => (
+                                    {pagedDaily.map((row) => (
                                         <tr key={row.id || `${row.employeeId}-${row.date}`} className="bg-[#F5F1E9] dark:bg-[#1E2419] hover:bg-[#EAE2D3] dark:hover:bg-[#252B20] transition-colors border-b border-[#D6CDBC]/50">
-                                            <td className="px-6 py-6">
-                                                <div className="flex items-center gap-4">
-                                                    <div className="h-9 w-9 rounded-xl bg-[#EEE8DD] dark:bg-[#252B20] text-[#30382B] dark:text-[#F5F1E9] border border-[#E5DED2] dark:border-[#384232] flex items-center justify-center text-xs font-bold tracking-wider shrink-0">
+                                            <td className="px-3 py-1.5">
+                                                <div className="flex items-center gap-2.5">
+                                                    <div className="h-7 w-7 rounded-lg text-[10px] bg-[#EEE8DD] dark:bg-[#252B20] text-[#30382B] dark:text-[#F5F1E9] border border-[#E5DED2] dark:border-[#384232] flex items-center justify-center text-xs font-bold tracking-wider shrink-0">
                                                         {(row.employee?.fullName || row.employee?.name || '??').split(' ').map(n => n[0]).join('').toUpperCase()}
                                                     </div>
                                                     <div>
@@ -359,14 +396,14 @@ export function TimeAndAttendance() {
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-6 text-xs font-bold text-[#777367] dark:text-[#B8B3A7] border-l border-[#D6CDBC]/40 dark:border-[#384232]">{row.employee?.location || 'Remote'}</td>
-                                            <td className="px-6 py-6 text-xs font-bold text-[#777367] dark:text-[#B8B3A7]">
+                                            <td className="px-3 py-1.5 text-xs font-bold text-[#777367] dark:text-[#B8B3A7] border-l border-[#D6CDBC]/40 dark:border-[#384232]">{row.employee?.location || 'Remote'}</td>
+                                            <td className="px-3 py-1.5 text-xs font-bold text-[#777367] dark:text-[#B8B3A7]">
                                                 {typeof row.employee?.team === 'object' ? (row.employee?.team?.name || 'No Team') : (row.employee?.team || 'No Team')}
                                             </td>
-                                            <td className="px-6 py-6 text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">
+                                            <td className="px-3 py-1.5 text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">
                                                 {format(new Date(row.date), 'MMM dd, yyyy')}
                                             </td>
-                                            <td className="px-6 py-6 text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">
+                                            <td className="px-3 py-1.5 text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">
                                                 <div className="flex items-center gap-1 group">
                                                     {row.clockIn ? format(new Date(row.clockIn), 'hh:mm a') : '--'}
                                                     {row.clockIn && !row.clockOut && <Play size={10} className="text-[#5E7D64] fill-[#5E7D64] rotate-90" />}
@@ -391,7 +428,7 @@ export function TimeAndAttendance() {
                                                     </div>
                                                 ) : null}
                                             </td>
-                                            <td className="px-6 py-6 text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">
+                                            <td className="px-3 py-1.5 text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">
                                                 <div>{row.clockOut ? format(new Date(row.clockOut), 'hh:mm a') : '--'}</div>
                                                 {row.clockOutLatitude != null && row.clockOutLongitude != null ? (
                                                     <button
@@ -413,10 +450,10 @@ export function TimeAndAttendance() {
                                                     </div>
                                                 ) : null}
                                             </td>
-                                            <td className="px-6 py-6 text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">
+                                            <td className="px-3 py-1.5 text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">
                                                 {formatDuration(row.duration, row.clockIn, row.clockOut)}
                                             </td>
-                                            <td className="px-6 py-6">
+                                            <td className="px-3 py-1.5">
                                                 {row.clockIn && !row.clockOut ? (
                                                     <span className="px-2.5 py-0.5 rounded-md bg-[#5E7D64]/10 dark:bg-[#5E7D64]/20 text-[#5E7D64] dark:text-[#8BB394] text-[9px] font-bold uppercase tracking-wider">Working</span>
                                                 ) : (
@@ -432,6 +469,7 @@ export function TimeAndAttendance() {
                                     )}
                                 </tbody>
                             </table>
+                            <PageBar page={dailyPage} total={dailyRows.length} onPage={setDailyPage} noun="records" />
                         </div>
                     ) : (
                         /* Shift View Implementation */
@@ -555,213 +593,6 @@ export function TimeAndAttendance() {
                 </div>
             )}
 
-            {activeTab === 'Attendance Matrix' && (
-                <div className="space-y-6">
-                    {/* Legend and Threshold block removed */}
-
-                    <div className="bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden overflow-x-auto">
-                        <table className="w-full text-left min-w-[700px]">
-                            <thead className="bg-[#E5DDCF]/70 dark:bg-[#1E2419] border-b border-[#D6CDBC] dark:border-[#384232]">
-                                <tr>
-                                    <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7] w-48">Employee Name</th>
-                                    {gridDays.map((date, i) => (
-                                        <th key={i} className="px-3 py-4 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7] text-center">
-                                            {format(date, 'MMM dd')}
-                                        </th>
-                                    ))}
-                                    <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7] text-center">Total</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-[#D6CDBC]/50 dark:divide-[#384232]">
-                                {filteredEmployees
-                                    .filter(emp => (emp.role || 'EMPLOYEE').toUpperCase() !== 'ADMIN')
-                                    .map((emp, idx) => {
-                                        const empTimesheets = timesheets.filter(t => t.employeeId === emp.id);
-                                        const attendedDaysCount = gridDays.filter(date => {
-                                             const dayStr = format(date, 'yyyy-MM-dd');
-                                             return empTimesheets.some(t => isDayAttended(t, dayStr));
-                                        }).length;
-
-                                        return (
-                                            <tr key={idx} className="bg-[#F5F1E9] dark:bg-[#1E2419] hover:bg-[#EAE2D3] dark:hover:bg-[#252B20] transition-colors border-b border-[#D6CDBC]/50">
-                                                <td className="px-4 py-2">
-                                                    <div className="flex items-center gap-2.5">
-                                                        <div className="h-7 w-7 rounded-lg flex items-center justify-center text-[10px] font-bold border border-[#E5DED2] dark:border-[#384232] bg-[#EEE8DD] dark:bg-[#252B20] text-[#30382B] dark:text-[#F5F1E9] shrink-0">
-                                                            {(emp.fullName || emp.name || '??').split(' ').map(n => n[0]).join('').toUpperCase()}
-                                                        </div>
-                                                        <div className="leading-tight">
-                                                            <div className="flex items-center gap-1.5">
-                                                                <span className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">{emp.fullName || emp.name || 'Unknown'}</span>
-                                                                {emp.role && emp.role !== 'EMPLOYEE' && (
-                                                                    <span className="px-1 py-0.2 rounded text-[8px] font-bold uppercase tracking-wider bg-[#B9955B]/15 text-[#B9955B] dark:bg-[#B9955B]/25 dark:text-[#D3B98D] border border-[#B9955B]/30">
-                                                                        {emp.role}
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                            <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] font-medium">
-                                                                {typeof emp.team === 'object' ? (emp.team?.name || 'No Team') : (emp.team || 'No Team')}
-                                                            </p>
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                {gridDays.map((date, i) => {
-                                                    const dayStr = format(date, 'yyyy-MM-dd');
-                                                    const hasAttended = empTimesheets.some(t => isDayAttended(t, dayStr));
-                                                    return (
-                                                        <td key={i} className="px-2 py-2 text-center">
-                                                            <div
-                                                                className={`h-4 w-4 rounded-full mx-auto transition-all ${hasAttended ? 'bg-[#5E7D64] shadow-sm shadow-emerald-500/30 ring-2 ring-emerald-600/20' : 'border border-[#D6CDBC] dark:border-[#384232]'}`}
-                                                                title={hasAttended ? `${emp.fullName || emp.name}: Present on ${format(date, 'MMM dd')}` : `Not Present`}
-                                                            />
-                                                        </td>
-                                                    );
-                                                })}
-                                                <td className="px-4 py-2 text-center">
-                                                    <span className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">
-                                                        {attendedDaysCount}/7
-                                                    </span>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                <tr className="bg-[#E5DDCF]/50 dark:bg-[#1E2419]/50 border-t border-[#D6CDBC] dark:border-[#384232]">
-                                    <td className="px-4 py-2"><span className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-widest">Total Count</span></td>
-                                    {gridDays.map((date, i) => {
-                                        const dayStr = format(date, 'yyyy-MM-dd');
-                                        const matrixEmps = filteredEmployees.filter(emp => (emp.role || 'EMPLOYEE').toUpperCase() !== 'ADMIN');
-                                        const count = matrixEmps.filter(emp =>
-                                            timesheets.some(t => t.employeeId === emp.id && isDayAttended(t, dayStr))
-                                        ).length;
-                                        return (
-                                            <td key={i} className="px-2 py-2 text-center text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">{count}</td>
-                                        );
-                                    })}
-                                    <td className="px-4 py-2 text-center text-xs font-bold text-[#B9955B] dark:text-[#D3B98D]">
-                                        {(() => {
-                                            const matrixEmps = filteredEmployees.filter(emp => (emp.role || 'EMPLOYEE').toUpperCase() !== 'ADMIN');
-                                            const grandTotal = gridDays.reduce((acc, gd) => {
-                                                const dayStr = format(gd, 'yyyy-MM-dd');
-                                                return acc + matrixEmps.filter(emp =>
-                                                    timesheets.some(t => t.employeeId === emp.id && isDayAttended(t, dayStr))
-                                                ).length;
-                                            }, 0);
-                                            return `${grandTotal}/${matrixEmps.length * 7}`;
-                                        })()}
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    {/* Shift Status Preview (Integrated from Alerts) */}
-                    <div className="mt-4 bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden">
-                        <div className="px-4 py-3 border-b border-[#D6CDBC] dark:border-[#384232] bg-[#E5DDCF]/50 dark:bg-[#1E2419] flex items-center justify-between">
-                            <div>
-                                <h3 className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-[0.2em]">Shift Compliance Preview</h3>
-                                <p className="text-[11px] font-semibold text-[#777367] dark:text-[#B8B3A7]">Real-time status based on Alerts &amp; Scheduling settings</p>
-                            </div>
-                            <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EAEFEA] dark:bg-[#1E2B20] text-[#5E7D64] dark:text-[#8BB394] border border-[#C5D7C7] dark:border-[#325238] font-bold text-[10px] uppercase tracking-wider">
-                                <Zap size={12} /> Live
-                            </div>
-                        </div>
-
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left">
-                                <thead className="bg-[#E5DDCF]/60 dark:bg-[#1E2419] text-[#777367] dark:text-[#B8B3A7] font-bold text-[10px] uppercase tracking-wider border-b border-[#D6CDBC] dark:border-[#384232]">
-                                    <tr>
-                                        <th className="px-4 py-2.5">Employee</th>
-                                        <th className="px-4 py-2.5">Scheduled</th>
-                                        <th className="px-4 py-2.5">Actual</th>
-                                        <th className="px-4 py-2.5">Status &amp; Alerts</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-[#D6CDBC]/50 dark:divide-[#384232]">
-                                    {(() => {
-                                        const complianceList = filteredEmployees.filter(emp => (emp.role || 'EMPLOYEE').toUpperCase() !== 'ADMIN');
-                                        if (complianceList.length === 0) {
-                                            return (
-                                                <tr>
-                                                    <td colSpan="4" className="px-8 py-12 text-center text-xs text-[#777367] dark:text-[#B8B3A7]">
-                                                        No employees found for shift compliance review.
-                                                    </td>
-                                                </tr>
-                                            );
-                                        }
-
-                                        const todayStr = format(new Date(), 'yyyy-MM-dd');
-
-                                        return complianceList.map((emp) => {
-                                            // 1. Check if employee has a custom scheduled shift for today
-                                            const shift = shifts.find(s => 
-                                                s.employeeId === emp.id && 
-                                                (s.date ? format(new Date(s.date), 'yyyy-MM-dd') === todayStr : true)
-                                            );
-
-                                            // 2. Check today's attendance record
-                                            const attendance = timesheets.find(t => 
-                                                t.employeeId === emp.id && 
-                                                (t.date ? format(new Date(t.date), 'yyyy-MM-dd') === todayStr : true)
-                                            ) || timesheets.find(t => t.employeeId === emp.id);
-
-                                            const actualStart = attendance?.clockIn ? format(new Date(attendance.clockIn), 'hh:mm a') : null;
-                                            const actualEnd = attendance?.clockOut ? format(new Date(attendance.clockOut), 'hh:mm a') : null;
-
-                                            const scheduledText = shift ? `${shift.startTime} – ${shift.endTime}` : '09:00 AM – 06:00 PM';
-
-                                            let statusBadge = null;
-                                            if (actualStart && !actualEnd) {
-                                                statusBadge = (
-                                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EAEFEA] dark:bg-[#1E2B20] text-[#5E7D64] dark:text-[#8BB394] text-[10px] font-bold uppercase tracking-wider border border-[#C5D7C7] dark:border-[#325238]">
-                                                        <span className="w-1.5 h-1.5 rounded-full bg-[#5E7D64] animate-pulse" />
-                                                        Working / On Track
-                                                    </span>
-                                                );
-                                            } else if (actualStart && actualEnd) {
-                                                statusBadge = (
-                                                    <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#EEE8DD] dark:bg-[#252B20] text-[#777367] dark:text-[#B8B3A7] text-[10px] font-bold uppercase tracking-wider border border-[#D6CDBC]/50 dark:border-[#384232]">
-                                                        Completed
-                                                    </span>
-                                                );
-                                            } else {
-                                                statusBadge = (
-                                                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FAF3F2] dark:bg-[#2E1E1E] text-[#A84B4B] dark:text-[#E07A7A] text-[10px] font-bold uppercase tracking-wider border border-[#F2D6D3] dark:border-[#572E2E]">
-                                                        <ShieldAlert size={12} /> Not Clocked-in
-                                                    </span>
-                                                );
-                                            }
-
-                                            return (
-                                                <tr key={emp.id} className="hover:bg-[#F5F1E9]/60 dark:hover:bg-[#1E2419]/60 transition-colors">
-                                                    <td className="px-4 py-2">
-                                                        <div className="flex items-center gap-2.5">
-                                                            <div className="h-7 w-7 rounded-lg bg-[#EEE8DD] dark:bg-[#252B20] border border-[#E5DED2] dark:border-[#384232] flex items-center justify-center text-[10px] font-bold text-[#30382B] dark:text-[#F5F1E9] shrink-0">
-                                                                {(emp.fullName || emp.name || '??').split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
-                                                            </div>
-                                                            <div className="leading-tight">
-                                                                <span className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">{emp.fullName || emp.name}</span>
-                                                                <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7]">{typeof emp.team === 'object' ? (emp.team?.name || 'General') : (emp.team || 'General')}</p>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-                                                    <td className="px-4 py-2 text-xs font-bold text-[#777367] dark:text-[#B8B3A7]">
-                                                        {scheduledText}
-                                                    </td>
-                                                    <td className="px-8 py-5 text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">
-                                                        {actualStart ? `${actualStart} – ${actualEnd || 'Present'}` : '--'}
-                                                    </td>
-                                                    <td className="px-8 py-5">
-                                                        {statusBadge}
-                                                    </td>
-                                                </tr>
-                                            );
-                                        });
-                                    })()}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            )}
-
             {/* Modal for Manager / Admin to Add Manual Time */}
             {isManualTimeModalOpen && (
                 <AddManualTimeModal
@@ -773,18 +604,9 @@ export function TimeAndAttendance() {
                             await addManualTime(formData);
                             toast.success('Daily attendance marked successfully!');
                             setIsManualTimeModalOpen(false);
-                            // Refresh timesheets with the active tab's full date window
-                            let start = dateRange?.start;
-                            let end = dateRange?.end;
-                            if (activeTab === 'Attendance Matrix') {
-                                const base = dateRange?.start ? parseISO(dateRange.start) : new Date();
-                                const weekStart = startOfWeek(base, { weekStartsOn: 1 });
-                                start = format(weekStart, 'yyyy-MM-dd');
-                                end = format(addDays(weekStart, 6), 'yyyy-MM-dd');
-                            }
                             const params = {
-                                startDate: start,
-                                endDate: end,
+                                startDate: dateRange?.start,
+                                endDate: dateRange?.end,
                                 teamId: selectedTeam,
                                 employeeId: selectedEmployee
                             };

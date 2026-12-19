@@ -53,18 +53,20 @@ import payrollService from '../services/payrollService';
 import { toast } from '../utils/toastManager';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { WeeklyTimesheetsView } from '../components/timesheets/WeeklyTimesheetsView';
+import { ApprovalsQueueView } from '../components/timesheets/ApprovalsQueueView';
 
 const cn = (...inputs) => twMerge(clsx(inputs));
 
 const StatCard = ({ title, value, subValue, icon: Icon, color, accentClass = "border-l-[#5E7D64]", trend }) => (
-    <div className={cn("rounded-xl border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] bg-[#FBF9F5] dark:bg-[#252B20] p-3 shadow-warm-xs transition-all hover:border-[#B9955B]/60 hover:shadow-warm-md group flex flex-col justify-between", accentClass)}>
-        <div className="flex items-center justify-between mb-1.5">
-            <div className={cn("h-7 w-7 rounded-lg flex items-center justify-center transition-transform group-hover:scale-105 shadow-xs text-white", color)}>
-                <Icon size={14} />
+    <div className={cn("rounded-xl border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] bg-[#FBF9F5] dark:bg-[#252B20] p-2.5 shadow-warm-xs transition-all hover:border-[#B9955B]/60 hover:shadow-warm-md group flex flex-col justify-between", accentClass)}>
+        <div className="flex items-center justify-between mb-1">
+            <div className={cn("h-6 w-6 rounded-md flex items-center justify-center transition-transform group-hover:scale-105 shadow-xs text-white", color)}>
+                <Icon size={12} />
             </div>
             {trend !== undefined && (
                 <div className={cn(
-                    "flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider",
+                    "flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider",
                     trend >= 0 
                         ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20" 
                         : "bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20"
@@ -74,9 +76,9 @@ const StatCard = ({ title, value, subValue, icon: Icon, color, accentClass = "bo
             )}
         </div>
         <div>
-            <h3 className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider mb-0.5">{title}</h3>
-            <p className="text-lg sm:text-xl font-bold text-[#29291F] dark:text-[#F5F1E9] leading-tight tracking-tight tabular-nums">{value}</p>
-            <p className="text-[10px] font-medium text-[#777367] dark:text-[#9E988A] truncate mt-0.5">{subValue}</p>
+            <h3 className="text-[9px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider mb-0.5">{title}</h3>
+            <p className="text-base sm:text-lg font-bold text-[#29291F] dark:text-[#F5F1E9] leading-tight tracking-tight tabular-nums">{value}</p>
+            <p className="text-[9px] font-medium text-[#777367] dark:text-[#9E988A] truncate mt-0.5">{subValue}</p>
         </div>
     </div>
 );
@@ -108,7 +110,8 @@ export function Payroll() {
 
     const [selectedPayslip, setSelectedPayslip] = useState(null);
     const [isSendingSlip, setIsSendingSlip] = useState(false);
-    const [activeTab, setActiveTab] = useState('payroll'); // payroll, invoices
+    const [activeTab, setActiveTab] = useState('overview'); // overview, timesheets, payslips, invoices
+    const [tsView, setTsView] = useState('Weekly'); // Weekly or Approvals (inside the Timesheets tab)
     const [searchQuery, setSearchQuery] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 25;
@@ -169,8 +172,10 @@ export function Payroll() {
     };
 
     const filteredPayroll = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        if (!q) return payrollTimesheets;
         return payrollTimesheets.filter(row =>
-            row.employee.toLowerCase().includes(searchQuery.toLowerCase())
+            (row.employee || '').toLowerCase().includes(q)
         );
     }, [payrollTimesheets, searchQuery]);
 
@@ -247,6 +252,7 @@ export function Payroll() {
             ['Daily Rate', `${formatMoneyPlain(payslip.dailyRate || 0)}/day`],
             ['Paid Days', `${payslip.payableDays ?? 0} (${payslip.fullDays ?? 0} full, ${payslip.halfDays ?? 0} half, ${payslip.leaveDays ?? 0} leave)`],
             ['Hours Tracked', `${payslip.totalHours}h`],
+            ...(payslip.overtimePay > 0 ? [['Overtime', `${payslip.overtimeHours}h (+${formatMoneyPlain(payslip.overtimePay)})`]] : []),
             ['Gross Pay', grossFormatted],
             ['Tax Deductions (20%)', deductionsFormatted],
             ['Net Payable', netFormatted],
@@ -302,7 +308,7 @@ export function Payroll() {
                     <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] font-medium">Payroll processing & invoice management.</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                    <GlobalCalendar />
+                    {(activeTab === 'overview' || activeTab === 'payslips') && <GlobalCalendar />}
                     <button
                         onClick={handleDownloadReports}
                         className="h-8 px-2.5 border border-[#D6CDBC] dark:border-[#384232] text-[#29291F] dark:text-[#F5F1E9] rounded-lg bg-[#EEE8DD] dark:bg-[#1E2419] flex items-center justify-center gap-1.5 hover:border-[#B9955B] hover:text-[#B9955B] transition-all active:scale-95 shadow-warm-xs text-[11px] font-semibold cursor-pointer"
@@ -314,18 +320,46 @@ export function Payroll() {
                 </div>
             </div>
 
-            {/* Stats Overview */}
-            <div className="grid gap-2.5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 animate-slide-up">
-                <StatCard title="Total Payroll" value={stats.totalPayroll} subValue="Next run: Feb 28" trend={summary?.trend || 5.2} icon={Banknote} color="bg-emerald-600 shadow-sm" accentClass="border-l-[#5E7D64]" />
-                <StatCard title="Avg Daily Rate" value={stats.avgHourly} subValue={`Across ${employees.length} Staff`} trend={summary?.avgRateTrend || 1.2} icon={Clock} color="bg-blue-600 shadow-sm" accentClass="border-l-blue-500" />
-                <StatCard title="Outstanding Invoices" value={stats.outstanding} subValue={`${storeInvoices.filter(i => i.status !== 'PAID').length} Clients Pending`} trend={-8} icon={Receipt} color="bg-amber-500 shadow-sm" accentClass="border-l-[#B9955B]" />
-                <StatCard title="Net Profit est." value={stats.profit} subValue="Based on 60% Margin" trend={12} icon={TrendingUp} color="bg-purple-600 shadow-sm" accentClass="border-l-purple-500" />
+            {/* Tabs */}
+            <div className="overflow-x-auto">
+                <div className="flex items-center gap-6 border-b border-[#E5DED2] dark:border-[#384232] min-w-max">
+                    {[
+                        ['overview', 'Overview'],
+                        ['timesheets', 'Timesheets'],
+                        ['payslips', 'Payslips'],
+                        ['invoices', 'Invoices']
+                    ].map(([key, label]) => (
+                        <button
+                            key={key}
+                            onClick={() => setActiveTab(key)}
+                            className={`pb-2.5 text-xs uppercase tracking-wider font-bold transition-all relative cursor-pointer ${
+                                activeTab === key
+                                    ? 'text-[#B9955B] font-bold'
+                                    : 'text-[#777367] hover:text-[#29291F] dark:hover:text-[#F5F1E9]'
+                            }`}
+                        >
+                            {label}
+                            {activeTab === key && <div className="absolute bottom-0 left-0 w-full h-[2.5px] bg-[#B9955B] rounded-full" />}
+                        </button>
+                    ))}
+                </div>
             </div>
 
+            {/* Stats Overview */}
+            {activeTab === 'overview' && (
+                <div className="grid gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 animate-slide-up">
+                    <StatCard title="Total Payroll" value={stats.totalPayroll} subValue="Next run: Feb 28" trend={summary?.trend || 5.2} icon={Banknote} color="bg-emerald-600 shadow-sm" accentClass="border-l-[#5E7D64]" />
+                    <StatCard title="Avg Daily Rate" value={stats.avgHourly} subValue={`Across ${employees.length} Staff`} trend={summary?.avgRateTrend || 1.2} icon={Clock} color="bg-blue-600 shadow-sm" accentClass="border-l-blue-500" />
+                    <StatCard title="Outstanding Invoices" value={stats.outstanding} subValue={`${storeInvoices.filter(i => i.status !== 'PAID').length} Clients Pending`} trend={-8} icon={Receipt} color="bg-amber-500 shadow-sm" accentClass="border-l-[#B9955B]" />
+                    <StatCard title="Net Profit est." value={stats.profit} subValue="Based on 60% Margin" trend={12} icon={TrendingUp} color="bg-purple-600 shadow-sm" accentClass="border-l-purple-500" />
+                </div>
+            )}
+
             {/* Main Content Area */}
-            {activeTab === 'payroll' && (
+            {(activeTab === 'overview' || activeTab === 'payslips') && (
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 animate-fade-in">
                     {/* Charts & Graphs */}
+                    {activeTab === 'overview' && (
                     <div className="lg:col-span-3">
                         <div className="rounded-xl border border-[#D6CDBC] bg-[#FBF9F5] p-4 dark:border-[#384232] dark:bg-[#252B20] shadow-warm-xs">
                             <h3 className="font-serif text-base font-semibold text-[#29291F] dark:text-[#F5F1E9] mb-2.5">Payroll Cost vs Hours</h3>
@@ -352,8 +386,10 @@ export function Payroll() {
                             </div>
                         </div>
                     </div>
+                    )}
 
                     {/* Employee Payroll List */}
+                    {activeTab === 'payslips' && (
                     <div className="lg:col-span-3 rounded-xl border border-[#D6CDBC] bg-[#FBF9F5] overflow-visible dark:border-[#384232] dark:bg-[#252B20] shadow-warm-xs">
                         <div className="px-4 py-2.5 border-b border-[#D6CDBC] dark:border-[#384232] bg-[#F5F1E9]/60 dark:bg-[#1E2419]/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
                             <h3 className="font-serif text-base font-semibold text-[#29291F] dark:text-[#F5F1E9]">Employee Timesheets & Payslips</h3>
@@ -493,6 +529,24 @@ export function Payroll() {
                             </div>
                         )}
                     </div>
+                    )}
+                </div>
+            )}
+
+            {activeTab === 'timesheets' && (
+                <div className="space-y-3 animate-fade-in">
+                    <div className="flex items-center gap-1 w-fit bg-[#FDFBF7] dark:bg-[#161C14] border border-[#E5DED2] dark:border-[#384232] rounded-xl p-1">
+                        {[['Weekly', 'Weekly Timesheets'], ['Approvals', 'Approvals Queue']].map(([key, label]) => (
+                            <button
+                                key={key}
+                                onClick={() => setTsView(key)}
+                                className={`h-8 px-3.5 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer ${tsView === key ? 'bg-[#30382B] text-[#FDFBF7]' : 'text-[#777367] dark:text-[#B8B3A7] hover:text-[#29291F]'}`}
+                            >
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                    {tsView === 'Approvals' ? <ApprovalsQueueView /> : <WeeklyTimesheetsView employees={employees} />}
                 </div>
             )}
 
@@ -681,6 +735,12 @@ export function Payroll() {
                             {/* Earnings Breakdown */}
                             <div className="space-y-1">
                                 <p className="text-[10px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider px-1 mb-2">Earnings Breakdown</p>
+                                {selectedPayslip.overtimePay > 0 && (
+                                    <div className="flex justify-between items-center py-2.5 border-b border-[#E5DED2]/80 dark:border-[#384232]/80">
+                                        <span className="text-xs md:text-sm font-semibold text-[#777367] dark:text-[#B8B3A7]">Overtime ({selectedPayslip.overtimeHours}h, included in gross)</span>
+                                        <span className="text-xs md:text-sm font-bold text-[#5E7D64] dark:text-[#8BB394]">+{formatMoney(selectedPayslip.overtimePay)}</span>
+                                    </div>
+                                )}
                                 <div className="flex justify-between items-center py-2.5 border-b border-[#E5DED2]/80 dark:border-[#384232]/80">
                                     <span className="text-xs md:text-sm font-semibold text-[#777367] dark:text-[#B8B3A7]">Gross Pay ({selectedPayslip.payableDays ?? 0} days × {formatMoney(selectedPayslip.dailyRate || 0)}/day)</span>
                                     <span className="text-xs md:text-sm font-bold text-[#29291F] dark:text-[#F5F1E9]">{formatMoney(selectedPayslip.grossPay || 0)}</span>
@@ -719,6 +779,8 @@ export function Payroll() {
                                                 period: selectedPayslip.period,
                                                 totalHours: selectedPayslip.totalHours,
                                                 payableDays: selectedPayslip.payableDays,
+                                                overtimeHours: selectedPayslip.overtimeHours,
+                                                overtimePay: selectedPayslip.overtimePay,
                                                 dailyRate: selectedPayslip.dailyRate,
                                                 status: selectedPayslip.status,
                                                 grossPay: selectedPayslip.grossPay,

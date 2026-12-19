@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
     ChevronLeft,
     ChevronRight,
+    ChevronDown,
+    ChevronUp,
     Send,
     AlertTriangle,
     CheckCircle2,
@@ -26,6 +28,16 @@ const STATUS_BADGE = {
     REJECTED: 'bg-[#FAF3F2] dark:bg-[#2E1E1E] text-[#A84B4B] dark:text-[#E07A7A] border-[#F2D6D3] dark:border-[#572E2E]'
 };
 
+// What a day is called when it is not simply worked time (the status comes from the server)
+const DAY_NOTE = {
+    LEAVE_PAID: 'Paid leave',
+    LEAVE_UNPAID: 'Unpaid leave',
+    HALF_LEAVE_PAID: 'Half day paid leave',
+    HALF_LEAVE_UNPAID: 'Half day unpaid leave',
+    HOLIDAY: 'Holiday (paid)',
+    HOLIDAY_UNPAID: 'Holiday (unpaid)'
+};
+
 export function WeeklyTimesheetsView({ employees = [] }) {
     const { role, user } = useAuthStore();
     const [weekStart, setWeekStart] = useState(() => mondayOf());
@@ -36,6 +48,9 @@ export function WeeklyTimesheetsView({ employees = [] }) {
     const [actionLoadingId, setActionLoadingId] = useState(null);
     const [rejectModal, setRejectModal] = useState({ open: false, timesheet: null, comment: '' });
     const [activeDayModal, setActiveDayModal] = useState(null);
+    const [expandedIds, setExpandedIds] = useState({});
+
+    const toggleExpand = (id) => setExpandedIds(prev => ({ ...prev, [id]: !prev[id] }));
 
     // Filter employees: If manager, only show employees in their assigned team. Filter out ADMIN role.
     const effectiveManagerTeamId = useMemo(() => {
@@ -258,49 +273,42 @@ export function WeeklyTimesheetsView({ employees = [] }) {
     return (
         <div className="space-y-3">
             {/* Control Bar: Week Navigator & Filters */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 bg-[#EEE8DD] dark:bg-[#252B20] px-3.5 py-2.5 rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
-                <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#EEE8DD] dark:bg-[#252B20] px-3 py-2 rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
+                <div className="flex items-center gap-1.5">
                     <button
                         onClick={() => setWeekStart(prev => addDaysStr(prev, -7))}
-                        className="p-2 rounded-xl bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#E5DDCF] border border-[#D6CDBC] dark:border-[#384232] transition cursor-pointer"
+                        className="h-7 w-7 flex items-center justify-center rounded-lg bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#E5DDCF] border border-[#D6CDBC] dark:border-[#384232] transition cursor-pointer"
                         title="Previous Week"
                     >
-                        <ChevronLeft size={16} />
+                        <ChevronLeft size={14} />
                     </button>
-                    <div className="flex items-center gap-2 px-3.5 py-1.5 bg-[#F5F1E9] dark:bg-[#1E2419] rounded-xl border border-[#D6CDBC] dark:border-[#384232]">
-                        <Calendar size={14} className="text-[#B9955B]" />
-                        <span className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] uppercase tracking-wider">
-                            Week of {weekStart}
-                        </span>
-                        {timesheetsList.length > 0 && timesheetsList[0].weekEnd && (
-                            <span className="text-[10px] text-[#777367] dark:text-[#B8B3A7]">
-                                ({weekStart} to {timesheetsList[0].weekEnd})
-                            </span>
-                        )}
-                    </div>
+                    <WeekCalendarPicker
+                        weekStart={weekStart}
+                        weekEnd={timesheetsList[0]?.weekEnd || addDaysStr(weekStart, 6)}
+                        onSelectWeek={(mon) => setWeekStart(mon)}
+                    />
                     <button
                         onClick={() => setWeekStart(prev => addDaysStr(prev, 7))}
-                        className="p-2 rounded-xl bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#E5DDCF] border border-[#D6CDBC] dark:border-[#384232] transition cursor-pointer"
+                        className="h-7 w-7 flex items-center justify-center rounded-lg bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#E5DDCF] border border-[#D6CDBC] dark:border-[#384232] transition cursor-pointer"
                         title="Next Week"
                     >
-                        <ChevronRight size={16} />
+                        <ChevronRight size={14} />
                     </button>
                     <button
                         onClick={() => setWeekStart(mondayOf())}
-                        className="px-3 py-1.5 text-xs font-bold text-[#B9955B] hover:text-[#A17D45] transition cursor-pointer"
+                        className="px-2.5 h-7 text-[11px] font-bold text-[#B9955B] hover:text-[#A17D45] transition cursor-pointer"
                     >
                         Current Week
                     </button>
                 </div>
 
-                <div className="flex items-center gap-3">
-                    {/* Admin/Manager Employee Picker - Strictly non-admin employees */}
+                <div className="flex items-center gap-2">
                     {/* Admin/Manager Employee Picker */}
                     {(role === 'ADMIN' || role === 'MANAGER') && selectableEmployees.length > 0 && (
                         <select
                             value={selectedEmployeeId}
                             onChange={(e) => setSelectedEmployeeId(e.target.value)}
-                            className="text-xs font-semibold bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#D6CDBC] dark:border-[#384232] rounded-xl px-3.5 py-2 text-[#29291F] dark:text-[#F5F1E9] outline-none focus:border-[#B9955B] cursor-pointer"
+                            className="h-8 text-[11px] font-semibold bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#D6CDBC] dark:border-[#384232] rounded-lg px-2.5 text-[#29291F] dark:text-[#F5F1E9] outline-none focus:border-[#B9955B] cursor-pointer"
                         >
                             <option value="">All Roles / Employees ({selectableEmployees.length})</option>
                             {selectableEmployees.map(emp => (
@@ -314,7 +322,7 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                     {(role === 'ADMIN' || role === 'MANAGER') && (
                         <button
                             onClick={handleExport}
-                            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#E5DDCF] rounded-xl transition border border-[#D6CDBC] dark:border-[#384232] cursor-pointer shadow-warm-xs"
+                            className="flex items-center gap-1.5 h-8 px-3 text-[11px] font-semibold bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#E5DDCF] rounded-lg transition border border-[#D6CDBC] dark:border-[#384232] cursor-pointer shadow-warm-xs"
                         >
                             <Download size={13} className="text-[#B9955B]" />
                             Payroll CSV
@@ -324,99 +332,125 @@ export function WeeklyTimesheetsView({ employees = [] }) {
             </div>
 
             {loading ? (
-                <div className="p-16 flex flex-col items-center justify-center text-[#777367] gap-2 bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232]">
-                    <Loader2 size={28} className="animate-spin text-[#B9955B]" />
+                <div className="p-12 flex flex-col items-center justify-center text-[#777367] gap-2 bg-[#EEE8DD] dark:bg-[#252B20] rounded-xl border border-[#D6CDBC] dark:border-[#384232]">
+                    <Loader2 size={24} className="animate-spin text-[#B9955B]" />
                     <span className="text-xs font-bold">Calculating timesheet hours...</span>
                 </div>
             ) : timesheetsList.length === 0 ? (
-                <div className="p-12 text-center text-[#777367] bg-[#EEE8DD] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232]">
+                <div className="p-10 text-center text-xs text-[#777367] bg-[#EEE8DD] dark:bg-[#252B20] rounded-xl border border-[#D6CDBC] dark:border-[#384232]">
                     No timesheet records found for this period.
                 </div>
             ) : (
-                <div className="space-y-3">
-                    {timesheetsList.map((data) => (
-                        <div key={data.employeeId || data.timesheetId} className="bg-[#EEE8DD] dark:bg-[#252B20] rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs p-3.5 sm:p-4 space-y-3">
-                            {/* Header: Employee Info + Status + Metrics + Action */}
-                            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-2.5 pb-3 border-b border-[#D6CDBC]/70 dark:border-[#384232]">
-                                <div>
+                <div className="bg-[#FDFBF7] dark:bg-[#161C14] rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden divide-y divide-[#D6CDBC]/70 dark:divide-[#384232]">
+                    {/* List Header */}
+                    <div className="hidden lg:grid lg:grid-cols-[minmax(180px,1.5fr)_minmax(160px,1.2fr)_80px_80px_125px_165px] items-center gap-3 px-4 py-2 bg-[#EDE6D8] dark:bg-[#22291E] text-[10px] font-bold uppercase tracking-wider text-[#29291F] dark:text-[#F5F1E9]">
+                        <div>Employee</div>
+                        <div>Rate &amp; Days</div>
+                        <div className="text-center">Hours</div>
+                        <div className="text-center">Pay</div>
+                        <div className="text-center">Breakdown</div>
+                        <div className="text-right">Action</div>
+                    </div>
+                    {timesheetsList.map((data) => {
+                        const rowKey = data.employeeId || data.timesheetId;
+                        const isExpanded = !!expandedIds[rowKey];
+                        return (
+                        <div key={rowKey} className="px-4 py-2.5 hover:bg-[#F5F1E9]/60 dark:hover:bg-[#1E2419]/60 transition-colors">
+                            {/* List Row */}
+                            <div className="flex flex-col lg:grid lg:grid-cols-[minmax(180px,1.5fr)_minmax(160px,1.2fr)_80px_80px_125px_165px] lg:items-center gap-2 lg:gap-3">
+                                <div className="min-w-0">
                                     <div className="flex items-center gap-2">
-                                        <h2 className="font-serif text-lg sm:text-xl font-bold text-[#29291F] dark:text-[#F5F1E9] leading-tight">
+                                        <h2 className="font-serif text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] leading-tight truncate">
                                             {data.employeeName}
                                         </h2>
-                                        <span className={`px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider border ${STATUS_BADGE[data.status] || STATUS_BADGE.DRAFT}`}>
+                                        <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider border shrink-0 ${STATUS_BADGE[data.status] || STATUS_BADGE.DRAFT}`}>
                                             {data.status}
                                         </span>
                                     </div>
-                                    <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] mt-0.5">
-                                        Team: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{data.teamName}</span> · Rate: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{fmtMoney(data.dailyRate)}/day</span> · Days: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{data.payableDays ?? 0}</span> <span className="text-[10px]">({data.fullDays ?? 0} full, {data.halfDays ?? 0} half, {data.leaveDays ?? 0} leave)</span>
+                                    <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] truncate mt-0.5">
+                                        Team: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{data.teamName}</span>
                                     </p>
                                 </div>
 
-                                {/* Top Metrics Rollup */}
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
-                                        <Clock size={14} className="text-[#B9955B]" />
-                                        <div>
-                                            <div className="text-[9px] uppercase font-bold text-[#777367] dark:text-[#B8B3A7] tracking-wider leading-none">Total Hours</div>
-                                            <div className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums mt-0.5">{fmtH(data.totalMinutes)}</div>
-                                        </div>
-                                    </div>
+                                <div className="text-[11px] text-[#777367] dark:text-[#B8B3A7] min-w-0">
+                                    <span>Rate: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{fmtMoney(data.dailyRate)}/day</span></span>
+                                    <span className="mx-1">·</span>
+                                    <span>Days: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{data.payableDays ?? 0}</span> <span className="text-[10px]">({data.fullDays ?? 0}F, {data.halfDays ?? 0}H, {data.leaveDays ?? 0}L{data.unpaidLeaveDays ? `, ${data.unpaidLeaveDays}U` : ''}{data.holidayDays ? `, ${data.holidayDays}Hol` : ''})</span></span>
+                                    {data.overtimePay > 0 && <div className="text-[10px] font-semibold text-[#5E7D64] dark:text-[#8BB394]">OT {fmtH(data.overtimeMinutes)} (+{fmtMoney(data.overtimePay)})</div>}
+                                </div>
 
-                                    <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
-                                        <Banknote size={14} className="text-[#5E7D64] dark:text-[#8BB394]" />
-                                        <div>
-                                            <div className="text-[9px] uppercase font-bold text-[#777367] dark:text-[#B8B3A7] tracking-wider leading-none">Total Pay</div>
-                                            <div className="text-xs font-bold text-[#5E7D64] dark:text-[#8BB394] tabular-nums mt-0.5">{fmtMoney(data.totalPay)}</div>
-                                        </div>
-                                    </div>
+                                <div className="flex items-center lg:justify-center gap-1.5 text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums">
+                                    <Clock size={12} className="text-[#B9955B] lg:hidden" />
+                                    <span>{fmtH(data.totalMinutes)}</span>
+                                </div>
 
-                                    {/* Action Buttons Hub */}
-                                    <div className="flex flex-wrap items-center gap-1.5">
+                                <div className="flex items-center lg:justify-center gap-1.5 text-xs font-bold text-[#5E7D64] dark:text-[#8BB394] tabular-nums">
+                                    <Banknote size={12} className="text-[#5E7D64] dark:text-[#8BB394] lg:hidden" />
+                                    <span>{fmtMoney(data.totalPay)}</span>
+                                </div>
+
+                                <div className="flex lg:justify-center">
+                                    <button
+                                        onClick={() => toggleExpand(rowKey)}
+                                        className={`flex items-center gap-1 h-7 px-2.5 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition cursor-pointer whitespace-nowrap ${
+                                            isExpanded
+                                                ? 'bg-[#B9955B] text-white border-[#B9955B]'
+                                                : 'bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9] border-[#D6CDBC] dark:border-[#384232] hover:border-[#B9955B]'
+                                        }`}
+                                        title="View daily breakdown report"
+                                    >
+                                        <span>Daily Breakdown</span>
+                                        {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                                    </button>
+                                </div>
+
+                                {/* Action Buttons Hub */}
+                                <div className="flex flex-wrap items-center lg:justify-end gap-1.5">
                                         {/* If DRAFT or REJECTED: Show Submit for Approval */}
                                         {(data.status === 'DRAFT' || data.status === 'REJECTED') && (
                                             <button
                                                 onClick={() => handleSubmit(data.employeeId)}
                                                 disabled={submittingId === data.employeeId || data.totalMinutes === 0}
-                                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] font-semibold text-[11px] uppercase tracking-wider shadow-warm-xs transition disabled:opacity-50 cursor-pointer active:scale-95"
+                                                className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] font-semibold text-[10px] uppercase tracking-wider shadow-warm-xs transition disabled:opacity-50 cursor-pointer active:scale-95"
                                             >
                                                 {submittingId === data.employeeId ? (
-                                                    <Loader2 size={13} className="animate-spin text-[#D3B98D]" />
+                                                    <Loader2 size={11} className="animate-spin text-[#D3B98D]" />
                                                 ) : (
-                                                    <Send size={13} className="text-[#D3B98D]" />
+                                                    <Send size={11} className="text-[#D3B98D]" />
                                                 )}
-                                                <span>{data.status === 'REJECTED' ? 'Resubmit for Approval' : 'Submit for Approval'}</span>
+                                                <span>{data.status === 'REJECTED' ? 'Resubmit' : 'Submit for Approval'}</span>
                                             </button>
                                         )}
 
                                         {/* If SUBMITTED: Admin and Manager see Approve & Reject directly */}
                                         {data.status === 'SUBMITTED' && (
-                                            <div className="flex items-center gap-2">
+                                            <div className="flex items-center gap-1.5">
                                                 {(role === 'ADMIN' || role === 'MANAGER') ? (
                                                     <>
                                                         <button
                                                             onClick={() => handleApprove(data)}
                                                             disabled={actionLoadingId === data.timesheetId}
-                                                            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#5E7D64] hover:bg-[#4E6A54] text-white text-xs font-bold uppercase tracking-wider shadow-warm-xs transition cursor-pointer active:scale-95 disabled:opacity-50"
+                                                            className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[#5E7D64] hover:bg-[#4E6A54] text-white text-[10px] font-bold uppercase tracking-wider shadow-warm-xs transition cursor-pointer active:scale-95 disabled:opacity-50"
                                                         >
                                                             {actionLoadingId === data.timesheetId ? (
-                                                                <Loader2 size={13} className="animate-spin" />
+                                                                <Loader2 size={11} className="animate-spin" />
                                                             ) : (
-                                                                <CheckCircle2 size={13} />
+                                                                <CheckCircle2 size={11} />
                                                             )}
                                                             <span>Approve</span>
                                                         </button>
                                                         <button
                                                             onClick={() => setRejectModal({ open: true, timesheet: data, comment: '' })}
                                                             disabled={actionLoadingId === data.timesheetId}
-                                                            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FAF3F2] dark:bg-[#2E1E1E] hover:bg-[#F2D6D3] dark:hover:bg-[#3D2525] text-[#A84B4B] dark:text-[#E07A7A] border border-[#F2D6D3] dark:border-[#572E2E] text-xs font-bold uppercase tracking-wider transition cursor-pointer active:scale-95 disabled:opacity-50"
+                                                            className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[#FAF3F2] dark:bg-[#2E1E1E] hover:bg-[#F2D6D3] dark:hover:bg-[#3D2525] text-[#A84B4B] dark:text-[#E07A7A] border border-[#F2D6D3] dark:border-[#572E2E] text-[10px] font-bold uppercase tracking-wider transition cursor-pointer active:scale-95 disabled:opacity-50"
                                                         >
-                                                            <XCircle size={13} />
+                                                            <XCircle size={11} />
                                                             <span>Reject</span>
                                                         </button>
                                                     </>
                                                 ) : (
-                                                    <span className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FAF0E1] dark:bg-[#2C2415] text-[#C98A3C] dark:text-[#E5B56D] text-xs font-bold border border-[#E8D4B8] dark:border-[#5C4A28]">
-                                                        <Clock size={13} />
+                                                    <span className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[#FAF0E1] dark:bg-[#2C2415] text-[#C98A3C] dark:text-[#E5B56D] text-[10px] font-bold border border-[#E8D4B8] dark:border-[#5C4A28]">
+                                                        <Clock size={11} />
                                                         Submitted · Awaiting Review
                                                     </span>
                                                 )}
@@ -425,46 +459,47 @@ export function WeeklyTimesheetsView({ employees = [] }) {
 
                                         {/* If APPROVED: Show badge, and for ADMIN show Unlock button */}
                                         {data.status === 'APPROVED' && (
-                                            <div className="flex items-center gap-2">
-                                                <span className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#EAEFEA] dark:bg-[#1E2B20] text-[#5E7D64] dark:text-[#8BB394] text-xs font-bold border border-[#C5D7C7] dark:border-[#325238]">
-                                                    <CheckCircle2 size={13} />
+                                            <div className="flex items-center gap-1.5">
+                                                <span className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[#EAEFEA] dark:bg-[#1E2B20] text-[#5E7D64] dark:text-[#8BB394] text-[10px] font-bold border border-[#C5D7C7] dark:border-[#325238]">
+                                                    <CheckCircle2 size={11} />
                                                     Approved & Locked
                                                 </span>
                                                 {role === 'ADMIN' && (
                                                     <button
                                                         onClick={() => handleUnlock(data)}
                                                         disabled={actionLoadingId === data.timesheetId}
-                                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F5F1E9] hover:bg-[#E5DDCF] dark:bg-[#1E2419] dark:hover:bg-[#283025] text-[#B9955B] dark:text-[#D3B98D] border border-[#D6CDBC] dark:border-[#384232] text-xs font-bold uppercase tracking-wider shadow-warm-xs transition cursor-pointer active:scale-95 disabled:opacity-50"
+                                                        className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-[#F5F1E9] hover:bg-[#E5DDCF] dark:bg-[#1E2419] dark:hover:bg-[#283025] text-[#B9955B] dark:text-[#D3B98D] border border-[#D6CDBC] dark:border-[#384232] text-[10px] font-bold uppercase tracking-wider shadow-warm-xs transition cursor-pointer active:scale-95 disabled:opacity-50"
                                                         title="Unlock timesheet and return to draft"
                                                     >
                                                         {actionLoadingId === data.timesheetId ? (
-                                                            <Loader2 size={13} className="animate-spin" />
+                                                            <Loader2 size={11} className="animate-spin" />
                                                         ) : (
-                                                            <Unlock size={13} />
+                                                            <Unlock size={11} />
                                                         )}
-                                                        <span>Unlock Timesheet</span>
+                                                        <span>Unlock</span>
                                                     </button>
                                                 )}
                                             </div>
                                         )}
-                                    </div>
-                        </div>
-                    </div>
-
-                    {/* Rejection Alert Banner */}
-                    {data.status === 'REJECTED' && data.approvals && data.approvals.length > 0 && (
-                        <div className="p-4 rounded-xl bg-[#FAF3F2] dark:bg-[#2E1E1E] border border-[#F2D6D3] dark:border-[#572E2E] flex items-start gap-3">
-                            <XCircle size={18} className="text-[#A84B4B] dark:text-[#E07A7A] shrink-0 mt-0.5" />
-                            <div className="flex-1">
-                                <h4 className="text-xs font-bold uppercase tracking-wider text-[#A84B4B] dark:text-[#E07A7A]">
-                                    Timesheet Rejected by {data.approvals[0].approverName}
-                                </h4>
-                                <p className="text-xs text-[#A84B4B] dark:text-[#E8A5A5] mt-1 font-medium italic">
-                                    “{data.approvals[0].comment || 'Please review your daily attendance and resubmit.'}”
-                                </p>
+                                </div>
                             </div>
-                        </div>
-                    )}
+
+                            {isExpanded && (
+                                <div className="space-y-3 mt-2.5 pt-2.5 border-t border-[#D6CDBC]/70 dark:border-[#384232]">
+                                    {/* Rejection Alert Banner */}
+                                    {data.status === 'REJECTED' && data.approvals && data.approvals.length > 0 && (
+                                        <div className="p-3 rounded-xl bg-[#FAF3F2] dark:bg-[#2E1E1E] border border-[#F2D6D3] dark:border-[#572E2E] flex items-start gap-2.5">
+                                            <XCircle size={16} className="text-[#A84B4B] dark:text-[#E07A7A] shrink-0 mt-0.5" />
+                                            <div className="flex-1">
+                                                <h4 className="text-xs font-bold uppercase tracking-wider text-[#A84B4B] dark:text-[#E07A7A]">
+                                                    Timesheet Rejected by {data.approvals[0].approverName}
+                                                </h4>
+                                                <p className="text-xs text-[#A84B4B] dark:text-[#E8A5A5] mt-0.5 font-medium italic">
+                                                    “{data.approvals[0].comment || 'Please review your daily attendance and resubmit.'}”
+                                                </p>
+                                            </div>
+                                        </div>
+                                    )}
 
                     {/* 7-Day Weekly Grid (Compact Punchcard Layout) */}
                     <div>
@@ -500,9 +535,9 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                                             <div className="text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums leading-tight">
                                                 {day.minutes > 0 ? fmtH(day.minutes) : <span className="text-[#C5BEAF] dark:text-[#505A4A] text-xs">—</span>}
                                             </div>
-                                            {(day.minutes > 0 || day.leave) && (
+                                            {(day.minutes > 0 || day.leave || DAY_NOTE[day.status]) && (
                                                 <span className="text-[8px] font-bold text-[#5E7D64] dark:text-[#8BB394] mt-0.5 block leading-tight">
-                                                    {day.leave ? 'Paid leave' : day.dayValue === 1 ? 'Full day' : day.dayValue === 0.5 ? 'Half day' : 'Not paid (<4h)'}
+                                                    {DAY_NOTE[day.status] || (day.leave ? 'Paid leave' : day.dayValue === 1 ? 'Full day' : day.dayValue === 0.5 ? 'Half day' : 'Not paid (<4h)')}
                                                 </span>
                                             )}
                                         </div>
@@ -575,10 +610,13 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                             </div>
                         </div>
                     )}
+                                </div>
+                            )}
+                        </div>
+                        );
+                    })}
                 </div>
-            ))}
-        </div>
-    )}
+            )}
 
     {/* Day Attendance Breakdown Modal - Rendered via Portal to cover full viewport including top Header */}
     {activeDayModal && createPortal(
@@ -721,4 +759,141 @@ export function WeeklyTimesheetsView({ employees = [] }) {
     )}
 </div>
 );
+}
+
+const CAL_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+function WeekCalendarPicker({ weekStart, weekEnd, onSelectWeek }) {
+    const [open, setOpen] = useState(false);
+    const [viewMonth, setViewMonth] = useState(() => weekStart.slice(0, 7));
+    const wrapRef = useRef(null);
+
+    useEffect(() => {
+        setViewMonth(weekStart.slice(0, 7));
+    }, [weekStart]);
+
+    useEffect(() => {
+        if (!open) return;
+        const onDocClick = (e) => {
+            if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
+        };
+        document.addEventListener('mousedown', onDocClick);
+        return () => document.removeEventListener('mousedown', onDocClick);
+    }, [open]);
+
+    const shiftMonth = (by) => {
+        const [y, m] = viewMonth.split('-').map(Number);
+        setViewMonth(new Date(Date.UTC(y, m - 1 + by, 1)).toISOString().slice(0, 7));
+    };
+
+    const monthLabel = useMemo(() => {
+        const [y, m] = viewMonth.split('-').map(Number);
+        return new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    }, [viewMonth]);
+
+    // Build full Monday-to-Sunday weeks covering the viewed month
+    const weeks = useMemo(() => {
+        const [y, m] = viewMonth.split('-').map(Number);
+        const firstOfMonth = `${viewMonth}-01`;
+        const lastOfMonth = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+        let cur = mondayOf(firstOfMonth);
+        const rows = [];
+        while (cur <= lastOfMonth) {
+            rows.push({
+                monday: cur,
+                days: Array.from({ length: 7 }, (_, i) => addDaysStr(cur, i))
+            });
+            cur = addDaysStr(cur, 7);
+        }
+        return rows;
+    }, [viewMonth]);
+
+    const today = new Date().toISOString().slice(0, 10);
+
+    return (
+        <div className="relative" ref={wrapRef}>
+            <button
+                type="button"
+                onClick={() => setOpen(o => !o)}
+                className="flex items-center gap-1.5 h-7 px-2.5 bg-[#F5F1E9] dark:bg-[#1E2419] hover:bg-[#E5DDCF] dark:hover:bg-[#283025] rounded-lg border border-[#D6CDBC] dark:border-[#384232] transition cursor-pointer"
+                title="Click to select a week from calendar"
+            >
+                <Calendar size={13} className="text-[#B9955B]" />
+                <span className="text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] uppercase tracking-wider">
+                    Week
+                </span>
+                <span className="text-[11px] font-semibold text-[#777367] dark:text-[#B8B3A7]">
+                    ({weekStart} to {weekEnd})
+                </span>
+                <ChevronDown size={12} className="text-[#777367]" />
+            </button>
+
+            {open && (
+                <div className="absolute left-0 top-full mt-1.5 z-50 w-64 bg-[#FDFBF7] dark:bg-[#161C14] border border-[#D6CDBC] dark:border-[#384232] rounded-xl shadow-xl p-2.5">
+                    <div className="flex items-center justify-between mb-2">
+                        <button
+                            type="button"
+                            onClick={() => shiftMonth(-1)}
+                            className="h-6 w-6 flex items-center justify-center rounded-md text-[#777367] hover:bg-[#EEE8DD] dark:hover:bg-[#252B20] cursor-pointer"
+                            aria-label="Previous month"
+                        >
+                            <ChevronLeft size={13} />
+                        </button>
+                        <span className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">{monthLabel}</span>
+                        <button
+                            type="button"
+                            onClick={() => shiftMonth(1)}
+                            className="h-6 w-6 flex items-center justify-center rounded-md text-[#777367] hover:bg-[#EEE8DD] dark:hover:bg-[#252B20] cursor-pointer"
+                            aria-label="Next month"
+                        >
+                            <ChevronRight size={13} />
+                        </button>
+                    </div>
+
+                    <div className="grid grid-cols-7 gap-0.5 mb-1">
+                        {CAL_DAYS.map(d => (
+                            <div key={d} className="text-center text-[9px] font-bold uppercase text-[#777367] dark:text-[#B8B3A7] py-0.5">{d.slice(0, 2)}</div>
+                        ))}
+                    </div>
+
+                    <div className="space-y-0.5">
+                        {weeks.map(w => {
+                            const isSelected = w.monday === weekStart;
+                            return (
+                                <button
+                                    key={w.monday}
+                                    type="button"
+                                    onClick={() => {
+                                        onSelectWeek(w.monday);
+                                        setOpen(false);
+                                    }}
+                                    className={`w-full grid grid-cols-7 gap-0.5 rounded-lg p-0.5 transition cursor-pointer ${
+                                        isSelected
+                                            ? 'bg-[#30382B] text-[#FDFBF7]'
+                                            : 'hover:bg-[#E5DDCF] dark:hover:bg-[#252B20] text-[#29291F] dark:text-[#F5F1E9]'
+                                    }`}
+                                    title={`Select week ${w.monday} to ${w.days[6]}`}
+                                >
+                                    {w.days.map(d => {
+                                        const inMonth = d.startsWith(viewMonth);
+                                        const isToday = d === today;
+                                        return (
+                                            <span
+                                                key={d}
+                                                className={`h-6 flex items-center justify-center text-[10px] font-semibold rounded ${
+                                                    !inMonth && !isSelected ? 'opacity-35' : ''
+                                                } ${isToday && !isSelected ? 'ring-1 ring-[#B9955B] font-bold text-[#B9955B]' : ''}`}
+                                            >
+                                                {Number(d.slice(8))}
+                                            </span>
+                                        );
+                                    })}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
 }

@@ -13,6 +13,7 @@ const session = (day, from, to) => ({ id: `a${day}`, clockIn: at(day, from), clo
 let employees, timesheets, sentMail, notices;
 let orgTz = 'UTC';
 let leaves = [];
+let holidayRows = [];
 const leave = (from, to, status = 'APPROVED') => ({ id: 'l' + from, employeeId: 'e1', status, startDate: new Date(Date.UTC(2026, 0, from)), endDate: new Date(Date.UTC(2026, 0, to)) });
 const reset = () => {
     employees = [{
@@ -26,6 +27,7 @@ const reset = () => {
     sentMail = null;
     notices = [];
     leaves = [];
+    holidayRows = [];
 };
 const filtered = (list, where = {}) => list.filter(e => (!where.id || e.id === where.id));
 stub('config/db', {
@@ -42,6 +44,7 @@ stub('config/db', {
     attendance: { findMany: async () => employees[0].attendance },
     manualTime: { findMany: async () => [] },
     timeOff: { findMany: async () => leaves },
+    holiday: { findMany: async () => holidayRows },
     activityLog: { findMany: async () => [] },
     organization: { findUnique: async () => ({ timeZone: orgTz, workStartTime: '09:00', workEndTime: '18:00', workDays: 'Monday,Tuesday,Wednesday,Thursday,Friday' }) },
     notification: { create: async ({ data }) => { notices.push(data); return data; } }
@@ -70,7 +73,7 @@ const check = (name, ok) => { ok ? pass++ : fail++; console.log(ok ? 'PASS' : 'F
 
     reset(); employees[0].attendance = [session(5, 9, 22)];
     [row] = await payroll.getPayrollRecords('o1', start, end);
-    check('13 hours in a day is still one day (no overtime)', row.grossPay === 1000);
+    check('13 hours in a day is one day plus 5 hours of overtime', row.payableDays === 1 && row.overtimeHours === 5 && row.overtimePay === 937.5 && row.grossPay === 1937.5);
 
     reset(); employees[0].timesheets = [{ status: 'APPROVED', totalMinutes: 600, overtimeMinutes: 0, totalPay: 777, weekStart: '2026-01-05' }];
     [row] = await payroll.getPayrollRecords('o1', start, end);
@@ -83,7 +86,7 @@ const check = (name, ok) => { ok ? pass++ : fail++; console.log(ok ? 'PASS' : 'F
     check('UTC org splits the early shift into a half day', row.grossPay === 500);
     reset(); orgTz = 'UTC+5:30 (IST)'; employees[0].attendance = early();
     [row] = await payroll.getPayrollRecords('o1', start, end);
-    check('IST org (as saved in settings) pays the early shift as one full day', row.grossPay === 1000);
+    check('IST org (as saved in settings) pays the early shift as one full day plus 1h overtime', row.payableDays === 1 && row.grossPay === 1187.5);
     orgTz = 'UTC';
 
     reset();
@@ -97,6 +100,24 @@ const check = (name, ok) => { ok ? pass++ : fail++; console.log(ok ? 'PASS' : 'F
     reset(); employees[0].timeOffs = [leave(8, 9, 'PENDING'), leave(5, 5, 'REJECTED')];
     [row] = await payroll.getPayrollRecords('o1', start, end);
     check('pending or rejected leave is not paid', row.leaveDays === 0 && row.grossPay === 1500);
+    // Unpaid leave and holidays (Thu 8th and Fri 9th, nothing worked on them)
+    reset(); employees[0].timeOffs = [{ ...leave(8, 9), isPaid: false }];
+    [row] = await payroll.getPayrollRecords('o1', start, end);
+    check('unpaid leave is not paid and is counted as unpaid', row.leaveDays === 0 && row.unpaidLeaveDays === 2 && row.grossPay === 1500);
+    reset(); employees[0].timeOffs = [{ ...leave(8, 8), halfDay: true, isPaid: true }];
+    [row] = await payroll.getPayrollRecords('o1', start, end);
+    check('a paid half day leave pays half a day', row.leaveDays === 0.5 && row.grossPay === 2000);
+    reset(); holidayRows = [{ date: new Date(Date.UTC(2026, 0, 8)), isPaid: true }, { date: new Date(Date.UTC(2026, 0, 9)), isPaid: false }];
+    [row] = await payroll.getPayrollRecords('o1', start, end);
+    check('a paid holiday is paid, an unpaid holiday is not', row.holidayDays === 1 && row.grossPay === 2500);
+    reset(); holidayRows = [{ date: new Date(Date.UTC(2026, 0, 10)), isPaid: true }]; // a Saturday
+    [row] = await payroll.getPayrollRecords('o1', start, end);
+    check('a holiday on a weekly off adds no pay', row.holidayDays === 0 && row.grossPay === 1500);
+    reset(); holidayRows = [{ date: new Date(Date.UTC(2026, 0, 8)), isPaid: true }]; employees[0].timeOffs = [leave(8, 8)];
+    [row] = await payroll.getPayrollRecords('o1', start, end);
+    check('a holiday and a leave on the same day pay one day, not two', row.grossPay === 2500);
+    const holidaySheet = (reset(), holidayRows = [{ date: new Date(Date.UTC(2026, 0, 8)), isPaid: true }], await timesheetsService.getWeeklyTimesheet('o1', 'e1', '2026-01-05'));
+    check('weekly timesheet pays the holiday and names the day', holidaySheet.totalPay === 2500 && holidaySheet.holidayDays === 1 && holidaySheet.days[3].status === 'HOLIDAY');
     reset(); employees[0].timeOffs = [leave(10, 11)]; // Saturday and Sunday
     [row] = await payroll.getPayrollRecords('o1', start, end);
     check('leave on a weekly off is not paid', row.leaveDays === 0 && row.grossPay === 1500);
@@ -121,17 +142,23 @@ const check = (name, ok) => { ok ? pass++ : fail++; console.log(ok ? 'PASS' : 'F
     let fresh = await timesheetsService.getWeeklyTimesheet('o1', 'e1', '2026-01-05', { refresh: true });
     check('refresh on approval adds the leave approved after the submit', fresh.totalPay === 3500 && timesheets[0].totalPay === 3500 && timesheets[0].status === 'SUBMITTED');
 
+    // A 10 hour day: one day plus 2 hours of overtime, shown in the timesheet and saved with it
+    reset(); employees[0].attendance = [session(5, 8, 18)];
+    const otSheet = await timesheetsService.getWeeklyTimesheet('o1', 'e1', '2026-01-05');
+    check('weekly timesheet: overtime minutes, overtime pay and total', otSheet.overtimeMinutes === 120 && otSheet.regularMinutes === 480 && otSheet.overtimePay === 375 && otSheet.totalPay === 1375);
+    check('weekly timesheet saves the overtime with it', timesheets[0].overtimeMinutes === 120 && timesheets[0].totalPay === 1375);
+
     reset();
     const sheet = await timesheetsService.getWeeklyTimesheet('o1', 'e1', '2026-01-05');
     check('timesheet pay is days times daily rate', sheet.totalPay === 1500 && sheet.payableDays === 1.5 && sheet.dailyRate === 1000);
     check('each timesheet day says full, half or none', sheet.days.slice(0, 4).map(d => d.dayValue).join() === '1,0.5,0,0');
-    check('timesheet has no hourly pay fields', !('hourlyRate' in sheet) && !('overtimePay' in sheet));
+    check('timesheet has no hourly rate, and no overtime in a normal week', !('hourlyRate' in sheet) && sheet.overtimePay === 0 && sheet.overtimeMinutes === 0);
     check('timesheet pay is saved', timesheets[0].totalPay === 1500);
 
     const { csvContent } = await timesheetsService.exportPayrollCsv('o1', '2026-01-05', { role: 'ADMIN' });
     const [head, line] = csvContent.split('\n');
-    check('CSV is in rupees and per day', /Daily Rate \(INR\)/.test(head) && /Payable Days/.test(head) && /Total Pay \(INR\)/.test(head) && !/Hourly|Overtime/.test(head));
-    check('CSV row has the day pay', /,1000\.00,1,1,0,1\.5,1500\.00,/.test(line));
+    check('CSV is in rupees and per day', /Daily Rate \(INR\)/.test(head) && /Payable Days/.test(head) && /Total Pay \(INR\)/.test(head) && /Overtime Hours/.test(head) && /Overtime Pay \(INR\)/.test(head) && !/Hourly/.test(head));
+    check('CSV row has the day pay', /,1000\.00,1,1,0,0,0,1\.5,0\.00,0\.00,1500\.00,/.test(line));
 
     reset();
     await payroll.emailPayslip('o1', { employeeId: 'e1', period: 'Jan 2026', totalHours: 15, payableDays: 1.5, dailyRate: 1000, grossPay: 125000, deductions: 25000, netPay: 100000, status: 'Approved' });

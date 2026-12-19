@@ -542,12 +542,17 @@ export function Organization() {
                 {/* Workdays */}
                 <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
                     <FieldLabel>Workdays</FieldLabel>
+                    <p className="text-[11px] text-slate-400 -mt-2">
+                        Attendance and pay follow these days. Other days of the week are weekly offs. Only an admin can change them.
+                    </p>
                     <div className="flex flex-wrap gap-2">
                         {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => {
                             const isActive = organization.workDays?.includes(day);
                             return (
                                 <button
                                     key={day}
+                                    disabled={!isAdmin}
+                                    title={isAdmin ? undefined : 'Only an admin can change the working days'}
                                     onClick={() => {
                                         const current = organization.workDays || [];
                                         const next = isActive ? current.filter(d => d !== day) : [...current, day];
@@ -555,6 +560,7 @@ export function Organization() {
                                     }}
                                     className={cn(
                                         "px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border-2",
+                                        !isAdmin && "cursor-not-allowed opacity-70",
                                         isActive
                                             ? "bg-[#30382B] dark:bg-[#B9955B] border-primary-600 text-white shadow-md shadow-warm-xs dark:shadow-none"
                                             : "bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 text-slate-400 hover:border-slate-200 dark:hover:border-slate-700"

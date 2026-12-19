@@ -1,7 +1,8 @@
 const prisma = require('../../config/db');
 const { mergeIntervals, subtractIntervals } = require('../../utils/timesheetCalc');
 const { sendMail } = require('../../utils/email.service');
-const { calculateDayPay, dailyMinutesInRange, leaveDateKeys } = require('../../utils/dayPay');
+const { calculateDayPay, dailyMinutesInRange, buildDayFlags } = require('../../utils/dayPay');
+const { loadHolidays } = require('../../utils/holidays');
 const { formatMoney } = require('../../utils/money');
 const { getOrgCurrency } = require('../../utils/orgCurrency');
 const { tzOffsetMinutes } = require('../../utils/orgTime');
@@ -10,8 +11,8 @@ const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 // Pay by the day, from the attendance, manual time and breaks loaded for this employee
-// Approved leave on working days counts as a paid day
-const payForPeriod = (emp, start, end, now, offsetMinutes = 0, workDays) => calculateDayPay(
+// Approved paid leave and paid holidays on working days count as a paid day; unpaid leave and unpaid holidays do not
+const payForPeriod = (emp, start, end, now, offsetMinutes = 0, workDays, holidays = []) => calculateDayPay(
     dailyMinutesInRange({
         attendance: emp.attendance || [],
         manual: emp.manualTimeEntries || [],
@@ -20,7 +21,7 @@ const payForPeriod = (emp, start, end, now, offsetMinutes = 0, workDays) => calc
         endKey: dayKey(end),
         nowMs: now.getTime(),
         offsetMinutes,
-        leaveDates: leaveDateKeys(emp.timeOffs || [], dayKey(start), dayKey(end), workDays)
+        dayFlags: buildDayFlags({ leaves: emp.timeOffs || [], holidays, startKey: dayKey(start), endKey: dayKey(end), workDays })
     }),
     emp.dailyRate
 );
@@ -54,6 +55,7 @@ const getPayrollSummary = async (organizationId, params = {}) => {
     const offsetMinutes = tzOffsetMinutes(org && org.timeZone, start);
     const qStart = new Date(start.getTime() - offsetMinutes * 60000);
     const qEnd = new Date(end.getTime() - offsetMinutes * 60000);
+    const holidays = await loadHolidays(organizationId, start, end);
 
     const employees = await prisma.employee.findMany({
         where: employeeWhere,
@@ -139,7 +141,7 @@ const getPayrollSummary = async (organizationId, params = {}) => {
 
             const netSeconds = netWork.reduce((acc, [s, e]) => acc + (e - s), 0) / 1000;
             const empHours = netSeconds / 3600;
-            const empPay = payForPeriod(emp, start, end, now, offsetMinutes, org && org.workDays).totalPay;
+            const empPay = payForPeriod(emp, start, end, now, offsetMinutes, org && org.workDays, holidays).totalPay;
 
             totalHours += empHours;
             totalGross += empPay;
@@ -241,6 +243,7 @@ const getPayrollRecords = async (organizationId, startDate, endDate, params = {}
     const offsetMinutes = tzOffsetMinutes(org && org.timeZone, start);
     const qStart = new Date(start.getTime() - offsetMinutes * 60000);
     const qEnd = new Date(end.getTime() - offsetMinutes * 60000);
+    const holidays = await loadHolidays(organizationId, start, end);
 
     const employees = await prisma.employee.findMany({
         where: employeeWhere,
@@ -284,7 +287,7 @@ const getPayrollRecords = async (organizationId, startDate, endDate, params = {}
         let timesheetStatus = 'PENDING_APPROVAL';
 
         // Days worked come from the tracked time; an approved timesheet keeps the pay it was approved with
-        const dayPay = payForPeriod(emp, start, end, now, offsetMinutes, org && org.workDays);
+        const dayPay = payForPeriod(emp, start, end, now, offsetMinutes, org && org.workDays, holidays);
 
         if (hasApprovedTimesheets) {
             // Authoritative: Use approved timesheet hours & pay
@@ -356,7 +359,11 @@ const getPayrollRecords = async (organizationId, startDate, endDate, params = {}
             fullDays: dayPay.fullDays,
             halfDays: dayPay.halfDays,
             leaveDays: dayPay.leaveDays,
+            unpaidLeaveDays: dayPay.unpaidLeaveDays,
+            holidayDays: dayPay.holidayDays,
             payableDays: dayPay.payableDays,
+            overtimeHours: Math.round((dayPay.overtimeMinutes / 60) * 100) / 100,
+            overtimePay: dayPay.overtimePay,
             grossPay,
             deductions,
             netPay,
@@ -372,6 +379,8 @@ const emailPayslip = async (organizationId, payload) => {
         period = 'Current Period',
         totalHours = 0,
         payableDays = 0,
+        overtimeHours = 0,
+        overtimePay = 0,
         dailyRate = 0,
         grossPay = 0,
         deductions = 0,
@@ -406,6 +415,7 @@ const emailPayslip = async (organizationId, payload) => {
         `Role: ${employee.role}${employee.team?.name ? ` (${employee.team.name})` : ''}`,
         `Daily Rate: ${fmt(dailyRate)}/day`,
         `Days Worked: ${payableDays} (${totalHours}h tracked)`,
+        ...(overtimePay > 0 ? [`Overtime: ${overtimeHours}h (+${fmt(overtimePay)})`] : []),
         `Gross Pay: ${fmt(grossPay)}`,
         `Tax Deductions (20%): -${fmt(deductions)}`,
         `Net Payable: ${fmt(netPay)}`,
@@ -423,6 +433,7 @@ const emailPayslip = async (organizationId, payload) => {
                 <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin: 16px 0;">
                     <tr><td style="padding: 8px 0; border-bottom: 1px solid #e5ded2; color: #777367;">Daily Rate</td><td style="padding: 8px 0; border-bottom: 1px solid #e5ded2; text-align: right; font-weight: bold;">${fmt(dailyRate)}/day</td></tr>
                     <tr><td style="padding: 8px 0; border-bottom: 1px solid #e5ded2; color: #777367;">Days Worked</td><td style="padding: 8px 0; border-bottom: 1px solid #e5ded2; text-align: right; font-weight: bold;">${payableDays} (${totalHours}h tracked)</td></tr>
+                    ${overtimePay > 0 ? `<tr><td style="padding: 8px 0; border-bottom: 1px solid #e5ded2; color: #777367;">Overtime</td><td style="padding: 8px 0; border-bottom: 1px solid #e5ded2; text-align: right; font-weight: bold;">${overtimeHours}h (+${fmt(overtimePay)})</td></tr>` : ''}
                     <tr><td style="padding: 8px 0; border-bottom: 1px solid #e5ded2; color: #777367;">Gross Pay</td><td style="padding: 8px 0; border-bottom: 1px solid #e5ded2; text-align: right; font-weight: bold;">${fmt(grossPay)}</td></tr>
                     <tr><td style="padding: 8px 0; border-bottom: 1px solid #e5ded2; color: #dc2626;">Tax Deductions (20%)</td><td style="padding: 8px 0; border-bottom: 1px solid #e5ded2; text-align: right; font-weight: bold; color: #dc2626;">-${fmt(deductions)}</td></tr>
                     <tr><td style="padding: 12px 0; font-size: 15px; font-weight: bold;">Net Payable</td><td style="padding: 12px 0; text-align: right; font-size: 16px; font-weight: bold; color: #161c14;">${fmt(netPay)}</td></tr>

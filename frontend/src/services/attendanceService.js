@@ -85,6 +85,38 @@ const attendanceService = {
         return res.data;
     },
 
+    // Monthly attendance: one status for every employee for every day of the month
+    getMonthlyAttendance: async (params = {}) => {
+        const res = await apiClient.get('/attendance/monthly', { params });
+        return res.data;
+    },
+
+    getHolidays: async (params = {}) => {
+        const res = await apiClient.get('/attendance/holidays', { params });
+        return res.data;
+    },
+
+    createHoliday: async (data) => {
+        const res = await apiClient.post('/attendance/holidays', data);
+        return res.data;
+    },
+
+    // Several dates at once: { dates: ['YYYY-MM-DD', ...], name, isPaid }
+    createHolidays: async (data) => {
+        const res = await apiClient.post('/attendance/holidays/bulk', data);
+        return res.data;
+    },
+
+    updateHoliday: async (id, data) => {
+        const res = await apiClient.put(`/attendance/holidays/${id}`, data);
+        return res.data;
+    },
+
+    deleteHoliday: async (id) => {
+        const res = await apiClient.delete(`/attendance/holidays/${id}`);
+        return res.data;
+    },
+
     startBreak: async () => {
         const res = await apiClient.post('/attendance/start-break');
         return res.data;

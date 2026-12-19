@@ -5,7 +5,8 @@ const {
     buildDailyBreakdown,
     summarizeWeek
 } = require('../../utils/timesheetCalc');
-const { calculateDayPay, leaveDateKeys } = require('../../utils/dayPay');
+const { calculateDayPay, buildDayFlags } = require('../../utils/dayPay');
+const { loadHolidays } = require('../../utils/holidays');
 const { tzOffsetMinutes } = require('../../utils/orgTime');
 const { getOrgCurrency } = require('../../utils/orgCurrency');
 
@@ -122,7 +123,7 @@ const timesheetsService = {
         const org = await prisma.organization.findUnique({ where: { id: organizationId }, select: { timeZone: true, workDays: true } });
         const days = buildDailyBreakdown(attendance, manualTimes, breakLogs, weekStart, Date.now(), tzOffsetMinutes(org && org.timeZone, startMs));
         const summary = summarizeWeek(days, otConfig.thresholdMinutes);
-        // Approved leave on working days is paid as a full day
+        // Approved paid leave and paid holidays on working days are paid as a full day; unpaid leave is not
         const leaves = await prisma.timeOff.findMany({
             where: {
                 employeeId,
@@ -132,9 +133,13 @@ const timesheetsService = {
                 endDate: { gte: startMs }
             }
         });
-        const leaveDates = leaveDateKeys(leaves, weekStart, weekEnd, org && org.workDays);
-        const dayPay = calculateDayPay(days.map(day => ({ date: day.date, minutes: day.minutes, leave: leaveDates.has(day.date) })), employee.dailyRate);
+        const holidays = await loadHolidays(organizationId, startMs, endMs);
+        const dayFlags = buildDayFlags({ leaves, holidays, startKey: weekStart, endKey: addDays(weekStart, 6), workDays: org && org.workDays });
+        const dayPay = calculateDayPay(days.map(day => ({ date: day.date, minutes: day.minutes, ...dayFlags.get(day.date) })), employee.dailyRate);
         const pay = { totalPay: dayPay.totalPay };
+        // Overtime is the time beyond a full day, day by day (not a weekly threshold)
+        const overtimeMinutes = dayPay.overtimeMinutes;
+        const regularMinutes = Math.max(0, summary.totalMinutes - overtimeMinutes);
 
         // Find or create Timesheet record
         let timesheet = await prisma.timesheet.findUnique({
@@ -160,8 +165,8 @@ const timesheetsService = {
                     weekStart,
                     status: 'DRAFT',
                     totalMinutes: summary.totalMinutes,
-                    regularMinutes: summary.regularMinutes,
-                    overtimeMinutes: summary.overtimeMinutes,
+                    regularMinutes,
+                    overtimeMinutes,
                     totalPay: pay.totalPay
                 },
                 include: {
@@ -177,8 +182,8 @@ const timesheetsService = {
                 where: { id: timesheet.id },
                 data: {
                     totalMinutes: summary.totalMinutes,
-                    regularMinutes: summary.regularMinutes,
-                    overtimeMinutes: summary.overtimeMinutes,
+                    regularMinutes,
+                    overtimeMinutes,
                     totalPay: pay.totalPay
                 },
                 include: {
@@ -201,21 +206,24 @@ const timesheetsService = {
             fullDays: dayPay.fullDays,
             halfDays: dayPay.halfDays,
             leaveDays: dayPay.leaveDays,
+            unpaidLeaveDays: dayPay.unpaidLeaveDays,
+            holidayDays: dayPay.holidayDays,
             payableDays: dayPay.payableDays,
             weekStart,
             weekEnd: addDays(weekStart, 6),
             status: timesheet.status,
             submittedAt: timesheet.submittedAt,
-            days: days.map((day, index) => ({ ...day, dayValue: dayPay.days[index].value, leave: dayPay.days[index].leave })),
+            days: days.map((day, index) => ({ ...day, dayValue: dayPay.days[index].value, leave: dayPay.days[index].leave, status: dayPay.days[index].status })),
             totalMinutes: isLive ? summary.totalMinutes : timesheet.totalMinutes,
-            regularMinutes: isLive ? summary.regularMinutes : timesheet.regularMinutes,
-            overtimeMinutes: isLive ? summary.overtimeMinutes : timesheet.overtimeMinutes,
-            overThreshold: (isLive ? summary.overtimeMinutes : timesheet.overtimeMinutes) > 0,
+            regularMinutes: isLive ? regularMinutes : timesheet.regularMinutes,
+            overtimeMinutes: isLive ? overtimeMinutes : timesheet.overtimeMinutes,
+            overtimePay: isLive ? dayPay.overtimePay : null,
+            overThreshold: (isLive ? overtimeMinutes : timesheet.overtimeMinutes) > 0,
             totalPay: isLive ? pay.totalPay : timesheet.totalPay,
             totalGrossMinutes: summary.totalGrossMinutes,
             totalBreakMinutes: summary.totalBreakMinutes,
-            otThresholdMinutes: otConfig.thresholdMinutes,
-            otMultiplierPct: otConfig.multiplierPct,
+            otThresholdMinutes: dayPay.rules.fullDayMinutes,
+            otMultiplierPct: Math.round(dayPay.rules.overtimeMultiplier * 100),
             approvals: timesheet.approvals
         };
     },
@@ -524,7 +532,11 @@ const timesheetsService = {
             'Full Days',
             'Half Days',
             'Paid Leave Days',
+            'Unpaid Leave Days',
+            'Paid Holidays',
             'Payable Days',
+            'Overtime Hours',
+            `Overtime Pay (${currency})`,
             `Total Pay (${currency})`,
             'Status'
         ];
@@ -542,7 +554,11 @@ const timesheetsService = {
             t.fullDays,
             t.halfDays,
             t.leaveDays || 0,
+            t.unpaidLeaveDays || 0,
+            t.holidayDays || 0,
             t.payableDays,
+            ((t.overtimeMinutes || 0) / 60).toFixed(2),
+            (t.overtimePay || 0).toFixed(2),
             t.totalPay.toFixed(2),
             t.status
         ]);

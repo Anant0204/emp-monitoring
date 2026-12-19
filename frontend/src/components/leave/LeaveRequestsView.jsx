@@ -7,7 +7,8 @@ import { useRealTime } from '../../hooks/RealTimeContext';
 import { toast } from '../../utils/toastManager';
 import { cn } from '../../utils/cn';
 
-const LEAVE_TYPES = ['Sick Leave', 'Annual Leave', 'Casual Leave', 'Maternity Leave', 'Paternity Leave', 'Other'];
+const UNPAID_TYPE = 'Unpaid Leave';
+const LEAVE_TYPES = ['Sick Leave', 'Annual Leave', 'Casual Leave', 'Maternity Leave', 'Paternity Leave', UNPAID_TYPE, 'Other'];
 
 const STATUS_STYLE = {
     PENDING: 'bg-[#FAF0E1] text-[#C98A3C] border-[#E8D4B8] dark:bg-[#2C2415] dark:text-[#E5B56D] dark:border-[#5C4A28]',
@@ -18,6 +19,8 @@ const STATUS_STYLE = {
 const day = (d) => new Date(d).toISOString().slice(0, 10);
 const dateText = (l) => (day(l.startDate) === day(l.endDate) ? day(l.startDate) : `${day(l.startDate)} to ${day(l.endDate)}`);
 const calendarDays = (l) => Math.round((new Date(day(l.endDate)) - new Date(day(l.startDate))) / 86400000) + 1;
+const lengthText = (l) => (l.halfDay ? `Half day (${l.halfDayPeriod === 'PM' ? 'afternoon' : 'morning'})` : `${calendarDays(l)} day${calendarDays(l) > 1 ? 's' : ''}`);
+const isPaidLeave = (l) => l.isPaid !== false;
 
 export function LeaveRequestsView() {
     const { role, user } = useAuthStore();
@@ -61,10 +64,11 @@ export function LeaveRequestsView() {
         return () => socket.off('attendance:update', load);
     }, [socket, load]);
 
-    const review = async (leave, decision, note) => {
+    // isPaid: the reviewer may flip paid or unpaid while approving
+    const review = async (leave, decision, note, isPaid) => {
         setBusyId(leave.id);
         try {
-            await attendanceService.reviewTimeOff(leave.id, { decision, note });
+            await attendanceService.reviewTimeOff(leave.id, { decision, note, ...(typeof isPaid === 'boolean' ? { isPaid } : {}) });
             toast.success(decision === 'APPROVED' ? 'Leave approved' : 'Leave rejected');
             setRejecting(null);
             await load();
@@ -155,15 +159,15 @@ export function LeaveRequestsView() {
                                 )}
                                 <td className="p-4">
                                     <div className="font-semibold text-[#29291F] dark:text-[#F5F1E9] tabular-nums">{dateText(l)}</div>
-                                    <div className="text-[10px] text-[#777367] dark:text-[#B8B3A7]">{calendarDays(l)} day{calendarDays(l) > 1 ? 's' : ''}</div>
+                                    <div className="text-[10px] text-[#777367] dark:text-[#B8B3A7]">{lengthText(l)}</div>
                                 </td>
                                 <td className="p-4">
-                                    <div className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{l.timeOffType || 'Leave'}</div>
+                                    <div className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{l.timeOffType || 'Leave'}{!isPaidLeave(l) && l.status !== 'REJECTED' && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[#FDE3CF] text-[#B85C1E] text-[9px] font-bold uppercase tracking-wider">Unpaid</span>}</div>
                                     {l.note && <div className="text-[10px] text-[#777367] dark:text-[#B8B3A7] max-w-[220px] truncate" title={l.note}>{l.note}</div>}
                                 </td>
                                 <td className="p-4">
                                     <span className={cn('inline-block px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border', STATUS_STYLE[l.status] || STATUS_STYLE.PENDING)}>
-                                        {l.status === 'APPROVED' ? 'Approved · Paid' : l.status === 'REJECTED' ? 'Rejected · Unpaid' : 'Pending'}
+                                        {l.status === 'APPROVED' ? `Approved · ${isPaidLeave(l) ? 'Paid' : 'Unpaid'}` : l.status === 'REJECTED' ? 'Rejected · Unpaid' : 'Pending'}
                                     </span>
                                 </td>
                                 <td className="p-4 text-[#777367] dark:text-[#B8B3A7]">
@@ -181,6 +185,14 @@ export function LeaveRequestsView() {
                                                     className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#5E7D64] hover:bg-[#4E6B54] text-white text-[10px] font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50"
                                                 >
                                                     <Check size={12} /> Approve
+                                                </button>
+                                                <button
+                                                    disabled={busyId === l.id}
+                                                    onClick={() => review(l, 'APPROVED', undefined, !isPaidLeave(l))}
+                                                    title={isPaidLeave(l) ? 'Approve, but the days are not paid' : 'Approve, and the days are paid'}
+                                                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#D6CDBC] dark:border-[#384232] text-[#777367] dark:text-[#B8B3A7] text-[10px] font-bold uppercase tracking-wider cursor-pointer hover:border-[#B9955B] disabled:opacity-50"
+                                                >
+                                                    {isPaidLeave(l) ? 'As unpaid' : 'As paid'}
                                                 </button>
                                                 <button
                                                     disabled={busyId === l.id}
@@ -209,7 +221,7 @@ export function LeaveRequestsView() {
             </div>
 
             <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7]">
-                An approved leave on a working day is paid as a full day. Pending, rejected or cancelled leave is not paid.
+                An approved paid leave on a working day is paid as a full day (a half day leave as half). An unpaid leave is not paid. Pending, rejected or cancelled leave is not paid. Weekly offs and holidays inside a leave are not counted.
             </p>
 
             {applyOpen && <ApplyLeaveModal onClose={() => setApplyOpen(false)} onDone={() => { setApplyOpen(false); load(); }} />}
@@ -248,10 +260,12 @@ const labelCls = 'text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block mb-
 
 function ApplyLeaveModal({ onClose, onDone }) {
     const today = new Date().toISOString().slice(0, 10);
-    const [form, setForm] = useState({ timeOffType: LEAVE_TYPES[0], startDate: today, endDate: today, note: '' });
+    const [form, setForm] = useState({ timeOffType: LEAVE_TYPES[0], startDate: today, endDate: today, note: '', halfDay: false, halfDayPeriod: 'AM' });
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value, ...(k === 'startDate' && f.endDate < e.target.value ? { endDate: e.target.value } : {}) }));
+    // A half day is only for a single date
+    const oneDay = form.startDate === form.endDate;
 
     const submit = async () => {
         if (form.endDate < form.startDate) { setError('End date cannot be before the start date'); return; }
@@ -263,7 +277,9 @@ function ApplyLeaveModal({ onClose, onDone }) {
                 endDate: form.endDate,
                 timeOffType: form.timeOffType,
                 note: form.note || null,
-                singleDay: form.startDate === form.endDate
+                singleDay: form.startDate === form.endDate,
+                isPaid: form.timeOffType !== UNPAID_TYPE,
+                ...(oneDay && form.halfDay ? { halfDay: true, halfDayPeriod: form.halfDayPeriod } : {})
             });
             toast.success('Leave request sent for approval');
             onDone();
@@ -293,6 +309,23 @@ function ApplyLeaveModal({ onClose, onDone }) {
                         <input type="date" min={form.startDate} value={form.endDate} onChange={set('endDate')} className={inputCls} />
                     </div>
                 </div>
+                {oneDay && (
+                    <div className="flex items-center gap-3">
+                        <label className="flex items-center gap-2 text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] cursor-pointer">
+                            <input type="checkbox" checked={form.halfDay} onChange={(e) => setForm(f => ({ ...f, halfDay: e.target.checked }))} className="accent-[#B9955B]" />
+                            Half day only
+                        </label>
+                        {form.halfDay && (
+                            <select value={form.halfDayPeriod} onChange={set('halfDayPeriod')} className={inputCls + ' !w-auto'}>
+                                <option value="AM">Morning</option>
+                                <option value="PM">Afternoon</option>
+                            </select>
+                        )}
+                    </div>
+                )}
+                <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7]">
+                    {form.timeOffType === UNPAID_TYPE ? 'Unpaid leave: these days will not be paid.' : 'If approved, these days are paid. The approver can change it to unpaid.'}
+                </p>
                 <div>
                     <label className={labelCls}>Reason (optional)</label>
                     <textarea rows={3} value={form.note} onChange={set('note')} className={inputCls} />
