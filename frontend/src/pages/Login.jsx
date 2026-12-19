@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, Loader2, Shield, User, Monitor, Sparkles, Briefcase } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, Loader2, Shield, User, Monitor, Sparkles, Briefcase, ArrowLeft, X } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { useToast } from '../context/ToastContext';
 import authService from '../services/authService';
 import { BASE_URL } from '../config/api';
 import { getErrorMessage } from '../utils/errorHandler';
 
-export function Login() {
+// Opens as a popup form. "Back" / X / Esc / a click outside call onClose (default: go to the landing page)
+export function Login({ onClose } = {}) {
     const navigate = useNavigate();
     const location = useLocation();
     const { login } = useAuthStore();
@@ -18,6 +19,13 @@ export function Login() {
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
     const [info, setInfo] = useState('');
+
+    const close = () => { if (onClose) onClose(); else navigate('/'); };
+    useEffect(() => {
+        const onKey = (e) => { if (e.key === 'Escape') close(); };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }); // eslint-disable-line react-hooks/exhaustive-deps
 
     const handleForgotPassword = async (e) => {
         e.preventDefault();
@@ -85,14 +93,24 @@ export function Login() {
     };
 
     return (
-        <div className="min-h-screen w-full flex items-center justify-center bg-[#F5F1E9] dark:bg-[#1A1F18] p-4 text-[#29291F] dark:text-[#F5F1E9]">
-            <div className="w-full max-w-md space-y-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[#1A1F18]/60 backdrop-blur-sm text-[#29291F] dark:text-[#F5F1E9]" onClick={close}>
+          <div className="min-h-full flex items-center justify-center p-4">
+            <div className="relative w-full max-w-md space-y-4 rounded-3xl bg-[#F5F1E9] dark:bg-[#1A1F18] border border-[#E5DED2] dark:border-[#323B2D] p-5 sm:p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+                {/* Back / close */}
+                <div className="flex items-center justify-between -mb-1">
+                    <button type="button" onClick={close} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#777367] dark:text-[#B8B3A7] hover:text-[#29291F] dark:hover:text-[#F5F1E9] cursor-pointer">
+                        <ArrowLeft size={14} /> Back
+                    </button>
+                    <button type="button" onClick={close} aria-label="Close" className="h-8 w-8 rounded-lg flex items-center justify-center text-[#777367] dark:text-[#B8B3A7] hover:bg-[#E5DED2]/60 dark:hover:bg-[#323B2D] cursor-pointer">
+                        <X size={16} />
+                    </button>
+                </div>
                 {/* Brand Header */}
                 <div className="text-center">
                     <div className="inline-flex h-12 w-12 rounded-2xl bg-[#30382B] text-[#D3B98D] items-center justify-center mb-3 shadow-warm-md">
                         <Sparkles size={22} />
                     </div>
-                    <h1 className="font-serif text-3xl sm:text-4xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight leading-tight">
+                    <h1 className="font-serif text-2xl sm:text-3xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight leading-tight">
                         Employee Performance
                     </h1>
                     <p className="text-[10px] font-bold tracking-[0.25em] text-[#B9955B] uppercase mt-1">
@@ -249,6 +267,7 @@ export function Login() {
                     </div>
                 </div>
             </div>
+          </div>
         </div>
     );
 }

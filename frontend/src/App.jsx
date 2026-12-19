@@ -27,7 +27,7 @@ import { Projects } from './pages/Projects';
 import { AgentManagement } from './pages/AgentManagement';
 import { SetupPassword } from './pages/SetupPassword';
 import { SetupAgent } from './pages/SetupAgent';
-import { Login } from './pages/Login';
+import { Landing } from './pages/Landing';
 import { WorkloadDistributionSettings } from './pages/settings/reports/WorkloadDistributionSettings';
 import { AlertsLayout } from './pages/settings/alerts/AlertsLayout';
 import { AttendanceAlerts } from './pages/settings/alerts/AttendanceAlerts';
@@ -113,7 +113,7 @@ function App() {
                 <Router future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
                     <Routes>
                         {/* Public Routes */}
-                        <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+                        <Route path="/login" element={<PublicRoute><Landing openLogin /></PublicRoute>} />
                         <Route path="/setup-password" element={<PublicRoute><SetupPassword /></PublicRoute>} />
                         <Route path="/setup-agent" element={<SetupAgent />} />
 
@@ -125,7 +125,7 @@ function App() {
                         } />
 
                         {/* Protected Dashboard Routes */}
-                        <Route path="/" element={<Navigate to="/login" replace />} />
+                        <Route path="/" element={<Landing />} />
                         <Route path="/:rolePath/*" element={
                             <ProtectedRoute>
                                 <DashboardLayout>
