@@ -94,33 +94,33 @@ export function Login({ onClose } = {}) {
 
     return (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-[#1A1F18]/60 backdrop-blur-sm text-[#29291F] dark:text-[#F5F1E9]" onClick={close}>
-          <div className="min-h-full flex items-center justify-center p-4">
-            <div className="relative w-full max-w-md space-y-4 rounded-3xl bg-[#F5F1E9] dark:bg-[#1A1F18] border border-[#E5DED2] dark:border-[#323B2D] p-5 sm:p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="min-h-full flex items-center justify-center p-3 sm:p-4">
+            <div className="relative w-full max-w-[420px] space-y-2.5 rounded-2xl bg-[#F5F1E9] dark:bg-[#1A1F18] border border-[#E5DED2] dark:border-[#323B2D] p-4 sm:p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
                 {/* Back / close */}
                 <div className="flex items-center justify-between -mb-1">
                     <button type="button" onClick={close} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#777367] dark:text-[#B8B3A7] hover:text-[#29291F] dark:hover:text-[#F5F1E9] cursor-pointer">
                         <ArrowLeft size={14} /> Back
                     </button>
-                    <button type="button" onClick={close} aria-label="Close" className="h-8 w-8 rounded-lg flex items-center justify-center text-[#777367] dark:text-[#B8B3A7] hover:bg-[#E5DED2]/60 dark:hover:bg-[#323B2D] cursor-pointer">
-                        <X size={16} />
+                    <button type="button" onClick={close} aria-label="Close" className="h-7 w-7 rounded-lg flex items-center justify-center text-[#777367] dark:text-[#B8B3A7] hover:bg-[#E5DED2]/60 dark:hover:bg-[#323B2D] cursor-pointer">
+                        <X size={15} />
                     </button>
                 </div>
                 {/* Brand Header */}
                 <div className="text-center">
-                    <div className="inline-flex h-12 w-12 rounded-2xl bg-[#30382B] text-[#D3B98D] items-center justify-center mb-3 shadow-warm-md">
-                        <Sparkles size={22} />
+                    <div className="inline-flex h-9 w-9 rounded-xl bg-[#30382B] text-[#D3B98D] items-center justify-center mb-1.5 shadow-warm-md">
+                        <Sparkles size={18} />
                     </div>
-                    <h1 className="font-serif text-2xl sm:text-3xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight leading-tight">
+                    <h1 className="font-serif text-xl sm:text-2xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight leading-tight">
                         Employee Performance
                     </h1>
-                    <p className="text-[10px] font-bold tracking-[0.25em] text-[#B9955B] uppercase mt-1">
+                    <p className="text-[9px] font-bold tracking-[0.22em] text-[#B9955B] uppercase mt-0.5">
                         Workforce Monitoring Center
                     </p>
                 </div>
 
                 {/* Login Card */}
-                <div className="bg-[#FBF9F5] dark:bg-[#252B20] p-5 sm:p-8 rounded-3xl shadow-warm-lg border border-[#E5DED2] dark:border-[#384232]">
-                    <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="bg-[#FBF9F5] dark:bg-[#252B20] p-4 sm:p-5 rounded-2xl shadow-warm-lg border border-[#E5DED2] dark:border-[#384232]">
+                    <form onSubmit={handleSubmit} className="space-y-3">
                         <div>
                             <label className="block text-[11px] font-bold text-[#777367] dark:text-[#B8B3A7] mb-1.5 uppercase tracking-wider">
                                 Email Address
@@ -186,7 +186,7 @@ export function Login({ onClose } = {}) {
                         <button
                             type="submit"
                             disabled={isLoading}
-                            className="relative flex w-full justify-center rounded-xl bg-[#30382B] hover:bg-[#3C4536] py-3 px-4 text-xs font-bold text-[#FDFBF7] shadow-warm-sm focus:outline-none transition-all active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed uppercase tracking-widest cursor-pointer"
+                            className="relative flex w-full justify-center rounded-xl bg-[#30382B] hover:bg-[#3C4536] py-2.5 px-4 text-xs font-bold text-[#FDFBF7] shadow-warm-sm focus:outline-none transition-all active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed uppercase tracking-widest cursor-pointer"
                         >
                             {isLoading ? (
                                 <Loader2 className="animate-spin text-[#D3B98D]" size={18} />
@@ -197,7 +197,7 @@ export function Login({ onClose } = {}) {
                     </form>
 
                     {/* Quick Demo Access */}
-                    <div className="relative my-5">
+                    <div className="relative my-3.5">
                         <div className="absolute inset-0 flex items-center" aria-hidden="true">
                             <div className="w-full border-t border-[#E5DED2] dark:border-[#384232]"></div>
                         </div>
@@ -247,8 +247,8 @@ export function Login({ onClose } = {}) {
                     </div>
 
                     {/* Desktop Monitoring Agent Callout */}
-                    <div className="mt-5 rounded-2xl p-3.5 sm:p-4 bg-[#30382B] text-[#F5F1E9] border border-[#3C4536] shadow-warm-xs">
-                        <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-3">
+                    <div className="mt-3.5 rounded-xl p-2.5 sm:p-3 bg-[#30382B] text-[#F5F1E9] border border-[#3C4536] shadow-warm-xs">
+                        <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-2.5">
                             <div>
                                 <h4 className="text-xs font-bold text-white flex items-center gap-1.5">
                                     <Monitor size={15} className="text-[#D3B98D]" />
