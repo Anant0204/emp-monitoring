@@ -197,123 +197,212 @@ function Brand() {
 }
 
 function ShowcaseVisual({ activeId }) {
-    if (activeId === 'monitoring') {
-        return (
-            <div className="space-y-3 animate-fade-in">
-                <div className="rounded-xl border border-white/10 bg-[#232B1F]/90 p-3.5 shadow-lg">
-                    <div className="flex items-center justify-between mb-2.5">
-                        <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#D3B98D]">
-                            <Activity size={12} /> Employee Activity &amp; App Usage
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-[9px] font-bold text-emerald-400">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" /> Real-time
-                        </span>
-                    </div>
-                    <div className="space-y-2">
-                        <div className="h-2.5 w-full rounded-full bg-white/5 overflow-hidden flex gap-1">
-                            <div className="h-full w-2/5 rounded-full bg-emerald-500/75" />
-                            <div className="h-full w-1/4 rounded-full bg-[#B9955B]/80" />
-                            <div className="h-full w-1/5 rounded-full bg-emerald-500/60" />
-                        </div>
-                        <div className="h-2.5 w-full rounded-full bg-white/5 overflow-hidden flex gap-1">
-                            <div className="h-full w-1/3 rounded-full bg-emerald-500/70" />
-                            <div className="h-full w-1/6 rounded-full bg-white/15" />
-                            <div className="h-full w-2/5 rounded-full bg-[#B9955B]/75" />
-                        </div>
-                    </div>
-                </div>
+    const [tick, setTick] = useState(0);
 
-                <div className="grid grid-cols-3 gap-2.5">
-                    {[1, 2, 3].map((slot) => (
-                        <div key={slot} className="rounded-lg border border-white/10 bg-[#1B2218] p-2.5 space-y-2">
-                            <div className="h-12 rounded bg-white/[0.04] border border-white/5 flex items-center justify-center text-[#D3B98D]/65">
-                                <Monitor size={16} />
-                            </div>
-                            <div className="space-y-1">
-                                <div className="h-1.5 w-3/4 rounded bg-white/15" />
-                                <div className="h-1.5 w-1/2 rounded bg-white/10" />
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            </div>
-        );
-    }
-
-    if (activeId === 'attendance') {
-        return (
-            <div className="space-y-3 animate-fade-in">
-                <div className="rounded-xl border border-white/10 bg-[#232B1F]/90 p-3.5 shadow-lg">
-                    <div className="flex items-center justify-between mb-3">
-                        <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#D3B98D]">
-                            <CalendarCheck size={12} /> Monthly Attendance Sheet
-                        </span>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/[0.06] text-[9px] font-bold text-[#F5F1E9]">
-                            <Lock size={10} className="text-[#D3B98D]" /> Month Lock
-                        </span>
-                    </div>
-                    <div className="grid grid-cols-7 gap-1.5">
-                        {['P', 'P', '½', 'P', 'P', 'W', 'W', 'P', 'L', 'P', 'P', 'H', 'W', 'W'].map((code, idx) => (
-                            <div
-                                key={idx}
-                                className={`h-7 rounded-md border border-white/10 bg-[#181F15] flex items-center justify-center text-[10px] font-extrabold ${
-                                    code === 'P' ? 'text-emerald-400' :
-                                    code === '½' ? 'text-amber-400' :
-                                    code === 'L' ? 'text-violet-400' :
-                                    code === 'H' ? 'text-sky-400' :
-                                    'text-slate-500'
-                                }`}
-                            >
-                                {code}
-                            </div>
-                        ))}
-                    </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#1B2218] px-3 py-2 text-[10px] font-semibold text-[#D5D0C5]">
-                    <span className="text-emerald-400">● Present</span>
-                    <span className="text-amber-400">● Half Day</span>
-                    <span className="text-violet-400">● Leave</span>
-                    <span className="text-sky-400">● Holiday</span>
-                    <span className="text-slate-400">● Weekly Off</span>
-                </div>
-            </div>
-        );
-    }
+    useEffect(() => {
+        const timer = setInterval(() => setTick((t) => (t + 1) % 6), 1400);
+        return () => clearInterval(timer);
+    }, []);
 
     return (
-        <div className="space-y-3 animate-fade-in">
-            <div className="rounded-xl border border-white/10 bg-[#232B1F]/90 p-3.5 shadow-lg space-y-2.5">
-                <div className="flex items-center justify-between pb-2 border-b border-white/10">
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#D3B98D]">
-                        <FileText size={12} /> Itemized Payslip Structure
-                    </span>
-                    <div className="flex items-center gap-1.5 text-[#D3B98D]">
-                        <span className="px-1.5 py-0.5 rounded bg-white/[0.06] text-[9px] font-bold">PDF</span>
-                        <Mail size={12} />
-                    </div>
-                </div>
-                <div className="grid grid-cols-2 gap-2.5">
-                    <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-2.5 space-y-1.5">
-                        <p className="text-[9px] font-bold uppercase tracking-wider text-emerald-300">Earnings</p>
-                        <div className="h-1.5 w-4/5 rounded bg-emerald-400/40" />
-                        <div className="h-1.5 w-3/5 rounded bg-emerald-400/30" />
-                        <div className="h-1.5 w-2/3 rounded bg-emerald-400/25" />
-                    </div>
-                    <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 p-2.5 space-y-1.5">
-                        <p className="text-[9px] font-bold uppercase tracking-wider text-rose-300">Deductions</p>
-                        <div className="h-1.5 w-3/4 rounded bg-rose-400/40" />
-                        <div className="h-1.5 w-1/2 rounded bg-rose-400/30" />
-                        <div className="h-1.5 w-2/5 rounded bg-rose-400/25" />
-                    </div>
-                </div>
-            </div>
+        <>
+            <style>{`
+                @keyframes live-scan {
+                    0% { transform: translateY(-100%); opacity: 0; }
+                    20% { opacity: 0.7; }
+                    80% { opacity: 0.7; }
+                    100% { transform: translateY(220%); opacity: 0; }
+                }
+                @keyframes live-shimmer {
+                    0% { transform: translateX(-100%); }
+                    100% { transform: translateX(220%); }
+                }
+                .animate-live-scan {
+                    animation: live-scan 2.8s ease-in-out infinite;
+                }
+                .animate-live-shimmer {
+                    animation: live-shimmer 2.4s linear infinite;
+                }
+                .animate-hero-shimmer {
+                    animation: live-shimmer 5s ease-in-out infinite;
+                }
+            `}</style>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#1B2218] px-3 py-2 text-[10px] font-semibold text-[#D5D0C5]">
-                <span>Basic · HRA · Allowances</span>
-                <span className="text-[#D3B98D]">PF · ESIC · Prof. Tax · TDS</span>
-            </div>
-        </div>
+            {activeId === 'monitoring' && (
+                <div className="space-y-3 animate-fade-in">
+                    <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#232B1F]/90 p-3.5 shadow-lg">
+                        <div className="flex items-center justify-between mb-2">
+                            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#D3B98D]">
+                                <Activity size={12} className="animate-pulse" /> Employee Activity &amp; App Usage
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[9px] font-bold text-emerald-400">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
+                                LIVE
+                            </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3 text-[10px] font-semibold text-[#D5D0C5] mb-2.5">
+                            <span>Active: <strong className="text-emerald-400">18</strong></span>
+                            <span>Idle: <strong className="text-amber-400">2</strong></span>
+                            <span>Productivity: <strong className="text-[#D3B98D]">91%</strong></span>
+                        </div>
+                        <div className="space-y-2">
+                            <div>
+                                <div className="flex justify-between text-[9px] text-[#B8B3A7] mb-1">
+                                    <span>VS Code · Development</span>
+                                    <span className="text-emerald-400 font-bold">4h 20m</span>
+                                </div>
+                                <div className="relative h-2 w-full rounded-full bg-white/5 overflow-hidden flex gap-1">
+                                    <div className="h-full rounded-full bg-emerald-500/80 transition-all duration-700" style={{ width: tick % 2 === 0 ? '54%' : '60%' }} />
+                                    <div className="h-full w-1/5 rounded-full bg-[#B9955B]/85" />
+                                    <div className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent animate-live-shimmer" />
+                                </div>
+                            </div>
+                            <div>
+                                <div className="flex justify-between text-[9px] text-[#B8B3A7] mb-1">
+                                    <span>Figma &amp; Browser · Design / Docs</span>
+                                    <span className="text-[#D3B98D] font-bold">2h 45m</span>
+                                </div>
+                                <div className="relative h-2 w-full rounded-full bg-white/5 overflow-hidden flex gap-1">
+                                    <div className="h-full rounded-full bg-emerald-500/70 transition-all duration-700" style={{ width: tick % 2 === 0 ? '36%' : '42%' }} />
+                                    <div className="h-full rounded-full bg-[#B9955B]/75 transition-all duration-700" style={{ width: tick % 2 === 0 ? '34%' : '28%' }} />
+                                    <div className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-live-shimmer" style={{ animationDelay: '0.8s' }} />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2.5">
+                        {[
+                            { role: 'Frontend', app: 'VS Code', status: 'Active' },
+                            { role: 'UI Design', app: 'Figma', status: 'Active' },
+                            { role: 'QA Test', app: 'Postman', status: 'Idle 2m' }
+                        ].map((scr, slot) => {
+                            const isFocused = tick % 3 === slot;
+                            return (
+                                <div
+                                    key={scr.role}
+                                    className={`relative overflow-hidden rounded-lg border p-2.5 space-y-1.5 transition-all duration-500 ${
+                                        isFocused
+                                            ? 'border-[#B9955B]/70 bg-[#232B1F] shadow-[0_0_20px_rgba(185,149,91,0.2)] -translate-y-0.5'
+                                            : 'border-white/10 bg-[#1B2218]'
+                                    }`}
+                                >
+                                    <div className="relative h-12 rounded bg-[#11160F] border border-white/10 p-1.5 flex flex-col justify-between overflow-hidden">
+                                        <div className="pointer-events-none absolute inset-x-0 h-5 bg-gradient-to-b from-transparent via-[#D3B98D]/20 to-transparent animate-live-scan" style={{ animationDelay: `${slot * 0.7}s` }} />
+                                        <div className="flex items-center justify-between">
+                                            <span className="inline-flex items-center gap-1 text-[8px] font-bold text-emerald-400">
+                                                <span className={`h-1.5 w-1.5 rounded-full ${isFocused ? 'bg-emerald-400 animate-ping' : 'bg-emerald-500/70'}`} />
+                                                REC
+                                            </span>
+                                            <Monitor size={10} className={isFocused ? 'text-[#D3B98D]' : 'text-white/40'} />
+                                        </div>
+                                        <div className="text-[9px] font-bold text-[#F5F1E9] truncate">{scr.app}</div>
+                                    </div>
+                                    <div className="flex items-center justify-between text-[9px]">
+                                        <span className="font-semibold text-[#D5D0C5] truncate">{scr.role}</span>
+                                        <span className={scr.status === 'Active' ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold'}>{scr.status}</span>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+
+            {activeId === 'attendance' && (
+                <div className="space-y-3 animate-fade-in">
+                    <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#232B1F]/90 p-3.5 shadow-lg">
+                        <div className="flex items-center justify-between mb-2">
+                            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#D3B98D]">
+                                <CalendarCheck size={12} /> Monthly Attendance Sheet
+                            </span>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/[0.06] text-[9px] font-bold text-[#F5F1E9]">
+                                <Lock size={10} className="text-[#D3B98D] animate-pulse" /> Month Lock
+                            </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3 text-[10px] font-semibold text-[#D5D0C5] mb-2.5">
+                            <span>Present: <strong className="text-emerald-400">22</strong></span>
+                            <span>Half Day: <strong className="text-amber-400">1</strong></span>
+                            <span>Leave: <strong className="text-violet-400">2</strong></span>
+                            <span>Holiday: <strong className="text-sky-400">1</strong></span>
+                        </div>
+                        <div className="space-y-1.5">
+                            {[
+                                { label: 'Team A', pct: '96%', codes: ['P', 'P', '½', 'P', 'P', 'W', 'W'] },
+                                { label: 'Team B', pct: '92%', codes: ['P', 'L', 'P', 'P', 'H', 'W', 'W'] }
+                            ].map((row, rIdx) => (
+                                <div key={row.label} className="grid grid-cols-[54px_repeat(7,1fr)_36px] items-center gap-1">
+                                    <span className="text-[9px] font-bold text-[#D5D0C5]">{row.label}</span>
+                                    {row.codes.map((code, idx) => {
+                                        const wave = (tick * 2) % 7 === idx && rIdx === tick % 2;
+                                        return (
+                                            <div
+                                                key={idx}
+                                                className={`h-6 rounded border flex items-center justify-center text-[9px] font-extrabold transition-all duration-500 ${
+                                                    wave ? 'border-[#D3B98D]/60 bg-[#2B3526] scale-105' : 'border-white/10 bg-[#181F15]'
+                                                } ${
+                                                    code === 'P' ? 'text-emerald-400' :
+                                                    code === '½' ? 'text-amber-400' :
+                                                    code === 'L' ? 'text-violet-400' :
+                                                    code === 'H' ? 'text-sky-400' :
+                                                    'text-slate-500'
+                                                }`}
+                                            >
+                                                {code}
+                                            </div>
+                                        );
+                                    })}
+                                    <span className="text-right text-[9px] font-extrabold text-[#D3B98D] tabular-nums">{row.pct}</span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#1B2218] px-3 py-2 text-[10px] font-semibold text-[#D5D0C5]">
+                        <span className="text-emerald-400">● Present</span>
+                        <span className="text-amber-400">● Half Day</span>
+                        <span className="text-violet-400">● Leave</span>
+                        <span className="text-sky-400">● Holiday</span>
+                        <span className="text-slate-400">● Weekly Off</span>
+                    </div>
+                </div>
+            )}
+
+            {activeId === 'payroll' && (
+                <div className="space-y-3 animate-fade-in">
+                    <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#232B1F]/90 p-3.5 shadow-lg space-y-2.5">
+                        <div className="flex items-center justify-between pb-2 border-b border-white/10">
+                            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#D3B98D]">
+                                <FileText size={12} /> Itemized Payslip Structure
+                            </span>
+                            <div className="flex items-center gap-1.5 text-[#D3B98D]">
+                                <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold transition-colors duration-500 ${tick % 2 === 0 ? 'bg-[#B9955B] text-[#161C14]' : 'bg-white/[0.06]'}`}>PDF</span>
+                                <Mail size={12} className={tick % 2 === 1 ? 'text-emerald-400 scale-110 transition-transform' : 'transition-transform'} />
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2.5 text-[10px]">
+                            <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-2.5 space-y-1">
+                                <p className="text-[9px] font-bold uppercase tracking-wider text-emerald-300 mb-1">Earnings</p>
+                                <div className="flex justify-between text-[#D5D0C5]"><span>Basic Salary</span><strong className="text-emerald-300 tabular-nums">₹50,000</strong></div>
+                                <div className="flex justify-between text-[#D5D0C5]"><span>HRA</span><strong className="text-emerald-300 tabular-nums">₹20,000</strong></div>
+                                <div className="flex justify-between text-[#D5D0C5]"><span>Allowances</span><strong className="text-emerald-300 tabular-nums">₹10,000</strong></div>
+                            </div>
+                            <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 p-2.5 space-y-1">
+                                <p className="text-[9px] font-bold uppercase tracking-wider text-rose-300 mb-1">Deductions</p>
+                                <div className="flex justify-between text-[#D5D0C5]"><span>PF (12%)</span><strong className="text-rose-300 tabular-nums">₹1,800</strong></div>
+                                <div className="flex justify-between text-[#D5D0C5]"><span>Prof. Tax</span><strong className="text-rose-300 tabular-nums">₹200</strong></div>
+                                <div className="flex justify-between text-[#D5D0C5]"><span>TDS</span><strong className="text-rose-300 tabular-nums">₹5,000</strong></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#B9955B]/30 bg-[#1B2218] px-3 py-2 text-[10px] font-semibold text-[#D5D0C5]">
+                        <span>Gross: <strong className="text-[#F5F1E9]">₹80,000</strong> · Deductions: <strong className="text-rose-300">₹7,000</strong></span>
+                        <span className="text-emerald-400 font-extrabold">Net Pay: ₹73,000</span>
+                    </div>
+                </div>
+            )}
+        </>
     );
 }
 
@@ -324,6 +413,13 @@ export function Landing({ openLogin = false }) {
     const navigate = useNavigate();
     const [showLogin, setShowLogin] = useState(openLogin);
     const [activePillar, setActivePillar] = useState('monitoring');
+    const [activeStep, setActiveStep] = useState(null);
+    const [heroTick, setHeroTick] = useState(0);
+
+    useEffect(() => {
+        const timer = setInterval(() => setHeroTick((t) => (t + 1) % 12), 2800);
+        return () => clearInterval(timer);
+    }, []);
 
     const closeLogin = () => {
         setShowLogin(false);
@@ -409,70 +505,104 @@ export function Landing({ openLogin = false }) {
                                 </div>
                             </div>
 
-                            {/* Right: Layered Module Composition */}
+                            {/* Right: Live Enterprise Command Center Preview */}
                             <div className="relative animate-slide-up">
-                                <div className="rounded-2xl border border-[#D6CDBC] dark:border-[#384232] bg-[#FDFBF7] dark:bg-[#1E2419] p-4 sm:p-5 shadow-[0_24px_60px_-15px_rgba(48,56,43,0.18)] space-y-3">
-                                    {/* Top Mini Header */}
-                                    <div className="flex items-center justify-between pb-2.5 border-b border-[#E5DED2] dark:border-[#323B2D]">
-                                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#B9955B]">
-                                            Unified Workspace Modules
-                                        </span>
-                                        <span className="text-[10px] font-semibold text-[#5C584D] dark:text-[#B8B3A7]">
-                                            Admin · Manager · Employee
-                                        </span>
+                                <div className="relative overflow-hidden rounded-2xl border border-[#384232] bg-gradient-to-br from-[#1E251A] via-[#161C14] to-[#10140E] p-4 sm:p-5 text-[#F5F1E9] shadow-[0_28px_70px_-15px_rgba(22,28,20,0.45)] space-y-3">
+                                    <div className="pointer-events-none absolute -top-20 -right-20 h-48 w-48 rounded-full bg-[#B9955B]/15 blur-3xl" />
+
+                                    {/* Top Window Chrome + Live Timer */}
+                                    <div className="relative flex items-center justify-between pb-2.5 border-b border-white/10">
+                                        <div className="flex items-center gap-2">
+                                            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#D3B98D]">
+                                                Live Workspace Stream
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="px-2 py-0.5 rounded bg-white/[0.06] border border-white/10 text-[10px] font-mono font-bold text-emerald-400 tabular-nums">
+                                                06:24:{String(10 + heroTick * 4).padStart(2, '0')}
+                                            </span>
+                                            <span className="text-[9px] font-semibold text-[#B8B3A7] hidden sm:inline">Admin · Manager · Employee</span>
+                                        </div>
                                     </div>
 
-                                    {/* Layered 3-Card Stack */}
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        <div className="rounded-xl border border-[#384232] bg-[#161C14] p-3.5 text-[#F5F1E9] space-y-2">
-                                            <div className="flex items-center justify-between">
-                                                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#D3B98D]">
-                                                    <Monitor size={12} /> Live Monitoring
-                                                </span>
-                                                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                                            </div>
-                                            <p className="text-xs font-semibold text-[#D5D0C5]">
-                                                Activity, apps &amp; screenshots
-                                            </p>
-                                            <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden flex gap-1">
-                                                <div className="h-full w-3/5 rounded-full bg-emerald-500/75" />
-                                                <div className="h-full w-1/4 rounded-full bg-[#B9955B]/80" />
-                                            </div>
+                                    {/* Animated Live Productivity Equalizer + Active App Ticker */}
+                                    <div className="relative rounded-xl border border-white/10 bg-[#232B1F]/90 p-3.5 space-y-2.5 overflow-hidden">
+                                        <div className="flex items-center justify-between">
+                                            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#D3B98D]">
+                                                <Activity size={12} className="animate-pulse" /> Real-Time Workforce Pulse
+                                            </span>
+                                            <span className="text-[10px] font-bold text-emerald-400">
+                                                {['VS Code · Active', 'Figma · Designing', 'Postman · Testing', 'Payroll · Syncing'][heroTick % 4]}
+                                            </span>
                                         </div>
 
-                                        <div className="rounded-xl border border-[#E5DED2] dark:border-[#323B2D] bg-[#F5F1E9] dark:bg-[#252B20] p-3.5 space-y-2">
+                                        {/* Animated Live Wave Bars */}
+                                        <div className="grid grid-cols-12 items-end gap-1.5 h-12 pt-1">
+                                            {[48, 72, 60, 88, 65, 92, 74, 84, 56, 90, 70, 82].map((baseH, idx) => {
+                                                const activeBar = (heroTick + idx) % 4 === 0;
+                                                const h = activeBar ? Math.min(100, baseH + 14) : baseH;
+                                                return (
+                                                    <div
+                                                        key={idx}
+                                                        className={`rounded-t transition-all duration-1000 ease-in-out ${
+                                                            activeBar ? 'bg-[#D3B98D]' : idx % 3 === 0 ? 'bg-emerald-500/80' : 'bg-emerald-500/45'
+                                                        }`}
+                                                        style={{ height: `${h}%` }}
+                                                    />
+                                                );
+                                            })}
+                                        </div>
+
+                                        <div className="relative h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                                            <div className="h-full w-4/5 rounded-full bg-gradient-to-r from-emerald-500 to-[#B9955B]" />
+                                            <div className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-hero-shimmer" />
+                                        </div>
+                                    </div>
+
+                                    {/* Bottom 3 Layered Live Cards */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                        <div className="rounded-xl border border-white/10 bg-[#1B2218] p-3 space-y-1.5">
                                             <div className="flex items-center justify-between">
-                                                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#A17D45] dark:text-[#D3B98D]">
-                                                    <CalendarCheck size={12} /> Attendance
-                                                </span>
-                                                <Lock size={11} className="text-[#777367]" />
+                                                <span className="text-[9px] font-bold uppercase tracking-wider text-[#D3B98D]">Attendance</span>
+                                                <Lock size={10} className="text-[#B9955B] animate-pulse" />
                                             </div>
-                                            <p className="text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9]">
-                                                Monthly sheet &amp; leave
-                                            </p>
-                                            <div className="grid grid-cols-5 gap-1">
+                                            <div className="flex items-center gap-1">
                                                 {['P', 'P', '½', 'L', 'W'].map((c, idx) => (
-                                                    <span key={idx} className="h-5 rounded bg-[#FDFBF7] dark:bg-[#161C14] border border-[#D6CDBC] dark:border-[#384232] flex items-center justify-center text-[9px] font-extrabold text-[#29291F] dark:text-[#F5F1E9]">
+                                                    <span
+                                                        key={idx}
+                                                        className={`flex-1 h-5 rounded text-[9px] font-extrabold flex items-center justify-center transition-all duration-500 ${
+                                                            heroTick % 5 === idx
+                                                                ? 'bg-[#B9955B] text-[#161C14] scale-105'
+                                                                : 'bg-white/[0.05] text-[#D5D0C5]'
+                                                        }`}
+                                                    >
                                                         {c}
                                                     </span>
                                                 ))}
                                             </div>
                                         </div>
-                                    </div>
 
-                                    <div className="rounded-xl border border-[#E5DED2] dark:border-[#323B2D] bg-[#F5F1E9]/70 dark:bg-[#161C14] p-3.5 flex flex-wrap items-center justify-between gap-2">
-                                        <div className="flex items-center gap-2.5">
-                                            <div className="h-8 w-8 rounded-lg bg-[#30382B] text-[#D3B98D] flex items-center justify-center">
-                                                <Wallet size={15} />
+                                        <div className="rounded-xl border border-white/10 bg-[#1B2218] p-3 space-y-1.5">
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-[9px] font-bold uppercase tracking-wider text-[#D3B98D]">Kanban Tasks</span>
+                                                <Kanban size={10} className="text-emerald-400" />
                                             </div>
-                                            <div>
-                                                <p className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">Payroll &amp; Itemized Payslips</p>
-                                                <p className="text-[10px] text-[#5C584D] dark:text-[#B8B3A7]">Earnings · PF · ESIC · TDS · PDF &amp; Email</p>
+                                            <div className="flex items-center gap-1.5 text-[9px] font-bold">
+                                                <span className={`px-1.5 py-0.5 rounded transition-colors ${heroTick % 3 === 0 ? 'bg-emerald-500/25 text-emerald-300' : 'bg-white/5 text-[#B8B3A7]'}`}>To Do</span>
+                                                <span className={`px-1.5 py-0.5 rounded transition-colors ${heroTick % 3 === 1 ? 'bg-[#B9955B]/30 text-[#D3B98D]' : 'bg-white/5 text-[#B8B3A7]'}`}>Doing</span>
+                                                <span className={`px-1.5 py-0.5 rounded transition-colors ${heroTick % 3 === 2 ? 'bg-emerald-500/25 text-emerald-300' : 'bg-white/5 text-[#B8B3A7]'}`}>Done</span>
                                             </div>
                                         </div>
-                                        <span className="px-2.5 py-1 rounded-md bg-[#30382B] text-[#D3B98D] text-[10px] font-bold uppercase tracking-wider">
-                                            Kanban &amp; Reports
-                                        </span>
+
+                                        <div className="rounded-xl border border-[#B9955B]/35 bg-[#232B1F] p-3 space-y-1">
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-[9px] font-bold uppercase tracking-wider text-[#D3B98D]">Payroll</span>
+                                                <span className={`px-1.5 py-0.5 rounded text-[8px] font-bold transition-colors ${heroTick % 2 === 0 ? 'bg-[#B9955B] text-[#161C14]' : 'bg-white/10 text-[#D3B98D]'}`}>PDF</span>
+                                            </div>
+                                            <p className="text-xs font-extrabold text-[#F5F1E9] tabular-nums">PF · ESIC · TDS</p>
+                                            <p className="text-[9px] text-emerald-400 font-semibold">Ready for month-end</p>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -622,18 +752,41 @@ export function Landing({ openLogin = false }) {
 
                         <div className="relative mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
                             <div className="hidden lg:block absolute top-6 left-[10%] right-[10%] h-px bg-[#D6CDBC] dark:bg-[#384232]" />
-                            {WORKFLOW_STEPS.map(({ n, icon: Icon, title, text }) => (
-                                <div key={n} className="relative flex flex-col items-center text-center px-2">
-                                    <div className="relative z-10 h-12 w-12 rounded-xl bg-[#30382B] border border-[#B9955B]/40 text-[#D3B98D] flex items-center justify-center shadow-warm-sm">
-                                        <Icon size={18} />
-                                        <span className="absolute -top-2 -right-2 h-5 min-w-[20px] px-1 rounded-full bg-[#B9955B] text-[#161C14] text-[10px] font-extrabold flex items-center justify-center">
-                                            {n}
-                                        </span>
-                                    </div>
-                                    <h3 className="mt-3.5 text-sm font-bold text-[#29291F] dark:text-[#F5F1E9]">{title}</h3>
-                                    <p className="mt-1 text-xs leading-relaxed text-[#5C584D] dark:text-[#B8B3A7]">{text}</p>
-                                </div>
-                            ))}
+                            {WORKFLOW_STEPS.map(({ n, icon: Icon, title, text }) => {
+                                const isOpen = activeStep === n;
+                                return (
+                                    <button
+                                        key={n}
+                                        type="button"
+                                        onClick={() => setActiveStep(isOpen ? null : n)}
+                                        className={`group relative flex flex-col items-center text-center px-2 py-2 rounded-2xl transition-all duration-300 cursor-pointer ${
+                                            isOpen
+                                                ? 'bg-[#F5F1E9] dark:bg-[#252B20] -translate-y-1.5 shadow-warm-md ring-1 ring-[#B9955B]/60'
+                                                : 'hover:-translate-y-1'
+                                        }`}
+                                    >
+                                        <div className={`relative z-10 h-12 w-12 rounded-xl border flex items-center justify-center shadow-warm-sm transition-transform duration-300 ${
+                                            isOpen
+                                                ? 'bg-[#B9955B] border-[#30382B] text-[#161C14] scale-110'
+                                                : 'bg-[#30382B] border-[#B9955B]/40 text-[#D3B98D] group-hover:scale-105'
+                                        }`}>
+                                            <Icon size={18} />
+                                            <span className={`absolute -top-2 -right-2 h-5 min-w-[20px] px-1 rounded-full text-[10px] font-extrabold flex items-center justify-center transition-colors ${
+                                                isOpen ? 'bg-[#30382B] text-[#D3B98D]' : 'bg-[#B9955B] text-[#161C14]'
+                                            }`}>
+                                                {n}
+                                            </span>
+                                        </div>
+                                        <h3 className="mt-3.5 text-sm font-bold text-[#29291F] dark:text-[#F5F1E9]">{title}</h3>
+                                        <p className="mt-1 text-xs leading-relaxed text-[#5C584D] dark:text-[#B8B3A7]">{text}</p>
+                                        {isOpen && (
+                                            <span className="mt-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#30382B] text-[#D3B98D] text-[10px] font-bold animate-in fade-in zoom-in-95 duration-200">
+                                                Step {n} Active
+                                            </span>
+                                        )}
+                                    </button>
+                                );
+                            })}
                         </div>
                     </div>
                 </RevealSection>
