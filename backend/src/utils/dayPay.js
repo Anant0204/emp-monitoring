@@ -17,6 +17,8 @@
  *                        the other half pays up to 0.5 from the time worked
  *   holiday: 'PAID' | 'UNPAID'    company holiday: paid pays 1 day (a day never pays more than 1)
  *   working: false       weekly off (not a working day of the organization); pays only if worked
+ *   override: 'FULL' | 'HALF' | 'ABSENT'  set by an approved attendance correction: it replaces what the
+ *                        worked minutes would give (leave and holiday still come first)
  * Priority on one day: holiday, then paid leave, then half leave, then unpaid leave, then the worked time.
  */
 
@@ -56,8 +58,9 @@ const workedStatus = (worked) => (worked === 1 ? 'FULL' : worked === 0.5 ? 'HALF
  * Status: FULL, HALF, ABSENT, LEAVE_PAID, LEAVE_UNPAID, HALF_LEAVE_PAID, HALF_LEAVE_UNPAID,
  *         HOLIDAY (paid), HOLIDAY_UNPAID, WEEKOFF
  */
+const OVERRIDE_VALUE = { FULL: 1, HALF: 0.5, ABSENT: 0 };
 const resolveDay = (day, rules) => {
-    const worked = dayValue(day.minutes, rules);
+    const worked = Object.prototype.hasOwnProperty.call(OVERRIDE_VALUE, day.override) ? OVERRIDE_VALUE[day.override] : dayValue(day.minutes, rules);
     if (day.holiday === 'PAID') return { value: 1, status: 'HOLIDAY' };
     if (day.holiday === 'UNPAID') return { value: worked, status: worked > 0 ? workedStatus(worked) : 'HOLIDAY_UNPAID' };
     if (day.leave) return { value: 1, status: 'LEAVE_PAID' };
@@ -132,6 +135,7 @@ const dailyMinutesInRange = ({ attendance = [], manual = [], breaks = [], startK
                 days.push({
                     date: day.date,
                     minutes: day.minutes,
+                    override: day.override,
                     leave: !!(leaveDates && leaveDates.has(day.date)),
                     ...(dayFlags && dayFlags.get(day.date))
                 });

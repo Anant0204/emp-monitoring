@@ -374,7 +374,8 @@ const attendanceController = {
                 return errorResponse(res, 'Access denied', 403);
             }
 
-            const updated = await attendanceService.updateTimeOff(organizationId, req.params.id, { ...parsed.data, allowOverBalance: parsed.data.allowOverBalance === true });
+            const reviewer = { id: currentEmployeeId || null, name: await reviewerName(currentEmployeeId) };
+            const updated = await attendanceService.updateTimeOff(organizationId, req.params.id, { ...parsed.data, allowOverBalance: parsed.data.allowOverBalance === true }, reviewer);
             return successResponse(res, updated, 'Leave updated');
         } catch (error) {
             const status = error.statusCode || 400;

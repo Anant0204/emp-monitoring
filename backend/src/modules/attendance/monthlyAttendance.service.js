@@ -157,7 +157,7 @@ const getMonthlyAttendance = async (organizationId, monthInput, filters = {}, re
 
         const dayInputs = [];
         for (let d = startKey; d <= endKey; d = addDays(d, 1)) {
-            dayInputs.push({ date: d, minutes: (worked.get(d) || {}).minutes || 0, ...flags.get(d) });
+            dayInputs.push({ date: d, minutes: (worked.get(d) || {}).minutes || 0, override: (worked.get(d) || {}).override, ...flags.get(d) });
         }
         const pay = calculateDayPay(dayInputs, 0);
         const joinedKey = new Date(emp.createdAt).toISOString().slice(0, 10);

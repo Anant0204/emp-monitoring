@@ -155,7 +155,7 @@ const timesheetsService = {
         });
         const holidays = await loadHolidays(organizationId, startMs, endMs);
         const dayFlags = buildDayFlags({ leaves, holidays, startKey: weekStart, endKey: addDays(weekStart, 6), workDays: org && org.workDays });
-        const dayPay = calculateDayPay(days.map(day => ({ date: day.date, minutes: day.minutes, ...dayFlags.get(day.date) })), await dayRateFor(prisma, employee, organizationId, weekStart, addDays(weekStart, 6), org && org.workDays));
+        const dayPay = calculateDayPay(days.map(day => ({ date: day.date, minutes: day.minutes, override: day.override, ...dayFlags.get(day.date) })), await dayRateFor(prisma, employee, organizationId, weekStart, addDays(weekStart, 6), org && org.workDays));
         const pay = { totalPay: dayPay.totalPay };
         // Overtime is the time beyond a full day, day by day (not a weekly threshold)
         const overtimeMinutes = dayPay.overtimeMinutes;

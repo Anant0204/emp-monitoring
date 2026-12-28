@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, X, Loader2, Plus, CalendarOff, Trash2 } from 'lucide-react';
+import { Check, X, Loader2, Plus, CalendarOff, Trash2, Pencil } from 'lucide-react';
 import attendanceService from '../../services/attendanceService';
 import { useAuthStore } from '../../store/authStore';
 import { useRealTime } from '../../hooks/RealTimeContext';
@@ -34,6 +34,7 @@ export function LeaveRequestsView() {
     const [busyId, setBusyId] = useState(null);
     const [applyOpen, setApplyOpen] = useState(false);
     const [rejecting, setRejecting] = useState(null);
+    const [editing, setEditing] = useState(null);
 
     const canApply = role === 'EMPLOYEE' || role === 'MANAGER';
     const isReviewer = role === 'ADMIN' || role === 'MANAGER';
@@ -41,6 +42,9 @@ export function LeaveRequestsView() {
     const canReview = (l) => l.status === 'PENDING' && (
         role === 'ADMIN' || (role === 'MANAGER' && l.employeeId !== myId && l.employee?.role === 'EMPLOYEE')
     );
+
+    // Admin: any leave, any status. Manager: only an employee's leave (the team is checked by the server), never their own.
+    const canEdit = (l) => role === 'ADMIN' || (role === 'MANAGER' && l.employeeId !== myId && l.employee?.role === 'EMPLOYEE');
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -98,7 +102,6 @@ export function LeaveRequestsView() {
 
     return (
         <div className="space-y-5">
-            <LeaveBalancePanel />
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                     {['ALL', 'PENDING', 'APPROVED', 'REJECTED'].map(s => (
@@ -131,12 +134,12 @@ export function LeaveRequestsView() {
                 <table className="w-full text-left text-xs min-w-[760px]">
                     <thead>
                         <tr className="text-[10px] uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7] border-b border-[#E5DED2] dark:border-[#384232]">
-                            {isReviewer && <th className="p-4">Employee</th>}
-                            <th className="p-4">Dates</th>
-                            <th className="p-4">Type</th>
-                            <th className="p-4">Status</th>
-                            <th className="p-4">Reviewed by</th>
-                            <th className="p-4 text-right">Actions</th>
+                            {isReviewer && <th className="px-3.5 py-2.5">Employee</th>}
+                            <th className="px-3.5 py-2.5">Dates</th>
+                            <th className="px-3.5 py-2.5">Type</th>
+                            <th className="px-3.5 py-2.5">Status</th>
+                            <th className="px-3.5 py-2.5">Reviewed by</th>
+                            <th className="px-3.5 py-2.5 text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -154,29 +157,29 @@ export function LeaveRequestsView() {
                         {shown.map(l => (
                             <tr key={l.id} className="border-b border-[#E5DED2]/60 dark:border-[#384232]/60 last:border-0">
                                 {isReviewer && (
-                                    <td className="p-4 font-semibold text-[#29291F] dark:text-[#F5F1E9]">
+                                    <td className="px-3.5 py-2 font-semibold text-[#29291F] dark:text-[#F5F1E9]">
                                         {l.employee?.fullName || 'Unknown'}
                                         {l.employeeId === myId && <span className="ml-1.5 text-[10px] text-[#777367]">(you)</span>}
                                     </td>
                                 )}
-                                <td className="p-4">
+                                <td className="px-3.5 py-2">
                                     <div className="font-semibold text-[#29291F] dark:text-[#F5F1E9] tabular-nums">{dateText(l)}</div>
                                     <div className="text-[10px] text-[#777367] dark:text-[#B8B3A7]">{lengthText(l)}</div>
                                 </td>
-                                <td className="p-4">
+                                <td className="px-3.5 py-2">
                                     <div className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{l.timeOffType || 'Leave'}{!isPaidLeave(l) && l.status !== 'REJECTED' && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[#FDE3CF] text-[#B85C1E] text-[9px] font-bold uppercase tracking-wider">Unpaid</span>}</div>
                                     {l.note && <div className="text-[10px] text-[#777367] dark:text-[#B8B3A7] max-w-[220px] truncate" title={l.note}>{l.note}</div>}
                                 </td>
-                                <td className="p-4">
-                                    <span className={cn('inline-block px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border', STATUS_STYLE[l.status] || STATUS_STYLE.PENDING)}>
+                                <td className="px-3.5 py-2">
+                                    <span className={cn('inline-block px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border', STATUS_STYLE[l.status] || STATUS_STYLE.PENDING)}>
                                         {l.status === 'APPROVED' ? `Approved · ${isPaidLeave(l) ? 'Paid' : 'Unpaid'}` : l.status === 'REJECTED' ? 'Rejected · Unpaid' : 'Pending'}
                                     </span>
                                 </td>
-                                <td className="p-4 text-[#777367] dark:text-[#B8B3A7]">
+                                <td className="px-3.5 py-2 text-[#777367] dark:text-[#B8B3A7]">
                                     {l.reviewedByName || '-'}
                                     {l.reviewNote && <div className="text-[10px] italic max-w-[180px] truncate" title={l.reviewNote}>"{l.reviewNote}"</div>}
                                 </td>
-                                <td className="p-4">
+                                <td className="px-3.5 py-2">
                                     <div className="flex items-center justify-end gap-2">
                                         {busyId === l.id && <Loader2 size={14} className="animate-spin text-[#B9955B]" />}
                                         {canReview(l) && (
@@ -205,6 +208,17 @@ export function LeaveRequestsView() {
                                                 </button>
                                             </>
                                         )}
+                                        {canEdit(l) && (
+                                            <button
+                                                disabled={busyId === l.id}
+                                                onClick={() => setEditing(l)}
+                                                title="Edit this leave or change its status"
+                                                aria-label="Edit leave"
+                                                className="h-7 w-7 rounded-lg flex items-center justify-center border border-[#D6CDBC] dark:border-[#384232] text-[#777367] dark:text-[#B8B3A7] cursor-pointer hover:border-[#B9955B] hover:text-[#29291F] dark:hover:text-[#F5F1E9] disabled:opacity-50"
+                                            >
+                                                <Pencil size={13} />
+                                            </button>
+                                        )}
                                         {l.status === 'PENDING' && l.employeeId === myId && (
                                             <button
                                                 disabled={busyId === l.id}
@@ -226,6 +240,9 @@ export function LeaveRequestsView() {
                 An approved paid leave on a working day is paid as a full day (a half day leave as half). An unpaid leave is not paid. Pending, rejected or cancelled leave is not paid. Weekly offs and holidays inside a leave are not counted.
             </p>
 
+            <LeaveBalancePanel />
+
+            {editing && <EditLeaveModal leave={editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); load(); }} />}
             {applyOpen && <ApplyLeaveModal onClose={() => setApplyOpen(false)} onDone={() => { setApplyOpen(false); load(); }} />}
             {rejecting && (
                 <RejectModal
@@ -259,6 +276,134 @@ function ModalShell({ title, onClose, children }) {
 
 const inputCls = 'w-full bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none focus:border-[#B9955B]';
 const labelCls = 'text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] block mb-1.5';
+
+// Change a leave after it was decided: dates, type, full / half day, paid or unpaid, and the status itself
+function EditLeaveModal({ leave, onClose, onDone }) {
+    const types = LEAVE_TYPES.includes(leave.timeOffType) || !leave.timeOffType ? LEAVE_TYPES : [leave.timeOffType, ...LEAVE_TYPES];
+    const [form, setForm] = useState({
+        timeOffType: leave.timeOffType || LEAVE_TYPES[0],
+        startDate: day(leave.startDate),
+        endDate: day(leave.endDate),
+        halfDay: Boolean(leave.halfDay),
+        halfDayPeriod: leave.halfDayPeriod || 'AM',
+        isPaid: isPaidLeave(leave),
+        status: leave.status,
+        reviewNote: leave.reviewNote || '',
+    });
+    const [allowOver, setAllowOver] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
+    const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value, ...(k === 'startDate' && f.endDate < e.target.value ? { endDate: e.target.value } : {}) }));
+    const oneDay = form.startDate === form.endDate;
+    const statusChanged = form.status !== leave.status;
+    const overBalance = /Not enough .* balance/.test(error);
+
+    const submit = async () => {
+        if (form.endDate < form.startDate) { setError('End date cannot be before the start date'); return; }
+        setError('');
+        setSaving(true);
+        try {
+            await attendanceService.updateTimeOff(leave.id, {
+                startDate: form.startDate,
+                endDate: form.endDate,
+                timeOffType: form.timeOffType,
+                isPaid: form.isPaid,
+                halfDay: oneDay && form.halfDay,
+                ...(oneDay && form.halfDay ? { halfDayPeriod: form.halfDayPeriod } : {}),
+                ...(statusChanged ? { status: form.status, reviewNote: form.reviewNote.trim() || null } : {}),
+                ...(allowOver ? { allowOverBalance: true } : {}),
+            });
+            toast.success('Leave updated');
+            onDone();
+        } catch (err) {
+            setError(err?.response?.data?.message || err.message || 'Could not update the leave');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <ModalShell title={`Edit leave · ${leave.employee?.fullName || 'Employee'}`} onClose={onClose}>
+            <div className="space-y-4">
+                <div>
+                    <label className={labelCls}>Status</label>
+                    <div className="flex items-center gap-2">
+                        {['PENDING', 'APPROVED', 'REJECTED'].map((s) => (
+                            <button
+                                key={s}
+                                type="button"
+                                onClick={() => setForm(f => ({ ...f, status: s }))}
+                                className={cn(
+                                    'px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider border cursor-pointer',
+                                    form.status === s ? 'bg-[#30382B] text-[#FDFBF7] border-[#30382B]' : 'bg-[#F5F1E9] dark:bg-[#1E2419] text-[#777367] dark:text-[#B8B3A7] border-[#D6CDBC] dark:border-[#384232] hover:border-[#B9955B]'
+                                )}
+                            >
+                                {s.charAt(0) + s.slice(1).toLowerCase()}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+                {statusChanged && form.status !== 'PENDING' && (
+                    <div>
+                        <label className={labelCls}>Note (optional)</label>
+                        <input value={form.reviewNote} onChange={set('reviewNote')} maxLength={500} placeholder="Reason for the change" className={inputCls} />
+                    </div>
+                )}
+                <div>
+                    <label className={labelCls}>Leave type</label>
+                    <select value={form.timeOffType} onChange={(e) => setForm(f => ({ ...f, timeOffType: e.target.value, isPaid: e.target.value !== UNPAID_TYPE }))} className={inputCls}>
+                        {types.map(t => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                    <div>
+                        <label className={labelCls}>From</label>
+                        <input type="date" value={form.startDate} onChange={set('startDate')} className={inputCls} />
+                    </div>
+                    <div>
+                        <label className={labelCls}>To</label>
+                        <input type="date" min={form.startDate} value={form.endDate} onChange={set('endDate')} className={inputCls} />
+                    </div>
+                </div>
+                {oneDay && (
+                    <div className="flex items-center gap-3">
+                        <label className="flex items-center gap-2 text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] cursor-pointer">
+                            <input type="checkbox" checked={form.halfDay} onChange={(e) => setForm(f => ({ ...f, halfDay: e.target.checked }))} className="accent-[#B9955B]" />
+                            Half day only
+                        </label>
+                        {form.halfDay && (
+                            <select value={form.halfDayPeriod} onChange={set('halfDayPeriod')} className={inputCls + ' !w-auto'}>
+                                <option value="AM">Morning</option>
+                                <option value="PM">Afternoon</option>
+                            </select>
+                        )}
+                    </div>
+                )}
+                <label className="flex items-center gap-2 text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] cursor-pointer">
+                    <input type="checkbox" checked={form.isPaid} onChange={(e) => setForm(f => ({ ...f, isPaid: e.target.checked }))} className="accent-[#B9955B]" />
+                    Paid leave
+                </label>
+                {overBalance && (
+                    <label className="flex items-center gap-2 text-xs font-bold text-[#B04A4A] dark:text-[#E08A8A] cursor-pointer">
+                        <input type="checkbox" checked={allowOver} onChange={(e) => setAllowOver(e.target.checked)} className="accent-[#B9955B]" />
+                        Save anyway (go over the balance)
+                    </label>
+                )}
+                {error && <p className="text-[11px] font-semibold text-[#B04A4A] dark:text-[#E08A8A]">{error}</p>}
+                <div className="flex justify-end gap-2 pt-1">
+                    <button onClick={onClose} className="h-9 px-4 rounded-xl border border-[#D6CDBC] dark:border-[#384232] text-[11px] font-bold text-[#777367] cursor-pointer">Cancel</button>
+                    <button
+                        onClick={submit}
+                        disabled={saving}
+                        className="h-9 px-4 rounded-xl bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] text-[11px] font-bold cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
+                    >
+                        {saving && <Loader2 size={13} className="animate-spin" />} Save changes
+                    </button>
+                </div>
+            </div>
+        </ModalShell>
+    );
+}
 
 function ApplyLeaveModal({ onClose, onDone }) {
     const today = new Date().toISOString().slice(0, 10);

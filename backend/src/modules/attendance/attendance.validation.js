@@ -51,7 +51,7 @@ const createTimeOffSchema = z.object({
     }
 });
 
-// Edit an existing leave (dates, type, full or half day). Status is not changed here.
+// Edit an existing leave (dates, type, full or half day). The reviewer may also change the status again.
 const updateTimeOffSchema = z.object({
     startDate: validDateString('Start date'),
     endDate: validDateString('End date'),
@@ -60,6 +60,8 @@ const updateTimeOffSchema = z.object({
     halfDay: z.boolean().optional().default(false),
     halfDayPeriod: z.enum(['AM', 'PM']).optional().nullable(),
     allowOverBalance: z.boolean().optional(),
+    status: z.enum(['PENDING', 'APPROVED', 'REJECTED']).optional(),
+    reviewNote: z.string().max(500).optional().nullable(),
 }).superRefine((data, ctx) => {
     if (!data.halfDay) return;
     if (String(data.startDate).slice(0, 10) !== String(data.endDate).slice(0, 10)) {

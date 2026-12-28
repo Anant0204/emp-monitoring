@@ -1003,7 +1003,7 @@ const attendanceService = {
     },
 
     // Edit an existing leave (dates, type, full / half day). Who may edit is checked by the controller.
-    updateTimeOff: async (organizationId, timeOffId, data) => {
+    updateTimeOff: async (organizationId, timeOffId, data, reviewer = {}) => {
         const existing = await prisma.timeOff.findFirst({
             where: { id: timeOffId, organizationId },
             include: { employee: { select: { fullName: true, role: true, teamId: true } } }
@@ -1013,11 +1013,9 @@ const attendanceService = {
             err.statusCode = 404;
             throw err;
         }
-        if (existing.status === 'REJECTED') {
-            const err = new Error('A rejected leave cannot be edited');
-            err.statusCode = 409;
-            throw err;
-        }
+        const newStatus = data.status || existing.status;
+        const statusChanged = newStatus !== existing.status;
+        const stillRejected = existing.status === 'REJECTED' && newStatus === 'REJECTED';
 
         const startDate = new Date(data.startDate);
         const endDate = new Date(data.endDate);
@@ -1028,10 +1026,14 @@ const attendanceService = {
         }
 
         // Both the old and the new dates must be in open months (pay and attendance depend on leave)
-        await attendanceLock.assertRangeOpen(organizationId, existing.startDate, existing.endDate, existing.employeeId);
-        await attendanceLock.assertRangeOpen(organizationId, startDate, endDate, existing.employeeId);
+        // (a leave that was rejected and stays rejected has no effect on pay, so it can always be edited)
+        if (!stillRejected) {
+            await attendanceLock.assertRangeOpen(organizationId, existing.startDate, existing.endDate, existing.employeeId);
+            await attendanceLock.assertRangeOpen(organizationId, startDate, endDate, existing.employeeId);
+        }
 
-        const overlap = await prisma.timeOff.findFirst({
+        // A rejected leave takes no days, so overlap and balance only matter for pending or approved
+        const overlap = newStatus === 'REJECTED' ? null : await prisma.timeOff.findFirst({
             where: {
                 id: { not: timeOffId },
                 employeeId: existing.employeeId,
@@ -1053,12 +1055,14 @@ const attendanceService = {
             : (typeChanged ? !/unpaid|\blop\b|loss of pay/i.test(String(newType || '')) : existing.isPaid !== false);
 
         // The edited leave must still fit the balance (its own old days are not counted twice)
-        await leaveBalance.assertBalance(
-            organizationId,
-            existing.employeeId,
-            { timeOffType: newType, startDate, endDate, halfDay: !!data.halfDay, isPaid, excludeId: timeOffId },
-            { allowOver: data.allowOverBalance === true }
-        );
+        if (newStatus !== 'REJECTED') {
+            await leaveBalance.assertBalance(
+                organizationId,
+                existing.employeeId,
+                { timeOffType: newType, startDate, endDate, halfDay: !!data.halfDay, isPaid, excludeId: timeOffId },
+                { allowOver: data.allowOverBalance === true }
+            );
+        }
 
         const updated = await prisma.timeOff.update({
             where: { id: timeOffId },
@@ -1069,17 +1073,36 @@ const attendanceService = {
                 singleDay: startDate.getTime() === endDate.getTime(),
                 isPaid,
                 halfDay: !!data.halfDay,
-                halfDayPeriod: data.halfDay ? data.halfDayPeriod || null : null
+                halfDayPeriod: data.halfDay ? data.halfDayPeriod || null : null,
+                ...(statusChanged ? {
+                    status: newStatus,
+                    // Back to pending means nobody has decided yet
+                    reviewedById: newStatus === 'PENDING' ? null : (reviewer.id || null),
+                    reviewedByName: newStatus === 'PENDING' ? null : (reviewer.name || null),
+                    reviewedAt: newStatus === 'PENDING' ? null : new Date(),
+                    reviewNote: newStatus === 'PENDING' ? null : (data.reviewNote || null),
+                } : {})
             },
             include: { employee: { select: { fullName: true, role: true, teamId: true } } }
         });
 
-        await attendanceService.notifyLeave(
-            updated,
-            'Leave updated',
-            `${existing.employee?.fullName || 'Employee'}'s leave was updated to ${formatLeaveDates(updated)}${updated.halfDay ? ' (half day)' : ''}.`,
-            'info'
-        );
+        const who = existing.employee?.fullName || 'Employee';
+        if (statusChanged) {
+            const word = newStatus === 'APPROVED' ? 'approved' : newStatus === 'REJECTED' ? 'rejected' : 'set back to pending';
+            await attendanceService.notifyLeave(
+                updated,
+                newStatus === 'APPROVED' ? 'Leave approved' : newStatus === 'REJECTED' ? 'Leave rejected' : 'Leave updated',
+                `${who}'s leave (${formatLeaveDates(updated)}) was ${word}${newStatus === 'APPROVED' ? `. It is a ${isPaid ? 'paid' : 'unpaid'} leave` : ''}.`,
+                newStatus === 'APPROVED' ? 'success' : newStatus === 'REJECTED' ? 'warning' : 'info'
+            );
+        } else {
+            await attendanceService.notifyLeave(
+                updated,
+                'Leave updated',
+                `${who}'s leave was updated to ${formatLeaveDates(updated)}${updated.halfDay ? ' (half day)' : ''}.`,
+                'info'
+            );
+        }
 
         const io = getIO();
         if (io) {

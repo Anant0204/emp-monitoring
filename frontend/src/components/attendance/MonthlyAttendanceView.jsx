@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, Calendar, CheckCircle2, XCircle, Sun, Umbrella, CalendarDays, Download, Loader2, X, Lock, Unlock } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Calendar, CheckCircle2, XCircle, Sun, Umbrella, CalendarDays, Download, Loader2, X, Lock, Unlock, FileClock, Check } from 'lucide-react';
 import attendanceService from '../../services/attendanceService';
+import attendanceCorrectionService from '../../services/attendanceCorrectionService';
+import { AttendanceCorrectionsView, CorrectionFormModal, RejectModal, STATUS_STYLE, DAY_STATUS, beforeText } from './AttendanceCorrectionsView';
 import { useAuthStore } from '../../store/authStore';
 import { useRealTime } from '../../hooks/RealTimeContext';
 import { exportMonthlyAttendance } from '../../utils/attendanceExport';
@@ -24,6 +26,8 @@ const monthTitle = (month) => {
     return new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 };
 const time = (iso) => (iso ? new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : '-');
+// 24 hour HH:mm for the correction form (empty when there is no time)
+const timeText = (iso) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }) : '');
 const hoursText = (minutes) => `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`;
 
 const selectCls = 'h-8 px-2.5 rounded-lg border border-[#E5DED2] dark:border-[#384232] bg-[#FDFBF7] dark:bg-[#161C14] text-[11px] font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none focus:border-[#B9955B] cursor-pointer';
@@ -44,7 +48,8 @@ function StatCard({ icon: Icon, label, value, tone, accent }) {
 
 export function MonthlyAttendanceView({ onMarkCell, refreshKey = 0, onGoLeave }) {
     const navigate = useNavigate();
-    const { role } = useAuthStore();
+    const { role, user } = useAuthStore();
+    const myId = user?.employeeId || user?.employee?.id || user?.id;
     const { socket } = useRealTime();
     const [month, setMonth] = useState(currentMonth());
     const [group, setGroup] = useState('EMPLOYEE'); // EMPLOYEE or MANAGER list
@@ -71,12 +76,71 @@ export function MonthlyAttendanceView({ onMarkCell, refreshKey = 0, onGoLeave })
 
     useEffect(() => { load(); }, [load, refreshKey]);
 
-    // Attendance, leave or holiday changed somewhere
+    // Attendance corrections of this month (own, team or everyone, depending on the role)
+    const [corrections, setCorrections] = useState([]);
+    const [form, setForm] = useState(null);          // { admin, person, day }
+    const [rejecting, setRejecting] = useState(null);
+    const [panelOpen, setPanelOpen] = useState(false);
+    const [corrBusy, setCorrBusy] = useState(null);
+    const loadCorrections = useCallback(async () => {
+        try {
+            const res = await attendanceCorrectionService.list({ month });
+            setCorrections(Array.isArray(res?.data) ? res.data : []);
+        } catch {
+            setCorrections([]); // the api client already shows the error
+        }
+    }, [month]);
+    useEffect(() => { loadCorrections(); }, [loadCorrections, refreshKey]);
+    const reloadAll = useCallback(() => { load(); loadCorrections(); }, [load, loadCorrections]);
+
+    // Attendance, leave, holiday or a correction changed somewhere
     useEffect(() => {
         if (!socket) return;
-        socket.on('attendance:update', load);
-        return () => socket.off('attendance:update', load);
-    }, [socket, load]);
+        socket.on('attendance:update', reloadAll);
+        return () => socket.off('attendance:update', reloadAll);
+    }, [socket, reloadAll]);
+
+    const correctionsByDay = useMemo(() => {
+        const map = new Map();
+        corrections.forEach((c) => {
+            const key = `${c.employeeId}|${c.dateKey}`;
+            if (!map.has(key)) map.set(key, []);
+            map.get(key).push(c);
+        });
+        return map;
+    }, [corrections]);
+    const pendingCount = corrections.filter((c) => c.status === 'PENDING').length;
+
+    const canReviewCorrection = (c) => c.status === 'PENDING' && (
+        role === 'ADMIN' || (role === 'MANAGER' && c.employeeId !== myId && c.employee?.role === 'EMPLOYEE')
+    );
+    const reviewCorrection = async (c, decision, note) => {
+        setCorrBusy(c.id);
+        try {
+            await attendanceCorrectionService.review(c.id, { decision, ...(note ? { note } : {}) });
+            toast.success(decision === 'APPROVED' ? 'Correction approved. Attendance updated.' : 'Correction rejected');
+            setRejecting(null);
+            setPicked(null);
+            reloadAll();
+        } catch {
+            // the api client already shows the error
+        } finally {
+            setCorrBusy(null);
+        }
+    };
+    const cancelCorrection = async (c) => {
+        setCorrBusy(c.id);
+        try {
+            await attendanceCorrectionService.cancel(c.id);
+            toast.success('Request cancelled');
+            setPicked(null);
+            reloadAll();
+        } catch {
+            // the api client already shows the error
+        } finally {
+            setCorrBusy(null);
+        }
+    };
 
     const people = useMemo(() => (data?.employees || []), [data]);
 
@@ -253,10 +317,18 @@ export function MonthlyAttendanceView({ onMarkCell, refreshKey = 0, onGoLeave })
                 )}
 
                 <button
+                    onClick={() => setPanelOpen(true)}
+                    title="All attendance corrections: pending, approved and rejected"
+                    className="ml-auto flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[#E5DED2] dark:border-[#384232] bg-[#FDFBF7] dark:bg-[#161C14] text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] hover:border-[#B9955B] transition-colors cursor-pointer"
+                >
+                    <FileClock size={13} className="text-[#B9955B]" /> Corrections
+                    {pendingCount > 0 && <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#C98A3C] text-white text-[10px] font-bold flex items-center justify-center">{pendingCount}</span>}
+                </button>
+                <button
                     onClick={handleExport}
                     disabled={!data || loading}
                     title="Download the whole month as an Excel workbook (Employee Attendance and Manager Attendance sheets)"
-                    className="ml-auto flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[#E5DED2] dark:border-[#384232] bg-[#FDFBF7] dark:bg-[#161C14] text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] hover:border-[#B9955B] transition-colors cursor-pointer disabled:opacity-50"
+                    className="flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[#E5DED2] dark:border-[#384232] bg-[#FDFBF7] dark:bg-[#161C14] text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] hover:border-[#B9955B] transition-colors cursor-pointer disabled:opacity-50"
                 >
                     <Download size={13} className="text-[#B9955B]" /> Export Excel
                 </button>
@@ -363,27 +435,27 @@ export function MonthlyAttendanceView({ onMarkCell, refreshKey = 0, onGoLeave })
                                 </td>
                                 {p.days.map(day => {
                                     const st = statusOf(day.status);
-                                    const canMark = !!onMarkCell && (role === 'ADMIN' || role === 'MANAGER');
+                                    const dayCorrections = correctionsByDay.get(`${p.id}|${day.date}`) || [];
+                                    const hasPending = dayCorrections.some((c) => c.status === 'PENDING');
                                     return (
                                         <td
                                             key={day.date}
-                                            onClick={canMark ? () => onMarkCell(p, day) : undefined}
-                                            title={canMark ? `Mark attendance for ${p.fullName} on ${day.date}` : undefined}
+                                            onClick={(st.code || role === 'ADMIN' || role === 'MANAGER') ? () => setPicked({ person: p, day }) : undefined}
                                             className={cn(
-                                                'px-0.5 py-1.5 text-center border-r border-[#E5DED2]/70 dark:border-[#323B2D]/70',
-                                                canMark && 'cursor-pointer hover:bg-[#EEE8DD]/70 dark:hover:bg-[#252B20]/70 transition-colors',
+                                                'relative px-0.5 py-1.5 text-center border-r border-[#E5DED2]/70 dark:border-[#323B2D]/70',
+                                                (st.code || role === 'ADMIN' || role === 'MANAGER') && 'cursor-pointer hover:bg-[#EEE8DD]/70 dark:hover:bg-[#252B20]/70 transition-colors',
                                                 rowBorder
                                             )}
                                         >
+                                            {hasPending && <span title="A correction is waiting for approval" className="absolute top-0.5 right-0.5 h-1.5 w-1.5 rounded-full bg-[#C98A3C]" />}
                                             {st.code ? (
                                                 <button
                                                     type="button"
                                                     onClick={(e) => {
                                                         e.stopPropagation();
-                                                        if (canMark) onMarkCell(p, day);
-                                                        else setPicked({ person: p, day });
+                                                        setPicked({ person: p, day });
                                                     }}
-                                                    title={`${p.fullName} - ${day.date}: ${st.label}${day.minutes ? ` (${hoursText(day.minutes)})` : ''}${canMark ? ' (Click to mark attendance)' : ''}`}
+                                                    title={`${p.fullName} - ${day.date}: ${st.label}${day.minutes ? ` (${hoursText(day.minutes)})` : ''}`}
                                                     className={cn('h-6 min-w-[24px] px-0.5 text-[11px] font-extrabold cursor-pointer hover:opacity-75 transition', st.cls)}
                                                 >
                                                     {st.code}
@@ -464,12 +536,72 @@ export function MonthlyAttendanceView({ onMarkCell, refreshKey = 0, onGoLeave })
                 </div>
             )}
 
-            {picked && <DayDetail person={picked.person} day={picked.day} holiday={holidayByDate.get(picked.day.date)} onClose={() => setPicked(null)} />}
+            {picked && (() => {
+                const p = picked.person;
+                const d = picked.day;
+                const locked = Boolean(data?.locked && p.inLock && !p.reopened);
+                const correctable = !locked && ['FULL', 'HALF', 'ABSENT'].includes(d.status) && d.date < (data?.today || '');
+                const dayCorrections = correctionsByDay.get(`${p.id}|${d.date}`) || [];
+                const hasPending = dayCorrections.some((c) => c.status === 'PENDING');
+                const own = p.id === myId;
+                return (
+                    <DayDetail
+                        person={p}
+                        day={d}
+                        holiday={holidayByDate.get(d.date)}
+                        corrections={dayCorrections}
+                        busyId={corrBusy}
+                        locked={locked}
+                        canRequest={correctable && own && role !== 'ADMIN' && !hasPending}
+                        canEdit={correctable && role === 'ADMIN'}
+                        canMark={!!onMarkCell && (role === 'ADMIN' || role === 'MANAGER')}
+                        canReview={canReviewCorrection}
+                        isMine={(c) => c.employeeId === myId}
+                        onClose={() => setPicked(null)}
+                        onRequest={() => { setPicked(null); setForm({ admin: false, person: p, day: d }); }}
+                        onEdit={() => { setPicked(null); setForm({ admin: true, person: p, day: d }); }}
+                        onMark={() => { setPicked(null); onMarkCell(p, d); }}
+                        onApprove={(c) => reviewCorrection(c, 'APPROVED')}
+                        onReject={(c) => setRejecting(c)}
+                        onCancel={cancelCorrection}
+                    />
+                );
+            })()}
+
+            {form && (
+                <CorrectionFormModal
+                    admin={form.admin}
+                    initial={{ date: form.day.date, clockIn: timeText(form.day.firstIn), clockOut: timeText(form.day.lastOut), lockDate: true }}
+                    fixedEmployee={form.admin ? { id: form.person.id, name: form.person.fullName } : undefined}
+                    onClose={() => setForm(null)}
+                    onDone={() => { setForm(null); reloadAll(); }}
+                />
+            )}
+            {rejecting && (
+                <RejectModal
+                    correction={rejecting}
+                    busy={corrBusy === rejecting.id}
+                    onClose={() => setRejecting(null)}
+                    onReject={(note) => reviewCorrection(rejecting, 'REJECTED', note)}
+                />
+            )}
+            {panelOpen && createPortal(
+                <div className="fixed inset-0 z-[190] flex items-start justify-center p-4 bg-black/40 overflow-y-auto" onClick={() => { setPanelOpen(false); reloadAll(); }}>
+                    <div className="w-full max-w-6xl my-6 bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-2xl shadow-xl p-5" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="font-serif text-lg font-bold text-[#29291F] dark:text-[#F5F1E9]">Attendance corrections</h3>
+                            <button onClick={() => { setPanelOpen(false); reloadAll(); }} className="text-[#777367] hover:text-[#29291F] cursor-pointer"><X size={18} /></button>
+                        </div>
+                        <AttendanceCorrectionsView employees={people.map((x) => ({ id: x.id, name: x.fullName, role: x.role }))} />
+                    </div>
+                </div>,
+                document.body
+            )}
         </div>
     );
 }
 
-function DayDetail({ person, day, holiday, onClose }) {
+function DayDetail({ person, day, holiday, onClose, corrections = [], busyId, locked, canRequest, canEdit, canMark, canReview, isMine, onRequest, onEdit, onMark, onApprove, onReject, onCancel }) {
     const st = statusOf(day.status);
     const dow = FULL_WEEKDAY[new Date(`${day.date}T00:00:00Z`).getUTCDay()];
     return createPortal(
@@ -493,6 +625,46 @@ function DayDetail({ person, day, holiday, onClose }) {
                     <div className="flex items-center justify-between"><span className="font-semibold text-[#777367]">Last clock out</span><span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{day.firstIn && !day.lastOut ? 'Still clocked in' : time(day.lastOut)}</span></div>
                     <div className="flex items-center justify-between"><span className="font-semibold text-[#777367]">Counts as</span><span className="font-bold text-[#B9955B]">{day.value} day{day.value === 1 ? '' : 's'} of pay</span></div>
                 </div>
+
+                {corrections.length > 0 && (
+                    <div className="mt-4 pt-4 border-t border-[#E5DED2] dark:border-[#384232] space-y-2.5">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Corrections of this day</div>
+                        {corrections.map((c) => (
+                            <div key={c.id} className="rounded-xl border border-[#E5DED2] dark:border-[#384232] p-2.5 text-[11px] space-y-1">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className={cn('inline-block px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border', STATUS_STYLE[c.status])}>{c.status.charAt(0) + c.status.slice(1).toLowerCase()}</span>
+                                    {c.source === 'ADMIN_EDIT' && <span className="text-[9px] font-bold uppercase tracking-wider text-[#777367]">Edited by admin</span>}
+                                </div>
+                                <div className="text-[#777367] dark:text-[#B8B3A7] tabular-nums">{beforeText(c)}</div>
+                                <div className="font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums">&rarr; {c.clockInText} - {c.clockOutText}{c.dayStatus ? ` · ${DAY_STATUS[c.dayStatus]}` : ''}</div>
+                                <div className="text-[#29291F] dark:text-[#F5F1E9]">{c.reason}</div>
+                                {c.reviewedByName && <div className="text-[10px] text-[#777367] dark:text-[#B8B3A7]">{c.status === 'REJECTED' ? 'Rejected' : 'Approved'} by {c.reviewedByName}{c.reviewNote ? ` · "${c.reviewNote}"` : ''}</div>}
+                                {c.status === 'PENDING' && (
+                                    <div className="flex items-center gap-2 pt-1">
+                                        {canReview(c) && (
+                                            <>
+                                                <button disabled={busyId === c.id} onClick={() => onApprove(c)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#5E7D64] hover:bg-[#4E6B54] text-white text-[10px] font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50"><Check size={12} /> Approve</button>
+                                                <button disabled={busyId === c.id} onClick={() => onReject(c)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#EBC9C9] dark:border-[#5A3030] text-[#B04A4A] dark:text-[#E08A8A] text-[10px] font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50"><X size={12} /> Reject</button>
+                                            </>
+                                        )}
+                                        {isMine(c) && (
+                                            <button disabled={busyId === c.id} onClick={() => onCancel(c)} className="px-2.5 py-1.5 rounded-lg border border-[#D6CDBC] dark:border-[#384232] text-[#777367] dark:text-[#B8B3A7] text-[10px] font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50">Cancel request</button>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                )}
+
+                {(canRequest || canEdit || canMark) && (
+                    <div className="mt-4 flex flex-col gap-2">
+                        {canRequest && <button onClick={onRequest} className="w-full h-9 rounded-xl bg-[#B9955B] hover:bg-[#A17D45] text-white text-[11px] font-bold tracking-wider cursor-pointer">Request correction</button>}
+                        {canEdit && <button onClick={onEdit} className="w-full h-9 rounded-xl bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] text-[11px] font-bold tracking-wider cursor-pointer">Edit clock in / out</button>}
+                        {canMark && <button onClick={onMark} className="w-full h-9 rounded-xl border border-[#D6CDBC] dark:border-[#384232] text-[#777367] dark:text-[#B8B3A7] text-[11px] font-bold tracking-wider cursor-pointer hover:border-[#B9955B]">Add manual time</button>}
+                    </div>
+                )}
+                {locked && <p className="mt-3 text-[10px] text-[#777367] dark:text-[#B8B3A7]">This month is locked, so the day cannot be corrected.</p>}
             </div>
         </div>,
         document.body

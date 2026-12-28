@@ -120,7 +120,18 @@ const check = (name, ok, extra) => { ok ? pass++ : fail++; console.log(ok ? 'PAS
     check('edit unknown leave (404)', r.code === 404, r);
     leaves.find((l) => l.id === 'LX').status = 'REJECTED';
     r = await call('updateTimeOff', 'A', { params: { id: 'LX' }, body: { startDate: '2026-09-01', endDate: '2026-09-01' } });
-    check('rejected leave cannot be edited (409)', r.code === 409, r);
+    check('a rejected leave can be opened and edited again', r.code === 200 && leaves.find((l) => l.id === 'LX').status === 'REJECTED', r);
+    r = await call('updateTimeOff', 'A', { params: { id: 'LX' }, body: { startDate: '2026-09-01', endDate: '2026-09-01', status: 'APPROVED' } });
+    const lx = leaves.find((l) => l.id === 'LX');
+    check('rejected leave can be changed to approved again', r.code === 200 && lx.status === 'APPROVED' && lx.reviewedAt instanceof Date, r);
+    r = await call('updateTimeOff', 'A', { params: { id: 'LX' }, body: { startDate: '2026-09-01', endDate: '2026-09-01', status: 'REJECTED', reviewNote: 'Changed my mind' } });
+    check('approved leave can be changed to rejected with a note', r.code === 200 && lx.status === 'REJECTED' && lx.reviewNote === 'Changed my mind', r);
+    r = await call('updateTimeOff', 'A', { params: { id: 'LX' }, body: { startDate: '2026-09-01', endDate: '2026-09-01', status: 'PENDING' } });
+    check('leave can go back to pending (review details cleared)', r.code === 200 && lx.status === 'PENDING' && lx.reviewedByName === null && lx.reviewNote === null, r);
+    r = await call('updateTimeOff', 'A', { params: { id: 'LX' }, body: { startDate: '2026-09-01', endDate: '2026-09-01', status: 'APPROVED', isPaid: false } });
+    check('approve again as unpaid in the same edit', r.code === 200 && lx.status === 'APPROVED' && lx.isPaid === false, r);
+    r = await call('updateTimeOff', 'A', { params: { id: 'LX' }, body: { startDate: '2026-09-01', endDate: '2026-09-01', status: 'DONE' } });
+    check('unknown status is refused (400)', r.code === 400, r);
 
     // --- deciding ---
     reset();

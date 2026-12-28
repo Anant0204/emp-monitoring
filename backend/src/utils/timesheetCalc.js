@@ -207,6 +207,16 @@ function buildDailyBreakdown(attendanceRecords = [], manualRecords = [], breakRe
         });
     });
 
+    // An approved correction can fix the status of a day (FULL, HALF or ABSENT)
+    const overrides = {};
+    attendanceRecords.forEach(att => {
+        if (!att.statusOverride) return;
+        const key = att.date
+            ? new Date(att.date).toISOString().slice(0, 10)
+            : new Date(new Date(att.clockIn).getTime() + offsetMs).toISOString().slice(0, 10);
+        overrides[key] = att.statusOverride;
+    });
+
     // 4. Interval Merging & Break Subtraction for each Day
     const days = dates.map(d => {
         const mergedWork = mergeIntervals(byDay[d].rawWorkIntervals);
@@ -226,6 +236,7 @@ function buildDailyBreakdown(attendanceRecords = [], manualRecords = [], breakRe
             minutes: netMinutes,
             grossMinutes,
             breakMinutes,
+            ...(overrides[d] ? { override: overrides[d] } : {}),
             sessions: byDay[d].sessions
         };
     });

@@ -88,6 +88,7 @@ model Organization {
   attendanceSnapshots     AttendanceSnapshot[]
   shiftTemplates          ShiftTemplate[]
   leaveQuotas             LeaveQuota[]
+  attendanceCorrections   AttendanceCorrection[]
 
   @@map("organizations")
 }
@@ -173,6 +174,7 @@ model Employee {
   tasks              Task[]
   timeOffs           TimeOff[]
   leaveQuotas        LeaveQuota[]
+  attendanceCorrections AttendanceCorrection[]
   salaryStructures   SalaryStructure[]
   payslips           Payslip[]
   attendanceSnapshots AttendanceSnapshot[]
@@ -302,6 +304,8 @@ model Attendance {
   clockOutLocationAccuracy Float?
   clockOutLocationAt      DateTime?
   clockOutLocationStatus  String?
+  // Set by an approved correction: FULL, HALF or ABSENT. Empty = the hours decide.
+  statusOverride         String?
   employeeId             String
   organizationId         String
   createdAt              DateTime     @default(now())
@@ -1141,6 +1145,33 @@ model time_mapping_rules {
   @@index([organizationId], map: "time_mapping_rules_organizationId_fkey")
   @@index([projectId], map: "time_mapping_rules_projectId_fkey")
   @@index([taskId], map: "time_mapping_rules_taskId_fkey")
+}
+
+// A request (or an admin edit) to correct the clock in / clock out of one day. The attendance changes only when it is approved.
+model AttendanceCorrection {
+  id               String   @id @default(uuid())
+  organizationId   String
+  employeeId       String
+  date             DateTime @db.Date
+  clockIn          DateTime
+  clockOut         DateTime
+  dayStatus        String?
+  reason           String   @db.Text
+  status           String   @default("PENDING")
+  source           String   @default("REQUEST")
+  beforeSnapshot   String?  @db.Text
+  reviewedById     String?
+  reviewedByName   String?
+  reviewedAt       DateTime?
+  reviewNote       String?  @db.Text
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  employee         Employee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status])
+  @@index([employeeId, date])
+  @@map("attendance_corrections")
 }
 
 enum Role {
