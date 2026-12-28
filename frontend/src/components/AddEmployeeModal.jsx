@@ -28,6 +28,7 @@ import {
 import { useEmployeeStore } from '../store/employeeStore';
 import { useTeamStore } from '../store/teamStore';
 import { useAuthStore } from '../store/authStore';
+import { ClockTimePicker, addMinutes24 } from './attendance/ClockTimePicker';
 import { useOrganizationStore } from '../store/organizationStore';
 import { logAction } from '../utils/logAction';
 import { useToast } from '../context/ToastContext';
@@ -574,34 +575,35 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                             </div>
                                         </div>
 
-                                        <div className="space-y-1">
-                                            <label className={labelCls}>
-                                                Speciality / Skillset
-                                            </label>
-                                            <input
-                                                type="text"
-                                                placeholder="e.g. React Developer, UI/UX Designer, QA Engineer"
-                                                value={singleForm.speciality}
-                                                onChange={(e) => setSingleForm({ ...singleForm, speciality: e.target.value })}
-                                                className={inputCls}
-                                            />
-                                        </div>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            <div className="space-y-1">
+                                                <label className={labelCls}>
+                                                    Speciality / Skillset
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    placeholder="e.g. React Developer, UI/UX Designer, QA Engineer"
+                                                    value={singleForm.speciality}
+                                                    onChange={(e) => setSingleForm({ ...singleForm, speciality: e.target.value })}
+                                                    className={inputCls}
+                                                />
+                                            </div>
 
-                                        <div className="space-y-1">
-                                            <label className={labelCls}>
-                                                Gender
-                                            </label>
-                                            <select
-                                                value={singleForm.gender}
-                                                onChange={(e) => setSingleForm({ ...singleForm, gender: e.target.value })}
-                                                className={inputCls}
-                                            >
-                                                <option value="">Select gender</option>
-                                                <option value="FEMALE">Female</option>
-                                                <option value="MALE">Male</option>
-                                                <option value="OTHER">Other</option>
-                                            </select>
-                                            <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] px-0.5">Needed for Maternity (female) and Paternity (male) leave.</p>
+                                            <div className="space-y-1">
+                                                <label className={labelCls}>
+                                                    Gender
+                                                </label>
+                                                <select
+                                                    value={singleForm.gender}
+                                                    onChange={(e) => setSingleForm({ ...singleForm, gender: e.target.value })}
+                                                    className={inputCls}
+                                                >
+                                                    <option value="">Select gender</option>
+                                                    <option value="FEMALE">Female</option>
+                                                    <option value="MALE">Male</option>
+                                                    <option value="OTHER">Other</option>
+                                                </select>
+                                            </div>
                                         </div>
 
                                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -780,9 +782,6 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                                     {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                                                 </button>
                                             </div>
-                                            <p className="text-[10px] text-[#5C584D] dark:text-[#B8B3A7] px-0.5">
-                                                When set, creates a direct web &amp; desktop agent login account in database immediately.
-                                            </p>
                                         </div>
                                     </div>
 
@@ -804,19 +803,35 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                             Assign Shift Schedule (Optional)
                                         </label>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                            {[
-                                                { label: 'Start Time', field: 'shiftStartTime' },
-                                                { label: 'End Time', field: 'shiftEndTime' }
-                                            ].map(({ label, field }) => (
-                                                <div key={field}>
-                                                    <span className="text-[11px] font-bold text-[#3A372E] dark:text-[#D5D0C5] block mb-1">{label}</span>
-                                                    <CompactTimeDropdown
-                                                        value={singleForm[field] || ''}
-                                                        onChange={(val) => setSingleForm({ ...singleForm, [field]: val })}
-                                                        placeholder={`Select ${label}`}
-                                                    />
-                                                </div>
-                                            ))}
+                                            <div>
+                                                <span className="text-[11px] font-bold text-[#3A372E] dark:text-[#D5D0C5] block mb-1">Start Time</span>
+                                                <ClockTimePicker
+                                                    label="Start Time"
+                                                    value={singleForm.shiftStartTime || ''}
+                                                    placeholder="Select Start Time"
+                                                    defaultTime="09:00"
+                                                    allowClear
+                                                    onChange={(val) => setSingleForm((prev) => ({
+                                                        ...prev,
+                                                        shiftStartTime: val,
+                                                        shiftEndTime: val ? addMinutes24(val, 480) : '',
+                                                    }))}
+                                                />
+                                            </div>
+                                            <div>
+                                                <span className="text-[11px] font-bold text-[#3A372E] dark:text-[#D5D0C5] block mb-1">End Time</span>
+                                                <ClockTimePicker
+                                                    label="End Time"
+                                                    value={singleForm.shiftEndTime || ''}
+                                                    placeholder="Select End Time"
+                                                    defaultTime={singleForm.shiftStartTime ? addMinutes24(singleForm.shiftStartTime, 480) : '17:00'}
+                                                    allowClear
+                                                    onChange={(val) => setSingleForm((prev) => ({
+                                                        ...prev,
+                                                        shiftEndTime: val,
+                                                    }))}
+                                                />
+                                            </div>
                                         </div>
                                     </div>
 

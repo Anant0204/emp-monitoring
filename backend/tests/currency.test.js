@@ -20,7 +20,8 @@ const fresh = () => ({
         { id: 'p1', organizationId: 'o1', billableRate: 5000, budget: 1000000 },
         { id: 'p2', organizationId: 'o1', billableRate: 0, budget: 0 }
     ],
-    invoices: [{ id: 'i1', organizationId: 'o1', amount: 50000, currency: 'INR' }],
+    invoices: [{ id: 'i1', organizationId: 'o1', amount: 50000, subtotal: 45000, taxAmount: 5000, discount: 0, currency: 'INR' }],
+    invoiceItems: [{ id: 'it1', invoiceId: 'i1', rate: 500, amount: 45000 }],
     timesheets: [
         { id: 't1', organizationId: 'o1', totalPay: 8000 },
         { id: 't2', organizationId: 'o1', totalPay: 0 }
@@ -44,6 +45,7 @@ const tx = {
     employee: table('employees'),
     project: table('projects'),
     invoice: table('invoices'),
+    invoiceItem: table('invoiceItems'),
     timesheet: table('timesheets'),
     currencyChange: {
         create: async ({ data }) => { db.changes.push({ id: 'c' + db.changes.length, createdAt: new Date(), ...data }); },
@@ -136,6 +138,7 @@ const check = (name, ok, extra) => { ok ? pass++ : fail++; console.log(ok ? 'PAS
     check("another organization's data is untouched", db.employees[3].dailyRate === 777);
     check('project bill rate and budget are converted', db.projects[0].billableRate === 60 && db.projects[0].budget === 12000 && db.projects[1].budget === 0);
     check('invoice amount and currency are converted', db.invoices[0].amount === 600 && db.invoices[0].currency === 'USD');
+    check('invoice subtotal, tax and item lines are converted too', db.invoices[0].subtotal === 540 && db.invoices[0].taxAmount === 60 && db.invoiceItems[0].rate === 6 && db.invoiceItems[0].amount === 540, db.invoiceItems);
     check('timesheet pay is converted', db.timesheets[0].totalPay === 96 && db.timesheets[1].totalPay === 0);
     check('the switch is logged with rate and counts', db.changes.length === 1 && db.changes[0].fromCurrency === 'INR' && db.changes[0].toCurrency === 'USD' && db.changes[0].rate === 0.012 && JSON.parse(db.changes[0].details).employees === 2, db.changes);
     check('a day of pay still adds up: 22 days at the new rate', Math.round(22 * db.employees[0].dailyRate * 100) / 100 === 264);
@@ -187,6 +190,7 @@ const check = (name, ok, extra) => { ok ? pass++ : fail++; console.log(ok ? 'PAS
     let created;
     require(path.join(root, 'config/db')).invoice = {
         findFirst: async () => null,
+        findMany: async () => [],
         create: async ({ data }) => { created = data; return data; }
     };
     await invoiceService.createInvoice('o1', { clientName: 'Acme', amount: 100, currency: 'EUR' });

@@ -191,9 +191,17 @@ const switchCurrency = async (organizationId, to, { expectedRate, admin = {} } =
             counts.projects++;
         }
 
-        const invoices = await tx.invoice.findMany({ where: { organizationId }, select: { id: true, amount: true } });
+        const invoices = await tx.invoice.findMany({ where: { organizationId }, select: { id: true, amount: true, subtotal: true, taxAmount: true, discount: true } });
         for (const i of invoices) {
-            await tx.invoice.update({ where: { id: i.id }, data: { amount: convert(i.amount), currency: toCode } });
+            await tx.invoice.update({
+                where: { id: i.id },
+                data: { amount: convert(i.amount), subtotal: convert(i.subtotal), taxAmount: convert(i.taxAmount), discount: convert(i.discount), currency: toCode }
+            });
+            // The lines of an invoice made from time (hours stay the same, rate and amount are converted)
+            const lines = await tx.invoiceItem.findMany({ where: { invoiceId: i.id }, select: { id: true, rate: true, amount: true } });
+            for (const line of lines) {
+                await tx.invoiceItem.update({ where: { id: line.id }, data: { rate: convert(line.rate), amount: convert(line.amount) } });
+            }
             counts.invoices++;
         }
 

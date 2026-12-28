@@ -242,10 +242,14 @@ model ProjectTimeLog {
   startTime   DateTime?
   taskId      String?
   windowTitle String?   @db.Text
+  // The invoice that already bills this time (empty = not billed yet)
+  invoiceId   String?
+  invoice     Invoice?  @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
   tasks       Task?     @relation(fields: [taskId], references: [id])
   employee    Employee  @relation(fields: [employeeId], references: [id], map: "ptl_employee_id_fkey")
   project     Project   @relation(fields: [projectId], references: [id], map: "ptl_project_id_fkey")
 
+  @@index([invoiceId], map: "project_time_logs_invoiceId_fkey")
   @@index([taskId], map: "project_time_logs_taskId_fkey")
   @@index([employeeId], map: "ptl_employee_id_fkey")
   @@index([projectId], map: "ptl_project_id_fkey")
@@ -738,9 +742,38 @@ model Invoice {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
   organization   Organization  @relation(fields: [organizationId], references: [id])
+  // Made from approved project time: amount stays the grand total, the rest explains how it was reached
+  projectId      String?
+  periodStart    DateTime?     @db.Date
+  periodEnd      DateTime?     @db.Date
+  subtotal       Float         @default(0)
+  taxPercent     Float         @default(0)
+  taxAmount      Float         @default(0)
+  discount       Float         @default(0)
+  sentAt         DateTime?
+  paidAt         DateTime?
+  paymentMethod  String?
+  paymentRef     String?
+  items          InvoiceItem[]
+  timeLogs       ProjectTimeLog[]
 
   @@index([organizationId], map: "invoices_organizationId_fkey")
   @@map("invoices")
+}
+
+model InvoiceItem {
+  id          String   @id @default(uuid())
+  invoiceId   String
+  employeeId  String?
+  description String
+  hours       Float    @default(0)
+  rate        Float    @default(0)
+  amount      Float    @default(0)
+  createdAt   DateTime @default(now())
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId], map: "invoice_items_invoiceId_fkey")
+  @@map("invoice_items")
 }
 
 model LiveActivity {

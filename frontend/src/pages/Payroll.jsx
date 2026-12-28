@@ -31,6 +31,7 @@ import { createPortal } from 'react-dom';
 import usePayrollStore from '../store/payrollStore';
 import { formatMoney, formatMoneyPlain, currencySymbol } from '../utils/currency';
 import { FilterDropdown } from '../components/FilterDropdown';
+import { InvoicesTab } from '../components/invoices/InvoicesTab';
 import { GlobalCalendar } from '../components/GlobalCalendar';
 import { useFilterStore } from '../store/filterStore';
 import { useRealTime } from '../hooks/RealTimeContext';
@@ -58,6 +59,9 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
 const cn = (...inputs) => twMerge(clsx(inputs));
+
+// Money still to come in: sent invoices that are not paid yet (a draft or a cancelled one is not owed)
+const isOutstanding = (invoice) => ['SENT', 'PENDING', 'OVERDUE'].includes(invoice.displayStatus || invoice.status);
 
 const StatCard = ({ title, value, subValue, icon: Icon, color, accentClass = "border-l-[#5E7D64]", trend }) => (
     <div className={cn("rounded-xl border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] bg-[#FBF9F5] dark:bg-[#252B20] p-2.5 shadow-warm-xs transition-all hover:border-[#B9955B]/60 hover:shadow-warm-md group flex flex-col justify-between", accentClass)}>
@@ -451,7 +455,7 @@ export function Payroll() {
             return {
                 totalPayroll: formatMoney(summary.totalPayroll),
                 avgHourly: formatMoney(summary.avgDailyRate || 0),
-                outstanding: formatMoney(storeInvoices.filter(i => i.status !== 'PAID').reduce((acc, i) => acc + (Number(i.amount) || 0), 0)),
+                outstanding: formatMoney(storeInvoices.filter(isOutstanding).reduce((acc, i) => acc + (Number(i.amount) || 0), 0)),
                 profit: formatMoney(summary.totalPayroll * 0.6)
             };
         }
@@ -459,7 +463,7 @@ export function Payroll() {
         const totalGross = payrollTimesheets.reduce((acc, p) => acc + (parseFloat(p.grossPayValue || p.grossPay) || 0), 0);
         const totalDays = payrollTimesheets.reduce((acc, p) => acc + (parseFloat(p.payableDays) || 0), 0);
         const avgRate = totalDays > 0 ? totalGross / totalDays : 0;
-        const totalOutstanding = storeInvoices.filter(i => i.status !== 'PAID').reduce((acc, i) => acc + (parseFloat(i.amount) || 0), 0);
+        const totalOutstanding = storeInvoices.filter(isOutstanding).reduce((acc, i) => acc + (parseFloat(i.amount) || 0), 0);
         const totalProfit = totalGross * 0.6; // Simple 60% markup simulation
 
         return {
@@ -523,7 +527,7 @@ export function Payroll() {
                 <div className="grid gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 animate-slide-up">
                     <StatCard title="Total Payroll" value={stats.totalPayroll} subValue="Next run: Feb 28" trend={summary?.trend || 5.2} icon={Banknote} color="bg-emerald-600 shadow-sm" accentClass="border-l-[#5E7D64]" />
                     <StatCard title="Avg Daily Rate" value={stats.avgHourly} subValue={`Across ${employees.length} Staff`} trend={summary?.avgRateTrend || 1.2} icon={Clock} color="bg-blue-600 shadow-sm" accentClass="border-l-blue-500" />
-                    <StatCard title="Outstanding Invoices" value={stats.outstanding} subValue={`${storeInvoices.filter(i => i.status !== 'PAID').length} Clients Pending`} trend={-8} icon={Receipt} color="bg-amber-500 shadow-sm" accentClass="border-l-[#B9955B]" />
+                    <StatCard title="Outstanding Invoices" value={stats.outstanding} subValue={`${storeInvoices.filter(isOutstanding).length} Invoices Pending`} trend={-8} icon={Receipt} color="bg-amber-500 shadow-sm" accentClass="border-l-[#B9955B]" />
                     <StatCard title="Net Profit est." value={stats.profit} subValue="Based on 60% Margin" trend={12} icon={TrendingUp} color="bg-purple-600 shadow-sm" accentClass="border-l-purple-500" />
                 </div>
             )}
@@ -728,49 +732,8 @@ export function Payroll() {
             )}
 
             {activeTab === 'invoices' && (
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fade-in">
-                    <div className="lg:col-span-2 rounded-[2rem] border border-slate-200 bg-white p-4 md:p-6 dark:border-slate-800 dark:bg-slate-900 shadow-sm">
-                        <h3 className="text-base md:text-lg font-bold mb-6">Recent Invoices</h3>
-                        <div className="space-y-3 md:space-y-4">
-                            {storeInvoices.map(inv => (
-                                <div key={inv.id} className="flex flex-row items-center justify-between p-3 md:p-4 rounded-xl border border-slate-100 dark:border-slate-800 hover:border-slate-300 transition-all bg-slate-50/50 dark:bg-slate-800/30 group">
-                                    <div className="flex items-center gap-3 md:gap-4 truncate">
-                                        <div className="h-10 w-10 md:h-10 md:w-10 shrink-0 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-400">
-                                            <FileText size={20} />
-                                        </div>
-                                        <div className="truncate">
-                                            <h4 className="font-bold text-sm md:text-base text-slate-900 dark:text-white truncate">{inv.clientName}</h4>
-                                            <p className="text-[10px] md:text-xs text-slate-500 font-medium">#{inv.invoiceNumber || inv.id} • {new Date(inv.issueDate || inv.date).toLocaleDateString()}</p>
-                                        </div>
-                                    </div>
-                                    <div className="text-right shrink-0 ml-4">
-                                        <p className="font-black text-sm md:text-base text-slate-900 dark:text-white">
-                                            {typeof inv.amount === 'string' ? inv.amount : formatMoney(inv.amount || 0)}
-                                        </p>
-                                        <p className={cn("text-[9px] md:text-[10px] font-bold uppercase tracking-wider",
-                                            inv.status === 'PAID' ? "text-emerald-500" :
-                                                inv.status === 'PENDING' ? "text-amber-500" :
-                                                    inv.status === 'SENT' ? "text-blue-500" : "text-slate-400"
-                                        )}>{inv.status}</p>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                        <button 
-                            onClick={() => setIsInvoiceModalOpen(true)}
-                            className="w-full mt-6 py-4 md:py-3 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-800 text-slate-400 font-bold hover:border-primary-500 hover:text-primary-600 transition-all flex items-center justify-center gap-2 text-xs md:text-sm"
-                        >
-                            <Plus size={18} /> Create New Invoice
-                        </button>
-                    </div>
-
-
-                </div>
+                <InvoicesTab invoices={storeInvoices} onReload={fetchInvoices} onManual={() => setIsInvoiceModalOpen(true)} />
             )}
-
-
-
-            
 
             {/* Create Invoice Modal */}
             {isInvoiceModalOpen && createPortal(

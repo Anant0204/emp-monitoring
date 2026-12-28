@@ -39,6 +39,7 @@ import { useOrganizationStore } from '../store/organizationStore';
 import { useRealTime } from '../hooks/RealTimeContext';
 import { AddEmployeeModal } from '../components/AddEmployeeModal';
 import { QuickAddDepartment } from '../components/QuickAddDepartment';
+import { ClockTimePicker, addMinutes24 } from '../components/attendance/ClockTimePicker';
 import { useToast } from '../context/ToastContext';
 import { subscribeStaffStatus } from '../utils/staffSync';
 import { clsx } from 'clsx';
@@ -586,19 +587,35 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
                         Shift Schedule (Optional)
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {[
-                            { label: 'Start Time', field: 'shiftStartTime' },
-                            { label: 'End Time', field: 'shiftEndTime' }
-                        ].map(({ label, field }) => (
-                            <div key={field}>
-                                <span className="text-[10px] font-semibold text-[#777367] dark:text-[#B8B3A7] px-1 block mb-1">{label}</span>
-                                <CompactTimeDropdown
-                                    value={formData[field] || ''}
-                                    onChange={(val) => setFormData({ ...formData, [field]: val })}
-                                    placeholder={`Select ${label}`}
-                                />
-                            </div>
-                        ))}
+                        <div>
+                            <span className="text-[10px] font-semibold text-[#777367] dark:text-[#B8B3A7] px-1 block mb-1">Start Time</span>
+                            <ClockTimePicker
+                                label="Start Time"
+                                value={formData.shiftStartTime || ''}
+                                placeholder="Select Start Time"
+                                defaultTime="09:00"
+                                allowClear
+                                onChange={(val) => setFormData((prev) => ({
+                                    ...prev,
+                                    shiftStartTime: val,
+                                    shiftEndTime: val ? addMinutes24(val, 480) : '',
+                                }))}
+                            />
+                        </div>
+                        <div>
+                            <span className="text-[10px] font-semibold text-[#777367] dark:text-[#B8B3A7] px-1 block mb-1">End Time</span>
+                            <ClockTimePicker
+                                label="End Time"
+                                value={formData.shiftEndTime || ''}
+                                placeholder="Select End Time"
+                                defaultTime={formData.shiftStartTime ? addMinutes24(formData.shiftStartTime, 480) : '17:00'}
+                                allowClear
+                                onChange={(val) => setFormData((prev) => ({
+                                    ...prev,
+                                    shiftEndTime: val,
+                                }))}
+                            />
+                        </div>
                     </div>
                 </div>
                 <div className="space-y-1.5">
