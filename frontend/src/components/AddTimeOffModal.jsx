@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import useAttendanceStore from '../store/attendanceStore';
 import { useRealTime } from '../hooks/RealTimeContext';
 
-const TIME_OFF_TYPES = ['Sick Leave', 'Annual Leave', 'Casual Leave', 'Maternity Leave', 'Paternity Leave', 'Unpaid Leave', 'Other'];
+const TIME_OFF_TYPES = ['Sick Leave', 'Paid Leave', 'Casual Leave', 'Maternity Leave', 'Paternity Leave', 'Unpaid Leave', 'Other'];
 const TIMEZONES = ['UTC', 'UTC+5:30 (IST)', 'UTC+8 (SGT)', 'UTC-5 (EST)', 'UTC-8 (PST)', 'UTC+1 (CET)', 'UTC+3 (MSK)'];
 
 export const AddTimeOffModal = ({ isOpen, onClose, onSave }) => {

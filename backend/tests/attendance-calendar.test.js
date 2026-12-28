@@ -20,6 +20,7 @@ const reset = () => { holidays = []; leaves = []; attendance = []; employeeWhere
 reset();
 
 stub('config/db', {
+    leaveQuota: { findMany: async () => [] },
     organization: { findUnique: async () => ({ timeZone: 'UTC', workDays }) },
     employee: {
         findMany: async ({ where }) => { employeeWheres.push(where); return people; },

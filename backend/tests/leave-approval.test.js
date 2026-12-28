@@ -27,6 +27,7 @@ const matches = (l, where = {}) => Object.entries(where).every(([k, v]) => {
     return v === undefined || l[k] === v;
 });
 stub('config/db', {
+    leaveQuota: { findMany: async () => [] },
     employee: { findUnique: async ({ where }) => people[where.id] || null },
     timeOff: {
         findFirst: async ({ where }) => { const l = leaves.find(x => matches(x, where)); return l ? withEmployee(l) : null; },

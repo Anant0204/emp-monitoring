@@ -39,6 +39,8 @@ const createTimeOffSchema = z.object({
     // A half day is for one date only, in the morning or the afternoon
     halfDay: z.boolean().optional().default(false),
     halfDayPeriod: z.enum(['AM', 'PM']).optional().nullable(),
+    // Admin / manager may go over the leave balance on purpose (ignored for employees)
+    allowOverBalance: z.boolean().optional(),
 }).passthrough().superRefine((data, ctx) => {
     if (!data.halfDay) return;
     if (String(data.startDate).slice(0, 10) !== String(data.endDate).slice(0, 10)) {
@@ -57,6 +59,7 @@ const updateTimeOffSchema = z.object({
     isPaid: z.boolean().optional(),
     halfDay: z.boolean().optional().default(false),
     halfDayPeriod: z.enum(['AM', 'PM']).optional().nullable(),
+    allowOverBalance: z.boolean().optional(),
 }).superRefine((data, ctx) => {
     if (!data.halfDay) return;
     if (String(data.startDate).slice(0, 10) !== String(data.endDate).slice(0, 10)) {

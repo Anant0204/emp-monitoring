@@ -3,6 +3,7 @@ const { getIO, updateSessionStatus } = require('../../socket/server');
 const { getDistance } = require('../../utils/geo');
 const { tzOffsetMinutes } = require('../../utils/orgTime');
 const attendanceLock = require('./attendanceLock.service');
+const leaveBalance = require('../leave-balance/leaveBalance.service');
 
 function getOrgCalendarDayBounds(now, timeZone) {
     let offsetMinutes = -now.getTimezoneOffset();
@@ -933,6 +934,15 @@ const attendanceService = {
         }
 
         const status = data.status === 'PENDING' ? 'PENDING' : 'APPROVED';
+
+        // Paid leave of a type with a quota needs enough balance (admin / manager can override on purpose)
+        await leaveBalance.assertBalance(
+            data.organizationId,
+            data.employeeId,
+            { timeOffType: data.timeOffType || data.type, startDate, endDate, halfDay: !!data.halfDay, isPaid: data.isPaid },
+            { allowOver: data.allowOverBalance === true }
+        );
+
         // Paid unless it was asked as unpaid, or the leave type itself says so (Unpaid Leave, LOP, Loss of Pay)
         const isPaid = typeof data.isPaid === 'boolean'
             ? data.isPaid
@@ -1041,6 +1051,14 @@ const attendanceService = {
         const isPaid = typeof data.isPaid === 'boolean'
             ? data.isPaid
             : (typeChanged ? !/unpaid|\blop\b|loss of pay/i.test(String(newType || '')) : existing.isPaid !== false);
+
+        // The edited leave must still fit the balance (its own old days are not counted twice)
+        await leaveBalance.assertBalance(
+            organizationId,
+            existing.employeeId,
+            { timeOffType: newType, startDate, endDate, halfDay: !!data.halfDay, isPaid, excludeId: timeOffId },
+            { allowOver: data.allowOverBalance === true }
+        );
 
         const updated = await prisma.timeOff.update({
             where: { id: timeOffId },

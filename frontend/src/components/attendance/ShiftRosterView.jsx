@@ -19,12 +19,13 @@ import {
 } from 'lucide-react';
 import rosterService from '../../services/rosterService';
 import attendanceService from '../../services/attendanceService';
+import leaveBalanceService from '../../services/leaveBalanceService';
 import { useAuthStore } from '../../store/authStore';
 import { useRealTime } from '../../hooks/RealTimeContext';
 import { toast } from '../../utils/toastManager';
 import { cn } from '../../utils/cn';
 
-const LEAVE_TYPES = ['Sick Leave', 'Annual Leave', 'Casual Leave', 'Maternity Leave', 'Paternity Leave', 'Unpaid Leave', 'Other'];
+const LEAVE_TYPES = ['Sick Leave', 'Paid Leave', 'Casual Leave', 'Maternity Leave', 'Paternity Leave', 'Unpaid Leave', 'Other'];
 
 // Popup placement: keep it inside the screen and let it scroll when it is taller than the space left
 const popupTop = (rect, wantedHeight) => Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - wantedHeight));
@@ -484,6 +485,9 @@ export function ShiftRosterView() {
     // Add-leave form inside the fill-week (calendar icon) popover
     const [fillLeave, setFillLeave] = useState({ open: false, editId: null, type: 'Casual Leave', startDate: '', endDate: '', half: false, period: 'AM', status: 'APPROVED' });
     const [savingFillLeave, setSavingFillLeave] = useState(false);
+    // Leave balance preview for the leave being filled in, and the admin's "add anyway" tick
+    const [fillBalance, setFillBalance] = useState(null);
+    const [fillAllowOver, setFillAllowOver] = useState(false);
     const [fillOffDays, setFillOffDays] = useState([]);
 
     // Copy week confirm modal
@@ -684,6 +688,37 @@ export function ShiftRosterView() {
         setFillLeave({ open: false, editId: null, type: 'Casual Leave', startDate: start, endDate: start, half: false, period: 'AM', status: 'APPROVED' });
     }, [fillTarget]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    // Show what this leave does to the employee's balance (works the same for a new leave and an edit)
+    useEffect(() => {
+        setFillAllowOver(false);
+        if (!fillTarget || !fillLeave.open || !fillLeave.startDate) {
+            setFillBalance(null);
+            return undefined;
+        }
+        const endDate = fillLeave.half ? fillLeave.startDate : (fillLeave.endDate || fillLeave.startDate);
+        if (endDate < fillLeave.startDate) {
+            setFillBalance(null);
+            return undefined;
+        }
+        let cancelled = false;
+        const timer = setTimeout(async () => {
+            try {
+                const res = await leaveBalanceService.check({
+                    employeeId: fillTarget.employeeId,
+                    timeOffType: fillLeave.type,
+                    startDate: fillLeave.startDate,
+                    endDate,
+                    halfDay: fillLeave.half,
+                    ...(fillLeave.editId ? { excludeId: fillLeave.editId } : {}),
+                });
+                if (!cancelled) setFillBalance(res?.data || null);
+            } catch {
+                if (!cancelled) setFillBalance(null);
+            }
+        }, 250);
+        return () => { cancelled = true; clearTimeout(timer); };
+    }, [fillTarget, fillLeave.open, fillLeave.type, fillLeave.startDate, fillLeave.endDate, fillLeave.half, fillLeave.editId]);
+
     const handleSaveFillLeave = async () => {
         if (!fillTarget || savingFillLeave) return;
         const startDate = fillLeave.startDate;
@@ -706,6 +741,7 @@ export function ShiftRosterView() {
                     timeOffType: fillLeave.type,
                     halfDay: fillLeave.half,
                     halfDayPeriod: fillLeave.half ? fillLeave.period : null,
+                    allowOverBalance: fillAllowOver,
                 });
                 toast.success('Leave updated');
             } else {
@@ -719,6 +755,7 @@ export function ShiftRosterView() {
                     halfDay: fillLeave.half,
                     halfDayPeriod: fillLeave.half ? fillLeave.period : null,
                     status: fillLeave.status,
+                    allowOverBalance: fillAllowOver,
                 });
                 toast.success(fillLeave.status === 'PENDING' ? 'Leave added as pending' : 'Leave added and approved');
             }
@@ -1139,7 +1176,7 @@ export function ShiftRosterView() {
                                                         title={`${approvedLeave.timeOffType} (approved)${shift ? ` - shift ${formatTime12(shift.startTime)} – ${formatTime12(shift.endTime)} not applicable` : ''}`}
                                                     >
                                                         <span className="text-[11px] font-bold text-sky-700 dark:text-sky-300">
-                                                            {approvedLeave.halfDay ? '½ ' : ''}{approvedLeave.isPaid === false ? 'UL' : 'PL'}
+                                                            {approvedLeave.halfDay ? '½ ' : ''}{approvedLeave.isPaid === false ? 'UL' : (/maternity/i.test(approvedLeave.timeOffType || '') ? 'ML' : 'PL')}
                                                         </span>
                                                     </div>
                                                 ) : shift ? (
@@ -1590,6 +1627,34 @@ export function ShiftRosterView() {
                                             </label>
                                         ))}
                                     </div>
+                                    {fillBalance?.applies && (
+                                        <div className={cn(
+                                            'rounded-xl px-2.5 py-1.5 text-[10px] font-semibold leading-snug',
+                                            fillBalance.over
+                                                ? 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300'
+                                                : 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300'
+                                        )}>
+                                            {fillBalance.leaveType}: {fillBalance.available} day(s) left. This leave uses {fillBalance.days}
+                                            {fillBalance.after < 0 ? ' - more than the balance.' : `, ${fillBalance.after} will be left.`}
+                                            {fillBalance.annual && (
+                                                <div>
+                                                    Annual total (all paid leave): {fillBalance.annual.available} day(s) left
+                                                    {fillBalance.annual.after < 0 ? ' - more than the balance.' : `, ${fillBalance.annual.after} will be left.`}
+                                                </div>
+                                            )}
+                                            {fillBalance.over && (
+                                                <label className="flex items-center gap-1.5 mt-1 cursor-pointer text-[#29291F] dark:text-[#F5F1E9]">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={fillAllowOver}
+                                                        onChange={(e) => setFillAllowOver(e.target.checked)}
+                                                        className="accent-[#B9955B]"
+                                                    />
+                                                    Add anyway (go over the balance)
+                                                </label>
+                                            )}
+                                        </div>
+                                    )}
                                     <button
                                         type="button"
                                         disabled={savingFillLeave}

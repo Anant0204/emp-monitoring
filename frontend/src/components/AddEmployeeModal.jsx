@@ -147,6 +147,7 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
         computerType: 'PERSONAL',
         role: 'EMPLOYEE',
         speciality: '',
+        gender: '',
         password: '',
         dailyRate: '',
         status: 'INVITED',
@@ -267,6 +268,7 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                     : null,
                 computerType: singleForm.computerType || 'PERSONAL',
                 speciality: singleForm.speciality ? singleForm.speciality.trim() : null,
+                gender: singleForm.gender || null,
                 role: singleForm.role || 'EMPLOYEE',
                 status: chosenStatus,
                 organizationId: resolvedOrgId
@@ -519,6 +521,7 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                             computerType: 'PERSONAL',
                                             role: 'EMPLOYEE',
                                             speciality: '',
+                                            gender: '',
                                             password: '',
                                             dailyRate: '',
                                             status: 'INVITED'
@@ -582,6 +585,23 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                                 onChange={(e) => setSingleForm({ ...singleForm, speciality: e.target.value })}
                                                 className={inputCls}
                                             />
+                                        </div>
+
+                                        <div className="space-y-1">
+                                            <label className={labelCls}>
+                                                Gender
+                                            </label>
+                                            <select
+                                                value={singleForm.gender}
+                                                onChange={(e) => setSingleForm({ ...singleForm, gender: e.target.value })}
+                                                className={inputCls}
+                                            >
+                                                <option value="">Select gender</option>
+                                                <option value="FEMALE">Female</option>
+                                                <option value="MALE">Male</option>
+                                                <option value="OTHER">Other</option>
+                                            </select>
+                                            <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] px-0.5">Needed for Maternity (female) and Paternity (male) leave.</p>
                                         </div>
 
                                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

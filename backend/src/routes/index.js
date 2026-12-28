@@ -33,6 +33,7 @@ const complianceReadinessRoutes = require('../modules/compliance-readiness/compl
 const integrationsRoutes = require('../modules/integrations/integrations.routes');
 const aiRoutes = require('../modules/ai/ai.routes');
 const rosterRoutes = require('../modules/roster/roster.routes');
+const leaveBalanceRoutes = require('../modules/leave-balance/leaveBalance.routes');
 const { successResponse } = require('../utils/response');
 
 // Routes
@@ -69,6 +70,7 @@ router.use('/compliance-readiness', complianceReadinessRoutes);
 router.use('/integrations', integrationsRoutes);
 router.use('/ai', aiRoutes);
 router.use('/roster', rosterRoutes);
+router.use('/leave-balance', leaveBalanceRoutes);
 
 router.get('/health', (req, res) => {
     return successResponse(res, null, 'Backend Running', 200);

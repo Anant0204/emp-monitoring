@@ -352,6 +352,7 @@ const inviteEmployee = async (data) => {
             trackingSettingId: trackingSetting?.id,
             role: data.role || 'EMPLOYEE',
             speciality: data.speciality ? String(data.speciality).trim() : null,
+            gender: data.gender || null,
             status,
             hourlyRate: (data.hourlyRate !== undefined && data.hourlyRate !== null) ? Number(data.hourlyRate) : 0,
             dailyRate: (data.dailyRate !== undefined && data.dailyRate !== null) ? Number(data.dailyRate) : 0,
@@ -438,6 +439,7 @@ const updateEmployee = async (id, data) => {
     if (employeeData.status !== undefined) updateData.status = employeeData.status;
     if (employeeData.role !== undefined) updateData.role = employeeData.role;
     if (employeeData.speciality !== undefined) updateData.speciality = employeeData.speciality ? String(employeeData.speciality).trim() : null;
+    if (employeeData.gender !== undefined) updateData.gender = employeeData.gender || null;
     if (employeeData.hourlyRate !== undefined) updateData.hourlyRate = employeeData.hourlyRate;
     if (employeeData.dailyRate !== undefined) updateData.dailyRate = employeeData.dailyRate;
     if (employeeData.avatar !== undefined) updateData.avatar = employeeData.avatar;

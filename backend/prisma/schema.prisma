@@ -87,6 +87,7 @@ model Organization {
   attendanceLocks         AttendanceLock[]
   attendanceSnapshots     AttendanceSnapshot[]
   shiftTemplates          ShiftTemplate[]
+  leaveQuotas             LeaveQuota[]
 
   @@map("organizations")
 }
@@ -127,6 +128,7 @@ model Employee {
   email              String              @unique
   role               Role                @default(EMPLOYEE)
   speciality         String?
+  gender             Gender?
   location           String?             @default("Remote")
   latitude           Float?
   longitude          Float?
@@ -170,6 +172,7 @@ model Employee {
   taskTimeLogs       TaskTimeLog[]
   tasks              Task[]
   timeOffs           TimeOff[]
+  leaveQuotas        LeaveQuota[]
   salaryStructures   SalaryStructure[]
   payslips           Payslip[]
   attendanceSnapshots AttendanceSnapshot[]
@@ -346,6 +349,26 @@ model Shift {
   @@index([employeeId], map: "shifts_employeeId_fkey")
   @@index([organizationId], map: "shifts_organizationId_fkey")
   @@map("shifts")
+}
+
+// Days of one leave type an employee gets per year (Jan - Dec).
+// employeeId null = company default for everyone; a value = that employee's own quota.
+model LeaveQuota {
+  id             String       @id @default(uuid())
+  organizationId String
+  employeeId     String?
+  leaveType      String
+  daysPerYear    Float
+  carryForward   Boolean      @default(true)
+  startYear      Int
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  employee       Employee?    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([employeeId])
+  @@map("leave_quotas")
 }
 
 model ShiftTemplate {
@@ -1124,6 +1147,12 @@ enum Role {
   ADMIN
   MANAGER
   EMPLOYEE
+}
+
+enum Gender {
+  FEMALE
+  MALE
+  OTHER
 }
 
 enum ActivityType {

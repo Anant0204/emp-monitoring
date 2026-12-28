@@ -312,6 +312,7 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
         email: '',
         role: 'EMPLOYEE',
         speciality: '',
+        gender: '',
         teamId: '',
         workMode: 'Remote',
         workZoneId: '',
@@ -355,6 +356,7 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
                 email: employee.email || '',
                 role: (employee.role || 'EMPLOYEE').toUpperCase(),
                 speciality: employee.speciality || '',
+                gender: employee.gender || '',
                 teamId: employee.teamId || '',
                 workMode: resolvedWorkMode,
                 workZoneId: employee.workZoneId || '',
@@ -387,6 +389,8 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
         if (!submitData.teamId || submitData.teamId === '') {
             submitData.teamId = null;
         }
+
+        submitData.gender = submitData.gender || null;
 
         // Work location assignment
         if (submitData.workMode === 'Remote') {
@@ -464,6 +468,20 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
                             <option value="DEACTIVATED" className="bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9]">Deactivated</option>
                         </select>
                     </div>
+                </div>
+                <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider px-1">Gender</label>
+                    <select
+                        value={formData.gender}
+                        onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
+                        className="w-full h-11 px-4 rounded-xl border border-[#E5DED2] dark:border-[#384232] bg-[#F5F1E9] dark:bg-[#1E2419] text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] outline-none focus:border-[#B9955B] transition-all"
+                    >
+                        <option value="">Not set</option>
+                        <option value="FEMALE">Female</option>
+                        <option value="MALE">Male</option>
+                        <option value="OTHER">Other</option>
+                    </select>
+                    <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] px-1">Needed for Maternity (female) and Paternity (male) leave.</p>
                 </div>
                 <div className="space-y-1.5">
                     <label className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider px-1">Speciality</label>

@@ -6,9 +6,10 @@ import { useAuthStore } from '../../store/authStore';
 import { useRealTime } from '../../hooks/RealTimeContext';
 import { toast } from '../../utils/toastManager';
 import { cn } from '../../utils/cn';
+import { LeaveBalancePanel } from './LeaveBalancePanel';
 
 const UNPAID_TYPE = 'Unpaid Leave';
-const LEAVE_TYPES = ['Sick Leave', 'Annual Leave', 'Casual Leave', 'Maternity Leave', 'Paternity Leave', UNPAID_TYPE, 'Other'];
+const LEAVE_TYPES = ['Sick Leave', 'Paid Leave', 'Casual Leave', 'Maternity Leave', 'Paternity Leave', UNPAID_TYPE, 'Other'];
 
 const STATUS_STYLE = {
     PENDING: 'bg-[#FAF0E1] text-[#C98A3C] border-[#E8D4B8] dark:bg-[#2C2415] dark:text-[#E5B56D] dark:border-[#5C4A28]',
@@ -97,6 +98,7 @@ export function LeaveRequestsView() {
 
     return (
         <div className="space-y-5">
+            <LeaveBalancePanel />
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                     {['ALL', 'PENDING', 'APPROVED', 'REJECTED'].map(s => (

@@ -323,7 +323,8 @@ const attendanceController = {
                 status = 'PENDING';
             }
 
-            const data = { ...parsed.data, employeeId: targetEmployeeId, organizationId, status };
+            // Only an admin / manager may go over the leave balance; an employee never can
+            const data = { ...parsed.data, employeeId: targetEmployeeId, organizationId, status, allowOverBalance: role !== 'EMPLOYEE' && parsed.data.allowOverBalance === true };
             if (status === 'APPROVED') {
                 data.reviewedById = currentEmployeeId || null;
                 data.reviewedByName = await reviewerName(currentEmployeeId);
@@ -373,7 +374,7 @@ const attendanceController = {
                 return errorResponse(res, 'Access denied', 403);
             }
 
-            const updated = await attendanceService.updateTimeOff(organizationId, req.params.id, parsed.data);
+            const updated = await attendanceService.updateTimeOff(organizationId, req.params.id, { ...parsed.data, allowOverBalance: parsed.data.allowOverBalance === true });
             return successResponse(res, updated, 'Leave updated');
         } catch (error) {
             const status = error.statusCode || 400;
