@@ -23,6 +23,7 @@ const matches = (l, where = {}) => Object.entries(where).every(([k, v]) => {
     if (k === 'startDate') return !v.lte || l.startDate <= v.lte;
     if (k === 'endDate') return !v.gte || l.endDate >= v.gte;
     if (k === 'status' && v && v.in) return v.in.includes(l.status);
+    if (v && typeof v === 'object' && 'not' in v) return l[k] !== v.not;
     return v === undefined || l[k] === v;
 });
 stub('config/db', {
@@ -31,6 +32,7 @@ stub('config/db', {
         findFirst: async ({ where }) => { const l = leaves.find(x => matches(x, where)); return l ? withEmployee(l) : null; },
         findMany: async ({ where }) => leaves.filter(x => matches(x, where)).map(withEmployee),
         create: async ({ data }) => { const l = { id: 'L' + (++seq), ...data }; leaves.push(l); return withEmployee(l); },
+        update: async ({ where, data }) => { const l = leaves.find(x => x.id === where.id); Object.assign(l, data); return withEmployee(l); },
         updateMany: async ({ where, data }) => { const hit = leaves.filter(x => matches(x, where)); hit.forEach(l => Object.assign(l, data)); return { count: hit.length }; },
         deleteMany: async ({ where }) => { const hit = leaves.filter(x => matches(x, where)); leaves = leaves.filter(x => !hit.includes(x)); return { count: hit.length }; }
     },
@@ -81,6 +83,43 @@ const check = (name, ok, extra) => { ok ? pass++ : fail++; console.log(ok ? 'PAS
     check("admin adding a manager's leave is approved at once", r.code === 200 && r.data.status === 'APPROVED', r);
     r = await apply('A', { employeeId: 'GONE', startDate: '2026-06-01', endDate: '2026-06-01' });
     check('deactivated employee cannot get leave', r.code === 403, r);
+
+    // --- admin / manager entering leave as pending (roster) ---
+    reset();
+    r = await apply('A', { employeeId: 'E1', status: 'PENDING', startDate: '2026-07-01', endDate: '2026-07-01' });
+    check('admin can keep leave PENDING for an employee', r.code === 200 && r.data.status === 'PENDING' && r.data.reviewedById === null, r);
+    r = await apply('M', { employeeId: 'E1', status: 'PENDING', startDate: '2026-07-02', endDate: '2026-07-02' });
+    check('manager can keep own-team leave PENDING', r.code === 200 && r.data.status === 'PENDING', r);
+    r = await apply('A', { employeeId: 'E1', status: 'APPROVED', startDate: '2026-07-03', endDate: '2026-07-03' });
+    check('admin APPROVED is still approved at once', r.code === 200 && r.data.status === 'APPROVED', r);
+
+    // --- editing a leave (half day -> full day) ---
+    reset();
+    await apply('A', { employeeId: 'E1', startDate: '2026-08-03', endDate: '2026-08-03', halfDay: true, halfDayPeriod: 'AM' });
+    await apply('A', { employeeId: 'E1', startDate: '2026-08-10', endDate: '2026-08-10' });
+    const half = leaves[0];
+    r = await call('updateTimeOff', 'A', { params: { id: half.id }, body: { startDate: '2026-08-03', endDate: '2026-08-03', halfDay: false, timeOffType: 'Sick Leave' } });
+    check('admin edits a half day leave into a full day', r.code === 200 && leaves[0].halfDay === false && leaves[0].halfDayPeriod === null && leaves[0].status === 'APPROVED', r);
+    r = await call('updateTimeOff', 'A', { params: { id: half.id }, body: { startDate: '2026-08-03', endDate: '2026-08-05', halfDay: false } });
+    check('edit can extend the dates', r.code === 200 && leaves[0].singleDay === false, r);
+    r = await call('updateTimeOff', 'A', { params: { id: half.id }, body: { startDate: '2026-08-09', endDate: '2026-08-10', halfDay: false } });
+    check('edit overlapping another leave of the same employee is refused', r.code === 409, r);
+    r = await call('updateTimeOff', 'A', { params: { id: half.id }, body: { startDate: '2026-08-05', endDate: '2026-08-03', halfDay: false } });
+    check('edit with end before start is refused', r.code === 400, r);
+    r = await call('updateTimeOff', 'A', { params: { id: half.id }, body: { startDate: '2026-08-03', endDate: '2026-08-04', halfDay: true, halfDayPeriod: 'AM' } });
+    check('half day edit must be a single date', r.code === 400, r);
+    r = await call('updateTimeOff', 'E1', { params: { id: half.id }, body: { startDate: '2026-08-03', endDate: '2026-08-03', halfDay: false } });
+    check('employee cannot edit leave (403)', r.code === 403, r);
+    r = await call('updateTimeOff', 'M', { params: { id: half.id }, body: { startDate: '2026-08-03', endDate: '2026-08-03', halfDay: false } });
+    check('manager can edit own team employee leave', r.code === 200, r);
+    leaves.push({ id: 'LX', employeeId: 'E2', organizationId: 'o1', status: 'APPROVED', startDate: new Date('2026-09-01'), endDate: new Date('2026-09-01'), timeOffType: 'Casual Leave', isPaid: true });
+    r = await call('updateTimeOff', 'M', { params: { id: 'LX' }, body: { startDate: '2026-09-01', endDate: '2026-09-01', halfDay: false } });
+    check('manager cannot edit another team leave (403)', r.code === 403, r);
+    r = await call('updateTimeOff', 'A', { params: { id: 'nope' }, body: { startDate: '2026-09-01', endDate: '2026-09-01' } });
+    check('edit unknown leave (404)', r.code === 404, r);
+    leaves.find((l) => l.id === 'LX').status = 'REJECTED';
+    r = await call('updateTimeOff', 'A', { params: { id: 'LX' }, body: { startDate: '2026-09-01', endDate: '2026-09-01' } });
+    check('rejected leave cannot be edited (409)', r.code === 409, r);
 
     // --- deciding ---
     reset();

@@ -16,6 +16,7 @@ router.get('/shifts', access(), attendanceController.getShifts);
 router.post('/shifts', roleMiddleware(['ADMIN', 'MANAGER']), access(), attendanceController.createShift);
 router.get('/time-off', access(), attendanceController.getTimeOffs);
 router.post('/time-off', access(), attendanceController.createTimeOff);
+router.put('/time-off/:id', roleMiddleware(['ADMIN', 'MANAGER']), access(), attendanceController.updateTimeOff);
 router.patch('/time-off/:id/review', roleMiddleware(['ADMIN', 'MANAGER']), access(), attendanceController.reviewTimeOff);
 router.delete('/time-off/:id', access(), attendanceController.cancelTimeOff);
 router.get('/monthly', access(), attendanceController.getMonthlyAttendance);

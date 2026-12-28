@@ -75,6 +75,11 @@ const attendanceService = {
         return res.data;
     },
 
+    updateTimeOff: async (id, data) => {
+        const res = await apiClient.put(`/attendance/time-off/${id}`, data);
+        return res.data;
+    },
+
     reviewTimeOff: async (id, data) => {
         const res = await apiClient.patch(`/attendance/time-off/${id}/review`, data);
         return res.data;

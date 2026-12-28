@@ -39,6 +39,7 @@ import { WeeklyTimesheetsView } from '../components/timesheets/WeeklyTimesheetsV
 import { ApprovalsQueueView } from '../components/timesheets/ApprovalsQueueView';
 import { MonthlyAttendanceView } from '../components/attendance/MonthlyAttendanceView';
 import { HolidayCalendarView } from '../components/attendance/HolidayCalendarView';
+import { ShiftRosterView } from '../components/attendance/ShiftRosterView';
 import { PageBar, PAGE_SIZE } from '../components/attendance/PageBar';
 
 const isDayAttended = (t, dayStr) => {
@@ -59,7 +60,7 @@ const isDayAttended = (t, dayStr) => {
 export function TimeAndAttendance() {
     const { employees } = useRealTime();
     const { role } = useAuthStore();
-    const [activeTab, setActiveTab] = useState('Monthly Attendance');
+    const [activeTab, setActiveTab] = useState('Shift Roster');
     // Monthly Attendance has the month table and the daily log (clock in/out and GPS); Timesheets has the weekly sheets and the approvals queue
     const [attView, setAttView] = useState('Month');
     const [tsView, setTsView] = useState('Weekly');
@@ -247,7 +248,7 @@ export function TimeAndAttendance() {
                     <p className="text-xs font-medium text-[#777367] dark:text-[#B8B3A7] mt-0.5">Monthly attendance, leave, holidays and timesheets</p>
                 </div>
                 <div className="flex items-center gap-3">
-                    {(role === 'ADMIN' || role === 'MANAGER') && (
+                    {activeTab === 'Monthly Attendance' && (role === 'ADMIN' || role === 'MANAGER') && (
                         <button
                             onClick={() => { setManualTarget(null); setIsManualTimeModalOpen(true); }}
                             className="flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#B9955B] hover:bg-[#A17D45] text-white font-semibold text-[11px] tracking-wider shadow-warm-xs transition-all cursor-pointer active:scale-95"
@@ -263,6 +264,7 @@ export function TimeAndAttendance() {
             <div className="overflow-x-auto mb-5">
                 <div className="flex items-center gap-8 border-b border-[#E5DED2] dark:border-[#384232] min-w-max">
                     {[
+                        'Shift Roster',
                         'Monthly Attendance',
                         ...(role === 'ADMIN' || role === 'MANAGER' ? ['Timesheets'] : []),
                         ...(role === 'EMPLOYEE' ? ['My Timesheet'] : []),
@@ -340,6 +342,11 @@ export function TimeAndAttendance() {
             {/* Holiday Calendar: holidays and the working days of the week */}
             {activeTab === 'Holiday Calendar' && (
                 <HolidayCalendarView />
+            )}
+
+            {/* Shift Roster: weekly shift schedule */}
+            {activeTab === 'Shift Roster' && (
+                <ShiftRosterView />
             )}
 
             {/* Filter Hub (For Daily Attendance & Matrix) */}

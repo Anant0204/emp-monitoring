@@ -1,6 +1,7 @@
 const prisma = require('../../config/db');
 const { getIO, updateSessionStatus } = require('../../socket/server');
 const { getDistance } = require('../../utils/geo');
+const { tzOffsetMinutes } = require('../../utils/orgTime');
 const attendanceLock = require('./attendanceLock.service');
 
 function getOrgCalendarDayBounds(now, timeZone) {
@@ -178,16 +179,19 @@ const attendanceService = {
             if (lErr.statusCode === 409) throw lErr;
         }
 
-        // Get employee's shift for today or overnight shift starting yesterday
-        const yesterday = new Date(today);
-        yesterday.setDate(yesterday.getDate() - 1);
+        // Get employee's shift for today or overnight shift starting yesterday (in org timezone)
+        const todayDate = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate(), 0, 0, 0, 0));
+        const yesterdayDate = new Date(todayDate.getTime() - 86400000);
+        const todayKeyStr = todayDate.toISOString().slice(0, 10);
+        const yesterdayKeyStr = yesterdayDate.toISOString().slice(0, 10);
+        const orgOffsetMin = tzOffsetMinutes(org?.timeZone, now);
 
         const shift = await prisma.shift.findFirst({
             where: {
                 employeeId,
                 OR: [
-                    { date: today },
-                    { date: yesterday }
+                    { date: todayDate },
+                    { date: yesterdayDate }
                 ]
             },
             orderBy: { date: 'desc' }
@@ -199,15 +203,16 @@ const attendanceService = {
             const [eHour, eMin] = shift.endTime.split(':').map(Number);
             const isOvernight = sHour > eHour || (sHour === eHour && sMin > eMin);
 
-            const shiftStartTime = new Date(shift.date);
-            shiftStartTime.setHours(sHour, sMin, 0, 0);
+            const sDate = new Date(shift.date);
+            const shiftStartMs = Date.UTC(sDate.getUTCFullYear(), sDate.getUTCMonth(), sDate.getUTCDate(), sHour, sMin, 0, 0) - orgOffsetMin * 60000;
+            const shiftDateKey = sDate.toISOString().slice(0, 10);
 
-            if (isOvernight && shift.date.toISOString().slice(0, 10) === yesterday.toISOString().slice(0, 10)) {
-                if (now > shiftStartTime) {
+            if (isOvernight && shiftDateKey === yesterdayKeyStr) {
+                if (now.getTime() > shiftStartMs) {
                     late = true;
                 }
-            } else if (!isOvernight && shift.date.toISOString().slice(0, 10) === today.toISOString().slice(0, 10)) {
-                if (now > shiftStartTime) {
+            } else if (!isOvernight && shiftDateKey === todayKeyStr) {
+                if (now.getTime() > shiftStartMs) {
                     late = true;
                 }
             }
@@ -985,6 +990,84 @@ const attendanceService = {
         } catch (ne) {
             console.error('[AttendanceService] Notification create error on leave:', ne.message);
         }
+    },
+
+    // Edit an existing leave (dates, type, full / half day). Who may edit is checked by the controller.
+    updateTimeOff: async (organizationId, timeOffId, data) => {
+        const existing = await prisma.timeOff.findFirst({
+            where: { id: timeOffId, organizationId },
+            include: { employee: { select: { fullName: true, role: true, teamId: true } } }
+        });
+        if (!existing) {
+            const err = new Error('Leave not found');
+            err.statusCode = 404;
+            throw err;
+        }
+        if (existing.status === 'REJECTED') {
+            const err = new Error('A rejected leave cannot be edited');
+            err.statusCode = 409;
+            throw err;
+        }
+
+        const startDate = new Date(data.startDate);
+        const endDate = new Date(data.endDate);
+        if (endDate < startDate) {
+            const err = new Error('End date cannot be before the start date');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        // Both the old and the new dates must be in open months (pay and attendance depend on leave)
+        await attendanceLock.assertRangeOpen(organizationId, existing.startDate, existing.endDate, existing.employeeId);
+        await attendanceLock.assertRangeOpen(organizationId, startDate, endDate, existing.employeeId);
+
+        const overlap = await prisma.timeOff.findFirst({
+            where: {
+                id: { not: timeOffId },
+                employeeId: existing.employeeId,
+                status: { in: ['PENDING', 'APPROVED'] },
+                startDate: { lte: endDate },
+                endDate: { gte: startDate }
+            }
+        });
+        if (overlap) {
+            const err = new Error('This employee already has a leave request for these dates');
+            err.statusCode = 409;
+            throw err;
+        }
+
+        const newType = data.timeOffType || existing.timeOffType || null;
+        const typeChanged = Boolean(data.timeOffType) && data.timeOffType !== existing.timeOffType;
+        const isPaid = typeof data.isPaid === 'boolean'
+            ? data.isPaid
+            : (typeChanged ? !/unpaid|\blop\b|loss of pay/i.test(String(newType || '')) : existing.isPaid !== false);
+
+        const updated = await prisma.timeOff.update({
+            where: { id: timeOffId },
+            data: {
+                startDate,
+                endDate,
+                timeOffType: newType,
+                singleDay: startDate.getTime() === endDate.getTime(),
+                isPaid,
+                halfDay: !!data.halfDay,
+                halfDayPeriod: data.halfDay ? data.halfDayPeriod || null : null
+            },
+            include: { employee: { select: { fullName: true, role: true, teamId: true } } }
+        });
+
+        await attendanceService.notifyLeave(
+            updated,
+            'Leave updated',
+            `${existing.employee?.fullName || 'Employee'}'s leave was updated to ${formatLeaveDates(updated)}${updated.halfDay ? ' (half day)' : ''}.`,
+            'info'
+        );
+
+        const io = getIO();
+        if (io) {
+            io.to(`org_${organizationId}`).emit('attendance:update', { employeeId: existing.employeeId, type: 'time-off-update' });
+        }
+        return updated;
     },
 
     // Approve or reject a pending leave. Who may decide is checked by the controller.

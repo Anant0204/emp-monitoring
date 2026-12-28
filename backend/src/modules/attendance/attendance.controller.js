@@ -6,6 +6,7 @@ const {
     addManualTimeSchema,
     createShiftSchema,
     createTimeOffSchema,
+    updateTimeOffSchema,
     reviewTimeOffSchema,
     holidaySchema,
     holidayUpdateSchema,
@@ -317,6 +318,11 @@ const attendanceController = {
                 status = 'APPROVED';
             }
 
+            // Admin / manager entering leave for someone else (e.g. from the roster) may ask to keep it pending
+            if (status === 'APPROVED' && parsed.data.status === 'PENDING') {
+                status = 'PENDING';
+            }
+
             const data = { ...parsed.data, employeeId: targetEmployeeId, organizationId, status };
             if (status === 'APPROVED') {
                 data.reviewedById = currentEmployeeId || null;
@@ -328,6 +334,47 @@ const attendanceController = {
                 timeOff,
                 status === 'PENDING' ? 'Leave request sent for approval' : 'Time off added successfully'
             );
+        } catch (error) {
+            const status = error.statusCode || 400;
+            return errorResponse(res, error.message, status);
+        }
+    },
+
+    // Edit a leave (e.g. half day -> full day). Admin: any leave. Manager: only an employee of their own team, never their own.
+    updateTimeOff: async (req, res) => {
+        try {
+            const organizationId = await getOrganizationId(req);
+            const { role, employeeId: currentEmployeeId, teamId } = req.user;
+
+            const parsed = updateTimeOffSchema.safeParse(req.body);
+            if (!parsed.success) {
+                return errorResponse(res, formatZodError(parsed.error), 400);
+            }
+
+            const leave = await prisma.timeOff.findFirst({
+                where: { id: req.params.id, organizationId },
+                include: { employee: { select: { role: true, teamId: true } } }
+            });
+            if (!leave) {
+                return errorResponse(res, 'Leave not found', 404);
+            }
+
+            if (role === 'MANAGER') {
+                if (leave.employeeId === currentEmployeeId) {
+                    return errorResponse(res, 'You cannot edit your own leave. Ask an admin.', 403);
+                }
+                if (leave.employee?.role !== 'EMPLOYEE') {
+                    return errorResponse(res, "Only an admin can edit a manager's leave", 403);
+                }
+                if (!teamId || leave.employee?.teamId !== teamId) {
+                    return errorResponse(res, 'Access denied: Employee is outside your team', 403);
+                }
+            } else if (role !== 'ADMIN') {
+                return errorResponse(res, 'Access denied', 403);
+            }
+
+            const updated = await attendanceService.updateTimeOff(organizationId, req.params.id, parsed.data);
+            return successResponse(res, updated, 'Leave updated');
         } catch (error) {
             const status = error.statusCode || 400;
             return errorResponse(res, error.message, status);

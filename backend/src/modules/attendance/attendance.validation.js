@@ -49,6 +49,24 @@ const createTimeOffSchema = z.object({
     }
 });
 
+// Edit an existing leave (dates, type, full or half day). Status is not changed here.
+const updateTimeOffSchema = z.object({
+    startDate: validDateString('Start date'),
+    endDate: validDateString('End date'),
+    timeOffType: z.string().optional().nullable(),
+    isPaid: z.boolean().optional(),
+    halfDay: z.boolean().optional().default(false),
+    halfDayPeriod: z.enum(['AM', 'PM']).optional().nullable(),
+}).superRefine((data, ctx) => {
+    if (!data.halfDay) return;
+    if (String(data.startDate).slice(0, 10) !== String(data.endDate).slice(0, 10)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['halfDay'], message: 'A half day leave must be for a single date' });
+    }
+    if (!data.halfDayPeriod) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['halfDayPeriod'], message: 'Choose the morning (AM) or the afternoon (PM) for a half day' });
+    }
+});
+
 const reviewTimeOffSchema = z.object({
     decision: z.enum(['APPROVED', 'REJECTED']),
     note: z.string().max(500).optional().nullable(),
@@ -82,6 +100,7 @@ module.exports = {
     addManualTimeSchema,
     createShiftSchema,
     createTimeOffSchema,
+    updateTimeOffSchema,
     reviewTimeOffSchema,
     holidaySchema,
     holidayUpdateSchema,
