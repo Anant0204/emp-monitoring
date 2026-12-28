@@ -43,6 +43,7 @@ const formatDayHeader = (ymd) => {
     const d = new Date(`${ymd}T00:00:00Z`);
     return {
         weekday: d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }),
+        weekdayLong: d.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }),
         dayNum: d.toLocaleDateString('en-US', { day: '2-digit', timeZone: 'UTC' }),
         dateMonth: d.toLocaleDateString('en-US', { day: '2-digit', month: 'short', timeZone: 'UTC' }),
         full: d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }),
@@ -103,6 +104,75 @@ const mondayOfKey = (ymd) => {
     d.setUTCDate(d.getUTCDate() - shift);
     return d.toISOString().slice(0, 10);
 };
+
+function HeaderFilterDropdown({ label, value, options, onChange }) {
+    const [open, setOpen] = useState(false);
+    const [rect, setRect] = useState(null);
+    const isActive = value !== 'ALL';
+
+    return (
+        <>
+            <div className="flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#29291F] dark:text-[#F5F1E9]">
+                    {label}
+                </span>
+                <button
+                    type="button"
+                    onClick={(e) => {
+                        setRect(e.currentTarget.getBoundingClientRect());
+                        setOpen((o) => !o);
+                    }}
+                    className={cn(
+                        'h-5 w-5 rounded-md flex items-center justify-center transition-colors cursor-pointer shrink-0',
+                        isActive
+                            ? 'bg-[#B9955B] text-white'
+                            : 'text-[#777367] dark:text-[#B8B3A7] hover:bg-[#E5DED2]/70 dark:hover:bg-[#323B2D]'
+                    )}
+                    title={isActive ? `Filtered: ${value}` : `Filter by ${label}`}
+                    aria-label={`Filter by ${label}`}
+                >
+                    <ChevronDown size={13} />
+                </button>
+            </div>
+
+            {open && rect && createPortal(
+                <div className="fixed inset-0 z-50" onClick={() => setOpen(false)}>
+                    <div
+                        className="fixed w-40 rounded-xl bg-[#FBF9F5] dark:bg-[#252B20] border border-[#E5DED2] dark:border-[#384232] shadow-2xl p-1.5 space-y-0.5 max-h-60 overflow-y-auto"
+                        style={{
+                            top: Math.min(rect.bottom + 6, window.innerHeight - 240),
+                            left: Math.min(rect.left - 120, window.innerWidth - 170),
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {options.map((opt) => {
+                            const selected = value === opt.value;
+                            return (
+                                <button
+                                    key={opt.value}
+                                    type="button"
+                                    onClick={() => {
+                                        onChange(opt.value);
+                                        setOpen(false);
+                                    }}
+                                    className={cn(
+                                        'w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-between cursor-pointer transition-colors',
+                                        selected
+                                            ? 'bg-[#30382B] text-[#FDFBF7]'
+                                            : 'text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#F5F1E9] dark:hover:bg-[#1E2419]'
+                                    )}
+                                >
+                                    <span>{opt.label}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>,
+                document.body
+            )}
+        </>
+    );
+}
 
 function WeekCalendarPicker({ weekStart, todayKey, label, onSelectWeek }) {
     const [open, setOpen] = useState(false);
@@ -397,6 +467,8 @@ export function ShiftRosterView() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [search, setSearch] = useState('');
+    const [shiftFilter, setShiftFilter] = useState('ALL');
+    const [weekOffFilter, setWeekOffFilter] = useState('ALL');
 
     // Cell popover: { employeeId, employeeName, date, currentShift, rect }
     const [activeCell, setActiveCell] = useState(null);
@@ -496,16 +568,51 @@ export function ShiftRosterView() {
         return m;
     }, [templates]);
 
+    // Shift label (Morning / Mid / Night...) and off / leave days for one employee in the visible week
+    const getWeekSummary = useCallback((empId) => {
+        const weekDays = roster?.days || [];
+        const names = new Map();
+        let shiftCount = 0;
+        const offDays = [];
+        const leaveDays = [];
+        weekDays.forEach((day) => {
+            const shift = shiftMap.get(`${empId}:${day.date}`);
+            const hdr = formatDayHeader(day.date);
+            if (shift) {
+                shiftCount += 1;
+                const tpl = templateByTime.get(`${shift.startTime}-${shift.endTime}`);
+                const key = tpl?.name || 'Custom';
+                if (!names.has(key)) names.set(key, tpl?.color || '#30382B');
+            } else if (leaveMap.get(`${empId}:${day.date}`)) {
+                leaveDays.push(leaveMap.get(`${empId}:${day.date}`).status === 'PENDING' ? `${hdr.weekday} (pending)` : hdr.weekday);
+            } else if (!day.holiday) {
+                offDays.push(hdr.weekdayLong);
+            }
+        });
+        return { shiftCount, names: Array.from(names.entries()), offDays, leaveDays };
+    }, [roster?.days, shiftMap, templateByTime, leaveMap]);
+
     const filteredEmployees = useMemo(() => {
         const list = roster?.employees || [];
         const q = search.trim().toLowerCase();
-        if (!q) return list;
-        return list.filter(
-            (e) =>
-                (e.fullName || '').toLowerCase().includes(q) ||
-                (e.teamName || '').toLowerCase().includes(q)
-        );
-    }, [roster, search]);
+        return list.filter((e) => {
+            if (q && !(e.fullName || '').toLowerCase().includes(q) && !(e.teamName || '').toLowerCase().includes(q)) {
+                return false;
+            }
+            if (shiftFilter !== 'ALL' || weekOffFilter !== 'ALL') {
+                const summary = getWeekSummary(e.id);
+                if (shiftFilter === 'UNASSIGNED' && summary.shiftCount !== 0) return false;
+                if (shiftFilter !== 'ALL' && shiftFilter !== 'UNASSIGNED' && !summary.names.some(([name]) => name === shiftFilter)) {
+                    return false;
+                }
+                if (weekOffFilter === 'NONE' && (summary.shiftCount === 0 || summary.offDays.length > 0)) return false;
+                if (weekOffFilter !== 'ALL' && weekOffFilter !== 'NONE' && (summary.shiftCount === 0 || !summary.offDays.includes(weekOffFilter))) {
+                    return false;
+                }
+            }
+            return true;
+        });
+    }, [roster, search, shiftFilter, weekOffFilter, getWeekSummary]);
 
     const handleAssignCell = async (templateId) => {
         if (!activeCell || savingCell) return;
@@ -647,29 +754,6 @@ export function ShiftRosterView() {
         } finally {
             setFillingWeek(false);
         }
-    };
-
-    // Shift label (Morning / Mid / Night...) and off / leave days for one employee in the visible week
-    const getWeekSummary = (empId) => {
-        const names = new Map();
-        let shiftCount = 0;
-        const offDays = [];
-        const leaveDays = [];
-        days.forEach((day) => {
-            const shift = shiftMap.get(`${empId}:${day.date}`);
-            const short = formatDayHeader(day.date).weekday;
-            if (shift) {
-                shiftCount += 1;
-                const tpl = templateByTime.get(`${shift.startTime}-${shift.endTime}`);
-                const key = tpl?.name || 'Custom';
-                if (!names.has(key)) names.set(key, tpl?.color || '#30382B');
-            } else if (leaveMap.get(`${empId}:${day.date}`)) {
-                leaveDays.push(leaveMap.get(`${empId}:${day.date}`).status === 'PENDING' ? `${short} (pending)` : short);
-            } else if (!day.holiday) {
-                offDays.push(short);
-            }
-        });
-        return { shiftCount, names: Array.from(names.entries()), offDays, leaveDays };
     };
 
     const handleCopyLastWeek = async () => {
@@ -920,7 +1004,7 @@ export function ShiftRosterView() {
                         </div>
                     )}
                 </div>
-            ) : filteredEmployees.length === 0 ? (
+            ) : (roster?.employees || []).length === 0 ? (
                 <div className="rounded-2xl border border-[#E5DED2] dark:border-[#384232] bg-[#FBF9F5] dark:bg-[#252B20] py-12 text-center text-xs text-[#777367]">
                     No employees found for this roster view.
                 </div>
@@ -961,16 +1045,40 @@ export function ShiftRosterView() {
                                         </th>
                                     );
                                 })}
-                                <th className="text-left px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#29291F] dark:text-[#F5F1E9] w-24 border-r border-[#E5DED2] dark:border-[#384232]">
-                                    Shift
+                                <th className="text-left px-3 py-1.5 min-w-[115px] border-r border-[#E5DED2] dark:border-[#384232]">
+                                    <HeaderFilterDropdown
+                                        label="Shift"
+                                        value={shiftFilter}
+                                        onChange={setShiftFilter}
+                                        options={[
+                                            { value: 'ALL', label: 'All' },
+                                            ...templates.map((t) => ({ value: t.name, label: t.name })),
+                                            { value: 'UNASSIGNED', label: 'Not assigned' },
+                                        ]}
+                                    />
                                 </th>
-                                <th className="text-left px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#29291F] dark:text-[#F5F1E9] w-28">
-                                    Week Off
+                                <th className="text-left px-3 py-1.5 min-w-[135px]">
+                                    <HeaderFilterDropdown
+                                        label="Week Off"
+                                        value={weekOffFilter}
+                                        onChange={setWeekOffFilter}
+                                        options={[
+                                            { value: 'ALL', label: 'All' },
+                                            ...['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((d) => ({ value: d, label: d })),
+                                            { value: 'NONE', label: 'None' },
+                                        ]}
+                                    />
                                 </th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-[#E5DED2] dark:divide-[#384232]">
-                            {filteredEmployees.map((emp) => {
+                            {filteredEmployees.length === 0 ? (
+                                <tr>
+                                    <td colSpan={days.length + 3} className="py-8 text-center text-xs text-[#777367]">
+                                        No employees match the selected filters.
+                                    </td>
+                                </tr>
+                            ) : filteredEmployees.map((emp) => {
                                 const summary = getWeekSummary(emp.id);
                                 return (
                                 <tr key={emp.id} className="hover:bg-[#F5F1E9]/50 dark:hover:bg-[#1E2419]/40">
@@ -1027,22 +1135,16 @@ export function ShiftRosterView() {
                                             >
                                                 {approvedLeave ? (
                                                     <div
-                                                        className="rounded-md px-1.5 py-1.5 text-center bg-sky-100 dark:bg-sky-900/40"
+                                                        className="py-0.5 text-center"
                                                         title={`${approvedLeave.timeOffType} (approved)${shift ? ` - shift ${formatTime12(shift.startTime)} – ${formatTime12(shift.endTime)} not applicable` : ''}`}
                                                     >
-                                                        <span className="text-[11px] font-bold text-sky-800 dark:text-sky-200">
+                                                        <span className="text-[11px] font-bold text-sky-700 dark:text-sky-300">
                                                             {approvedLeave.halfDay ? '½ ' : ''}{approvedLeave.isPaid === false ? 'UL' : 'PL'}
                                                         </span>
                                                     </div>
                                                 ) : shift ? (
-                                                    <div
-                                                        className="rounded-md px-1.5 py-1 text-center border-l-[3px] flex flex-wrap items-center justify-center gap-1"
-                                                        style={{
-                                                            borderLeftColor: color,
-                                                            backgroundColor: `${color}18`,
-                                                        }}
-                                                    >
-                                                        <span className="text-[10px] font-semibold text-[#29291F] dark:text-[#F5F1E9] leading-tight">
+                                                    <div className="py-0.5 flex items-center justify-center gap-1 whitespace-nowrap">
+                                                        <span className="text-[10.5px] font-semibold text-[#29291F] dark:text-[#F5F1E9]">
                                                             {formatTime12(shift.startTime)} – {formatTime12(shift.endTime)}
                                                         </span>
                                                         {shift.warnings?.length > 0 && (
@@ -1084,7 +1186,7 @@ export function ShiftRosterView() {
                                             </td>
                                         );
                                     })}
-                                    <td className="px-2.5 py-1.5 border-r border-[#E5DED2] dark:border-[#384232] align-middle">
+                                    <td className="px-2.5 py-1.5 text-center border-r border-[#E5DED2] dark:border-[#384232] align-middle">
                                         {summary.shiftCount === 0 ? (
                                             <span className="text-[10px] font-semibold text-[#9C978A] dark:text-[#777367]">Not assigned</span>
                                         ) : summary.names.length === 1 ? (
@@ -1101,7 +1203,7 @@ export function ShiftRosterView() {
                                             </span>
                                         )}
                                     </td>
-                                    <td className="px-2.5 py-1.5 align-middle">
+                                    <td className="px-2.5 py-1.5 text-center align-middle">
                                         {summary.shiftCount === 0 ? (
                                             <span className="text-[10px] font-semibold text-[#9C978A] dark:text-[#777367]">-</span>
                                         ) : (
