@@ -69,15 +69,19 @@ const initSocketServer = (server) => {
                     where: { id: empId },
                     select: { status: true, organizationId: true, teamId: true, role: true }
                 });
-                if (emp && emp.status === 'DEACTIVATED') {
+                // Without an employee there is no company: the one in an old token does not count
+                if (!emp) {
+                    return next(new Error('Account not linked to a company'));
+                }
+                if (emp.status === 'DEACTIVATED') {
                     return next(new Error('Account deactivated'));
                 }
-                socket.user = emp ? {
+                socket.user = {
                     ...decoded,
-                    organizationId: emp.organizationId || decoded.organizationId,
+                    organizationId: emp.organizationId,
                     teamId: emp.teamId || decoded.teamId,
                     role: emp.role || decoded.role,
-                } : decoded;
+                };
                 return next();
             }
 

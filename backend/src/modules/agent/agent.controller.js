@@ -171,7 +171,7 @@ const register = async (req, res) => {
                     select: { organizationId: true, fullName: true }
                 });
                 if (io && emp) {
-                    io.to(`org_${emp.organizationId || 'default'}`).emit('agent:pending', {
+                    io.to(`org_${emp.organizationId}`).emit('agent:pending', {
                         agentId: agent.id,
                         employeeId: targetEmployeeId,
                         employeeName: emp.fullName
@@ -471,7 +471,7 @@ const updateStatus = async (req, res) => {
                 io.to(`employee_${agent.employeeId}`).emit('agent:approved');
 
                 // Also notify dashboard
-                io.to(`org_${agent.organizationId || 'default'}`).emit('employee:status', {
+                io.to(`org_${req.user.organizationId}`).emit('employee:status', {
                     employeeId: agent.employeeId,
                     status: 'online'
                 });

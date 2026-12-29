@@ -146,8 +146,7 @@ const inviteEmployee = async (req, res, next) => {
         if (req.user.role !== 'ADMIN' && req.user.role !== 'MANAGER') {
             return res.status(403).json({ success: false, message: "Unauthorized" });
         }
-        const userOrgId = req.user?.organizationId || (req.user?.employeeId ? (await prisma.employee.findUnique({ where: { id: req.user.employeeId }, select: { organizationId: true } }))?.organizationId : null);
-        const orgId = userOrgId || req.body.organizationId || await getOrganizationId(req);
+        const orgId = await getOrganizationId(req); // never from the request body
         const validatedData = inviteEmployeeSchema.parse({
             ...req.body,
             organizationId: orgId

@@ -156,7 +156,7 @@ const heartbeat = async (deviceId, taskId = null) => {
 
     if (agent?.employeeId) {
         try {
-            await onAgentPulse(agent.employeeId, existingAgent.employee?.organizationId || 'default-org-id');
+            await onAgentPulse(agent.employeeId);
         } catch (err) {
             console.error('[AgentService] Heartbeat attendance pulse failed:', err.message);
         }

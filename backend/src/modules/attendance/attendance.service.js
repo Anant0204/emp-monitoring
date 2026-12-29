@@ -1193,25 +1193,27 @@ const attendanceService = {
         });
     },
 
-    startBreak: async (employeeId, organizationId) => {
+    startBreak: async (employeeId) => {
         // Validation: Ensure valid IDs are passed
         if (!employeeId || employeeId === '') {
             console.error('[AttendanceService] startBreak failed: employeeId is missing or empty');
             throw new Error('Employee ID is required to start a break');
         }
-        if (!organizationId) {
-            console.warn('[AttendanceService] startBreak: organizationId is missing, using default');
-        }
-
 
         try {
             // Update employee status to BREAK (Must match Enum exactly: BREAK)
             // Guard: Ensure not deactivated
-            const emp = await prisma.employee.findUnique({ where: { id: employeeId }, select: { status: true } });
-            if (emp && emp.status === 'DEACTIVATED') {
+            const emp = await prisma.employee.findUnique({ where: { id: employeeId }, select: { status: true, organizationId: true } });
+            if (!emp) {
+                const err = new Error('Employee not found');
+                err.statusCode = 404;
+                throw err;
+            }
+            const { organizationId } = emp; // always the employee's own company
+            if (emp.status === 'DEACTIVATED') {
                 throw new Error('Deactivated employees cannot start a break');
             }
-            if (emp && emp.status === 'BREAK') {
+            if (emp.status === 'BREAK') {
                 const err = new Error('Break is already active');
                 err.statusCode = 400;
                 throw err;
@@ -1253,7 +1255,7 @@ const attendanceService = {
             const log = await prisma.activityLog.create({
                 data: {
                     employeeId,
-                    organizationId: organizationId || 'default-org-id',
+                    organizationId,
                     activityType: 'BREAK',
                     productivity: 'NEUTRAL',
                     duration: 0,
@@ -1362,7 +1364,7 @@ const attendanceService = {
                 await prisma.activityLog.create({
                     data: {
                         employeeId,
-                        organizationId: employee.organizationId || 'default-org-id',
+                        organizationId: employee.organizationId,
                         activityType: 'ACTIVE',
                         productivity: 'PRODUCTIVE',
                         duration: 0,

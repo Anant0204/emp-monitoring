@@ -104,6 +104,16 @@ const login = async (email, password) => {
         throw err;
     }
 
+    // Every account belongs to a company through its employee record
+    if (!user.employee) {
+        const employee = await prisma.employee.findFirst({ where: { email: normalizedEmail }, select: { id: true } });
+        if (!employee) {
+            const err = new Error('Your account is not linked to a company. Please contact your administrator.');
+            err.statusCode = 403;
+            throw err;
+        }
+    }
+
     const token = generateToken({
         userId: user.id,
         role: user.role,

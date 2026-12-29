@@ -9,7 +9,10 @@ const REL = {
     taskTimeLog: { task: 'task' },
     projectTimeEntry: { employee: 'employee', project: 'project', phase: 'phase', task: 'task' },
     timesheet: { employee: 'employee', approvals: ['timesheetApproval', 'timesheetId'] },
-    employee: { team: 'team' },
+    employee: { team: 'team', agent: ['agent', 'employeeId'] },
+    user: { employee: 'employee' },
+    agent: { employee: 'employee' },
+    auditLog: { user: 'employee' },
     invoice: { items: ['invoiceItem', 'invoiceId'] },
 };
 const DEFAULTS = {
@@ -29,7 +32,7 @@ const match = (model, row, where = {}) => Object.entries(where).every(([k, v]) =
     if (k === 'OR') return v.some((w) => match(model, row, w));
     if (k.includes('_')) return match(model, row, v); // a compound key: { a_b: { a, b } }
     const rel = REL[model]?.[k];
-    if (Array.isArray(rel)) return table(rel[0]).some((r) => r[rel[1]] === row.id && match(rel[0], r, v.some));
+    if (Array.isArray(rel)) return table(rel[0]).some((r) => r[rel[1]] === row.id && match(rel[0], r, v.some || v.is));
     if (rel) { const r = table(rel).find((x) => x.id === row[k + 'Id']); return !!r && match(rel, r, v); }
     if (v && typeof v === 'object' && !(v instanceof Date)) return Object.entries(v).every(([op, x]) => OPS[op](row[k], x));
     return cmp(row[k]) === cmp(v);
