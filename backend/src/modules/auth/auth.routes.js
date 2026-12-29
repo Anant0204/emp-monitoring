@@ -11,7 +11,7 @@ const { loginLimiter, accountLimiter } = require('../../middlewares/rateLimit.mi
 router.post('/register', authMiddleware, roleMiddleware(['ADMIN']), protectAccounts(), access(), authController.register);
 router.post('/register-admin', accountLimiter, requireRegistrationKey, authController.registerAdmin);
 router.post('/login', loginLimiter, authController.login);
-router.post('/logout', authMiddleware, authController.logout);
+router.post('/logout', authMiddleware.withoutCompany, authController.logout);
 router.post('/invitations/complete', accountLimiter, invitationController.completeInvitation);
 router.get('/invitations/validate/:token', invitationController.validateInviteToken);
 router.get('/me', authMiddleware, authController.getMe);

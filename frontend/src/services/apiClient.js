@@ -43,7 +43,8 @@ api.interceptors.response.use(
         const message = getErrorMessage(error);
         
         // Handle 401 Unauthorized (expired or invalid token)
-        if (error.response?.status === 401 && 
+        // or an account without a company: the sign-in page then says why
+        if ((error.response?.status === 401 || error.response?.data?.code === 'NO_COMPANY') && 
             !error.config?.url?.includes('/auth/login') && 
             !error.config?.url?.includes('/auth/logout') && 
             !error.config?.url?.includes('/agent/idle')) {

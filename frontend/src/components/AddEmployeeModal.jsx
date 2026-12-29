@@ -192,7 +192,7 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
 
     const effectiveRole = (role || user?.role || '').toUpperCase();
     const canCreateTeam = effectiveRole === 'ADMIN' || effectiveRole === 'MANAGER';
-    const resolvedOrgId = user?.organizationId || user?.employee?.organizationId || organization?.id || 'default-org-id';
+    const resolvedOrgId = user?.organizationId || user?.employee?.organizationId || organization?.id;
 
     const handleDepartmentCreated = (createdTeam) => {
         if (createdTeam?.id) {
