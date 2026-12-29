@@ -10,6 +10,8 @@
 const prisma = require('../../config/db');
 const { tzOffsetMinutes } = require('../../utils/orgTime');
 const { createAuditLog } = require('../../utils/audit.util');
+const { hourlyCostOf } = require('../../utils/hourlyCost');
+const { getIO } = require('../../socket/server');
 const { mondayOf, addDays } = require('../../utils/timesheetCalc');
 
 const DAY_SECONDS = 24 * 3600;
@@ -274,6 +276,12 @@ const auditWeek = (organizationId, admin, action, ipAddress, metadata) => create
     organizationId, userId: admin.employeeId, action, status: 'Success', ipAddress, metadata,
 });
 
+/** Approved hours changed: open screens reload the projects */
+const projectsChanged = (organizationId) => {
+    const io = getIO();
+    if (io) io.to(`org_${organizationId}`).emit('project:update', { type: 'time' });
+};
+
 /** Send the open time of a week for approval. Time added to the week later is sent the same way. */
 const submitWeek = async (organizationId, user, { employeeId: requestedId, weekStart }) => {
     const employeeId = await resolvePerson(organizationId, user, requestedId);
@@ -315,10 +323,12 @@ const reviewWeek = async (organizationId, admin, { employeeId, weekStart, decisi
     if (sumMinutes(rows) !== minutes) throw fail('The time of this week has changed. Please check it again.', 409);
 
     const approved = decision === 'APPROVED';
+    const costRate = approved ? await hourlyCostOf(organizationId, employeeId, addDays(weekStart, 6)) : null;
     await prisma.projectTimeEntry.updateMany({
         where: { id: { in: rows.map((r) => r.id) }, status: 'SUBMITTED' },
-        data: { status: decision, reviewNote: approved ? null : reason, reviewedById: admin.employeeId || null, reviewedAt: new Date() },
+        data: { status: decision, costRate, reviewNote: approved ? null : reason, reviewedById: admin.employeeId || null, reviewedAt: new Date() },
     });
+    projectsChanged(organizationId);
     await auditWeek(organizationId, admin, approved ? 'Project time approved' : 'Project time rejected', ipAddress, { employeeId, weekStart, minutes, ...(approved ? {} : { reason }) });
     if (employeeId !== admin.employeeId) {
         await notify(organizationId, [employeeId], approved ? 'Project time approved' : 'Project time rejected',
@@ -331,9 +341,10 @@ const reviewWeek = async (organizationId, admin, { employeeId, weekStart, decisi
 const reopenWeek = async (organizationId, admin, { employeeId, weekStart, reason }, ipAddress) => {
     const { count } = await prisma.projectTimeEntry.updateMany({
         where: { ...weekWhere(organizationId, employeeId, weekStart), status: 'APPROVED', invoiceId: null },
-        data: { status: 'DRAFT', reviewNote: reason, reviewedById: admin.employeeId || null, reviewedAt: new Date() },
+        data: { status: 'DRAFT', costRate: null, reviewNote: reason, reviewedById: admin.employeeId || null, reviewedAt: new Date() },
     });
     if (!count) throw fail('This week has no approved time that can be reopened. Time on an invoice stays locked until the invoice is cancelled.');
+    projectsChanged(organizationId);
     await auditWeek(organizationId, admin, 'Project time reopened', ipAddress, { employeeId, weekStart, reason });
     if (employeeId !== admin.employeeId) {
         await notify(organizationId, [employeeId], 'Project time reopened', `Your project time for the week of ${weekStart} was reopened: ${reason}. Please submit it again.`, 'warning', { employeeId, weekStart });

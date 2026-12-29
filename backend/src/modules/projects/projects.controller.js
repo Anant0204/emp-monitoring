@@ -3,8 +3,8 @@ const projectsService = require('./projects.service');
 const prisma = require('../../config/db');
 const { successResponse, errorResponse } = require('../../utils/response');
 
-// The bill rate and the budget of a project are for admins only: nobody else receives them or can set them
-const MONEY_FIELDS = ['billRate', 'billableRate', 'budget', 'totalCosts'];
+// The bill rate, the budget and the cost of a project are for admins only: nobody else receives them or can set them
+const MONEY_FIELDS = ['billRate', 'billableRate', 'budget', 'totalCosts', 'labourCost', 'budgetUsed', 'costMissing'];
 const seesMoney = (req) => String(req.user?.role).toUpperCase() === 'ADMIN';
 const withoutMoney = (data) => Object.fromEntries(Object.entries(data || {}).filter(([key]) => !MONEY_FIELDS.includes(key)));
 
@@ -77,15 +77,6 @@ class ProjectsController {
             const { projectId, employeeIds } = req.body;
             const result = await projectsService.assignEmployees(projectId, employeeIds);
             return successResponse(res, result, 'Employees assigned successfully');
-        } catch (error) {
-            next(error);
-        }
-    }
-
-    async logTime(req, res, next) {
-        try {
-            const log = await projectsService.logTime(req.body);
-            return successResponse(res, log, 'Time logged successfully', 201);
         } catch (error) {
             next(error);
         }

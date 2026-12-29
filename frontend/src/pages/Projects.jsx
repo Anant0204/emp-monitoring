@@ -16,6 +16,7 @@ import {
 import { ProjectInsights } from '../components/projects/ProjectInsights';
 import { NewProjectModal } from '../components/NewProjectModal';
 import { ProjectDetailModal } from '../components/ProjectDetailModal';
+import { hours, usedTone } from '../components/projects/projectTimeStats';
 import { FilterDropdown } from '../components/FilterDropdown';
 import { GlobalCalendar } from '../components/GlobalCalendar';
 import { useRealTime } from '../hooks/RealTimeContext';
@@ -34,6 +35,9 @@ export function Projects() {
     const showMoney = role === 'ADMIN';
     const [editingProject, setEditingProject] = useState(null);
     const [viewingProject, setViewingProject] = useState(null);
+    const [viewingTab, setViewingTab] = useState(null); // the tab the details open on (null = its default)
+    const openProject = (project, tab = null) => { setViewingTab(tab); setViewingProject(project); };
+    const isEmployee = role === 'EMPLOYEE';
     const rolePath = role ? `/${role.toLowerCase()}` : '';
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [projectSearch, setProjectSearch] = useState('');
@@ -59,11 +63,13 @@ export function Projects() {
 
     const handleDownload = () => {
         const rows = [
-            ['Project Name', 'Client', 'Status', 'Deadline', 'Manager', 'Assignees', 'Tasks', ...(showMoney ? [`Bill Rate (${currencySymbol()}/hour)`, `Total Costs (${currencySymbol()})`] : [])],
+            ['Project Name', 'Client', 'Status', 'Deadline', 'Manager', 'Assignees', 'Tasks', 'Tracked Hours', 'Billable Hours', 'Pending Hours', 'Phase', 'Phase Used (%)', ...(showMoney ? [`Bill Rate (${currencySymbol()}/hour)`, `Budget (${currencySymbol()})`, `Labour Cost (${currencySymbol()})`, 'Budget Used (%)'] : [])],
             ...projects.map(p => [
                 p.projectName, p.clientName || '', projectStatusLabel(p.status), p.dueDate ? String(p.dueDate).slice(0, 10) : '',
                 p.managerName || '', p.assignees, p.tasks,
-                ...(showMoney ? [formatMoneyPlain(p.billRate || 0), formatMoneyPlain(Number(p.totalCosts) || 0)] : [])
+                ...['approvedSeconds', 'billableSeconds', 'pendingSeconds'].map(key => ((p.time?.[key] || 0) / 3600).toFixed(2)),
+                p.time?.phaseUsed?.name || '', p.time?.phaseUsed?.percent ?? '',
+                ...(showMoney ? [formatMoneyPlain(p.billRate || 0), formatMoneyPlain(Number(p.totalCosts) || 0), formatMoneyPlain(p.labourCost || 0), p.budgetUsed ?? ''] : [])
             ])
         ];
         // Quote every cell, and stop text being run as a spreadsheet formula
@@ -80,7 +86,8 @@ export function Projects() {
             {/* Top Bar */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div>
-                    <h1 className="font-serif text-3xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight">Projects</h1>
+                    <h1 className="font-serif text-3xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight">{isEmployee ? 'My Projects' : 'Projects'}</h1>
+                    {isEmployee && <p className="text-xs font-medium text-[#777367] dark:text-[#B8B3A7] mt-0.5">Your projects and your own time on each phase</p>}
                 </div>
                 <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
                     {(role === 'ADMIN' || role === 'MANAGER') && (
@@ -144,17 +151,25 @@ export function Projects() {
             {/* Main Content Area (Dashboard-Style Compact Table) */}
             <div className="bg-[#FBF9F5] dark:bg-[#252B20] rounded-2xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left min-w-[740px]">
+                    <table className="w-full text-left min-w-[980px]">
                         <thead className="bg-[#E5DDCF]/40 dark:bg-[#1E2419]/60 text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7] border-b border-[#D6CDBC] dark:border-[#384232]">
                             <tr>
                                 <th className="px-4 py-2.5">Project Name</th>
                                 <th className="px-3 py-2.5">Assign To</th>
                                 <th className="px-3 py-2.5 text-center">Assignees</th>
                                 <th className="px-3 py-2.5 text-center">Tasks</th>
+                                {isEmployee ? (<>
+                                    <th className="px-3 py-2.5 text-center">My approved time</th>
+                                    <th className="px-3 py-2.5 text-center">Pending</th>
+                                </>) : (<>
+                                    <th className="px-3 py-2.5 text-center">Tracked</th>
+                                    <th className="px-3 py-2.5 text-center">Billable</th>
+                                    <th className="px-3 py-2.5 text-center">Phase used</th>
+                                </>)}
                                 {role !== 'EMPLOYEE' ? (
                                     <>
                                         {showMoney && <th className="px-3 py-2.5 text-center">Rate / hour</th>}
-                                        {showMoney && <th className="px-3 py-2.5 text-center">Costs</th>}
+                                        {showMoney && <th className="px-3 py-2.5 text-center">Budget used</th>}
                                         <th className="px-4 py-2.5 text-right">Actions</th>
                                     </>
                                 ) : (
@@ -167,7 +182,7 @@ export function Projects() {
                                 if (loading) {
                                     return (
                                         <tr>
-                                            <td colSpan={showMoney ? 7 : 5} className="px-4 py-10 text-center font-semibold text-xs text-[#777367] dark:text-[#B8B3A7] animate-pulse">
+                                            <td colSpan={showMoney ? 10 : isEmployee ? 7 : 8} className="px-4 py-10 text-center font-semibold text-xs text-[#777367] dark:text-[#B8B3A7] animate-pulse">
                                                 Fetching project data...
                                             </td>
                                         </tr>
@@ -178,7 +193,7 @@ export function Projects() {
                                 if (filtered.length === 0) {
                                     return (
                                         <tr>
-                                            <td colSpan={showMoney ? 7 : 5} className="px-4 py-12 text-center">
+                                            <td colSpan={showMoney ? 10 : isEmployee ? 7 : 8} className="px-4 py-12 text-center">
                                                 <div className="flex flex-col items-center justify-center">
                                                     <div className="h-12 w-12 rounded-full bg-[#EEE8DD] dark:bg-[#1E2419] flex items-center justify-center mb-2">
                                                         <Search size={20} className="text-[#B9955B]" />
@@ -200,7 +215,7 @@ export function Projects() {
                                 return filtered.map((project, idx) => (
                                     <tr
                                         key={project.id || idx}
-                                        onClick={() => setViewingProject(project)}
+                                        onClick={() => openProject(project, isEmployee ? 'time' : null)}
                                         className="bg-[#F5F1E9] dark:bg-[#1E2419] hover:bg-[#EAE2D3] dark:hover:bg-[#252B20] transition-colors cursor-pointer"
                                     >
                                         <td className="px-4 py-2">
@@ -266,6 +281,29 @@ export function Projects() {
                                         <td className="px-3 py-2 text-center text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">
                                             {project.tasks}
                                         </td>
+                                        {isEmployee ? (<>
+                                            <td className="px-3 py-2 text-center text-xs font-bold tabular-nums text-[#29291F] dark:text-[#F5F1E9]">{hours(project.time?.approvedSeconds)}</td>
+                                            <td className="px-3 py-2 text-center text-xs font-bold tabular-nums text-[#C98A3C] dark:text-[#E5B56D]">{hours(project.time?.pendingSeconds)}</td>
+                                        </>) : (<>
+                                            <td className="px-3 py-2 text-center text-xs font-bold tabular-nums">
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => { e.stopPropagation(); openProject(project, 'time'); }}
+                                                    title="Approved hours. Click for the hours by phase and person."
+                                                    className="text-[#29291F] dark:text-[#F5F1E9] underline decoration-dotted underline-offset-2 cursor-pointer"
+                                                >
+                                                    {hours(project.time?.approvedSeconds)}
+                                                </button>
+                                                {project.time?.pendingSeconds > 0 && <div className="text-[10px] font-semibold text-[#C98A3C] dark:text-[#E5B56D]">+{hours(project.time.pendingSeconds)} pending</div>}
+                                            </td>
+                                            <td className="px-3 py-2 text-center text-xs font-bold tabular-nums text-[#29291F] dark:text-[#F5F1E9]">{hours(project.time?.billableSeconds)}</td>
+                                            <td className="px-3 py-2 text-center text-xs font-bold tabular-nums">
+                                                {project.time?.phaseUsed ? (<>
+                                                    <span className={usedTone(project.time.phaseUsed.percent)}>{project.time.phaseUsed.percent}%</span>
+                                                    <div className="text-[10px] font-semibold text-[#777367] dark:text-[#B8B3A7] truncate max-w-[110px] mx-auto">{project.time.phaseUsed.name}</div>
+                                                </>) : <span className="text-[#777367]" title="No phase with planned hours">-</span>}
+                                            </td>
+                                        </>)}
                                         {role !== 'EMPLOYEE' ? (
                                             <>
                                                 {showMoney && (
@@ -274,8 +312,12 @@ export function Projects() {
                                                     </td>
                                                 )}
                                                 {showMoney && (
-                                                    <td className="px-3 py-2 text-center text-xs font-bold text-[#B9955B] tabular-nums">
-                                                        {formatMoney(Number(project.totalCosts) || 0)}
+                                                    <td className="px-3 py-2 text-center text-xs font-bold tabular-nums">
+                                                        {project.budgetUsed === null || project.budgetUsed === undefined
+                                                            ? <span className="text-[#777367]" title="This project has no budget">-</span>
+                                                            : <span className={usedTone(project.budgetUsed)}>{project.budgetUsed}%</span>}
+                                                        <div className="text-[10px] font-semibold text-[#777367] dark:text-[#B8B3A7]">{formatMoney(project.labourCost || 0)} of {formatMoney(Number(project.totalCosts) || 0)}</div>
+                                                        {project.costMissing && <div className="text-[10px] font-semibold text-[#A84B4B] dark:text-[#E07A7A]" title="Some time was approved for a person without pay, so its cost is not included. Set their pay, reopen the week and approve it again.">Cost incomplete</div>}
                                                     </td>
                                                 )}
                                                 <td className="px-4 py-2 text-right">
@@ -283,7 +325,7 @@ export function Projects() {
                                                         <button
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
-                                                                setViewingProject(project);
+                                                                openProject(project);
                                                             }}
                                                             className="h-7 w-7 flex items-center justify-center rounded-lg bg-[#EEE8DD] dark:bg-[#1E2419] text-[#5E7D64] hover:text-[#30382B] dark:hover:text-[#F5F1E9] border border-[#D6CDBC] dark:border-[#384232] transition-all cursor-pointer"
                                                             title="Add phases and tasks to this project"
@@ -293,7 +335,7 @@ export function Projects() {
                                                         <button
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
-                                                                setViewingProject(project);
+                                                                openProject(project);
                                                             }}
                                                             className="h-7 w-7 flex items-center justify-center rounded-lg bg-[#EEE8DD] dark:bg-[#1E2419] text-[#777367] hover:text-[#29291F] dark:hover:text-[#F5F1E9] border border-[#D6CDBC] dark:border-[#384232] transition-all cursor-pointer"
                                                             title="View Project Details"
@@ -337,7 +379,7 @@ export function Projects() {
                                                     <button
                                                         onClick={(e) => {
                                                             e.stopPropagation();
-                                                            setViewingProject(project);
+                                                            openProject(project);
                                                         }}
                                                         className="h-7 px-2.5 flex items-center gap-1 rounded-lg bg-[#EEE8DD] dark:bg-[#1E2419] text-[#B9955B] hover:bg-[#B9955B] hover:text-white border border-[#D6CDBC] dark:border-[#384232] text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer"
                                                         title="View Project Tasks"
@@ -376,6 +418,7 @@ export function Projects() {
                 isOpen={!!viewingProject}
                 onClose={() => setViewingProject(null)}
                 project={viewingProject}
+                initialTab={viewingTab}
             />
         </div>
     );

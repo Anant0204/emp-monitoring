@@ -201,6 +201,7 @@ model Project {
   description        String?              @db.Text
   // What the client pays for one hour
   billableRate       Float                @default(0)
+  // How much the company wants to spend on the project (labour cost is compared with it)
   budget             Float                @default(0)
   organizationId     String
   createdAt          DateTime             @default(now())
@@ -290,6 +291,8 @@ model ProjectTimeEntry {
   status         ProjectTimeStatus @default(DRAFT)
   reviewedById   String?
   reviewedAt     DateTime?
+  // What one hour of the person cost when the time was approved, so a later pay change does not alter old projects
+  costRate       Float?
   // Why it was rejected or opened again
   reviewNote     String?           @db.Text
   // The invoice that already bills this time (empty = not billed yet)

@@ -269,18 +269,6 @@ const logActivity = async (employeeId, data) => {
                         break;
                     }
                 }
-
-                // Automatically credit time to project if matched and active
-                if (autoMappedProjectId && finalActivityType === 'ACTIVE') {
-                    await prisma.projectTimeLog.create({
-                        data: {
-                            projectId: autoMappedProjectId,
-                            employeeId,
-                            duration: HEARTBEAT_SECONDS,
-                            type: 'CLOCKED'
-                        }
-                    }).catch(() => {});
-                }
             } catch (projErr) {
                 console.error(`[AgentService:${employeeId}] Auto project mapping error:`, projErr.message);
             }

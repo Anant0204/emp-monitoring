@@ -315,7 +315,7 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
                                 </div>
                                 <div className="space-y-1">
                                     <label className="text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] block">
-                                        Estimated Costs ({currencySymbol()})
+                                        Budget - company cost limit ({currencySymbol()})
                                     </label>
                                     <div className="relative">
                                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#777367] font-bold text-xs">{currencySymbol()}</span>

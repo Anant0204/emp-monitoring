@@ -12,10 +12,11 @@ import { cn } from '../utils/cn';
 import { formatMoney } from '../utils/currency';
 import { useAuthStore } from '../store/authStore';
 import { useProjectStore } from '../store/projectStore';
+import { ProjectTimeTab } from './projects/ProjectTimeTab';
 import { ProjectPhases } from './phases/ProjectPhases';
 import { projectStatusLabel, formatProjectDate, isProjectOverdue } from '../utils/projectStatus';
 
-export function ProjectDetailModal({ isOpen, onClose, project: projectProp }) {
+export function ProjectDetailModal({ isOpen, onClose, project: projectProp, initialTab = null }) {
     const { role } = useAuthStore();
     // Bill rate and budget are for admins only
     const showMoney = role === 'ADMIN';
@@ -23,7 +24,7 @@ export function ProjectDetailModal({ isOpen, onClose, project: projectProp }) {
     const live = useProjectStore((s) => s.projects.find((p) => p.id === projectProp?.id));
     const project = live || projectProp;
     const [tab, setTab] = useState(null);
-    useEffect(() => { setTab(null); }, [projectProp?.id, isOpen]);
+    useEffect(() => { setTab(initialTab); }, [projectProp?.id, isOpen, initialTab]);
     if (!isOpen || !project) return null;
     const activeTab = tab || ((project.phases || []).length > 0 ? 'phases' : 'tasks');
     const phaseNames = Object.fromEntries((project.phases || []).map((p) => [p.id, p.name]));
@@ -126,7 +127,7 @@ export function ProjectDetailModal({ isOpen, onClose, project: projectProp }) {
 
                     {/* Content Tabs Header */}
                     <div className="flex items-center gap-6 border-b border-[#D6CDBC] dark:border-[#384232]">
-                        {[['phases', `Phases (${(project.phases || []).length})`], ['tasks', 'Project Tasks']].map(([key, text]) => (
+                        {[['phases', `Phases (${(project.phases || []).length})`], ['tasks', 'Project Tasks'], ['time', role === 'EMPLOYEE' ? 'My Time' : 'Time']].map(([key, text]) => (
                             <button
                                 key={key}
                                 onClick={() => setTab(key)}
@@ -143,8 +144,10 @@ export function ProjectDetailModal({ isOpen, onClose, project: projectProp }) {
 
                     {activeTab === 'phases' && <ProjectPhases project={project} canManage={role === 'ADMIN' || role === 'MANAGER'} />}
 
+                    {activeTab === 'time' && <ProjectTimeTab project={project} showPeople={role !== 'EMPLOYEE'} showPlan={role !== 'EMPLOYEE'} />}
+
                     {/* Tasks Table */}
-                    <div className={cn('space-y-2', activeTab === 'phases' && 'hidden')}>
+                    <div className={cn('space-y-2', activeTab !== 'tasks' && 'hidden')}>
                         {(project.tasksData || []).length > 0 ? (
                             <div className="border border-[#D6CDBC] dark:border-[#384232] rounded-xl overflow-hidden bg-white/40 dark:bg-[#1E2419]/40">
                                 <table className="w-full text-left">

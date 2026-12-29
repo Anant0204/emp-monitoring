@@ -1,6 +1,7 @@
 const prisma = require('../../config/db');
 const { getIO } = require('../../socket/server');
 const { projectTotals } = require('../../utils/trackedTime');
+const { projectStats } = require('../../utils/projectStats');
 const { applyTemplateWith, recordNewTasks, cleanProjectPhases, createPhasesWith } = require('../phases/phases.service');
 
 const PROJECT_STATUSES = ['PLANNED', 'ACTIVE', 'ON_HOLD', 'COMPLETED'];
@@ -203,7 +204,10 @@ class ProjectsService {
                 _count: undefined
             }
             : fullProject));
-        const totals = await projectTotals(visible, { employeeId: viewer });
+        const [totals, stats] = await Promise.all([
+            projectTotals(visible, { employeeId: viewer }),
+            projectStats(visible, { employeeId: viewer })
+        ]);
 
         return projects.map((fullProject, index) => {
             const project = visible[index];
@@ -250,6 +254,7 @@ class ProjectsService {
                 billRate: project.billableRate || 0,
                 billableRate: project.billableRate || 0,
                 totalCosts: (project.budget ?? 0).toFixed(2),
+                ...stats.get(project.id),
                 description: project.description,
                 ...detailFields(project),
             };
@@ -284,28 +289,6 @@ class ProjectsService {
                 employeeId,
             })),
             skipDuplicates: true,
-        });
-    }
-
-    async logTime(data) {
-        const { projectId, employeeId, duration, type } = data;
-
-        const emp = await prisma.employee.findUnique({ where: { id: employeeId }, select: { status: true } });
-        if (!emp) throw new Error('Employee not found');
-        if (emp.status === 'DEACTIVATED') {
-            const err = new Error('Cannot log time for a deactivated employee');
-            err.code = 'ACCOUNT_DEACTIVATED';
-            err.statusCode = 403;
-            throw err;
-        }
-
-        return await prisma.projectTimeLog.create({
-            data: {
-                projectId,
-                employeeId,
-                duration: parseInt(duration),
-                type: type || 'CLOCKED',
-            },
         });
     }
 
@@ -401,6 +384,7 @@ class ProjectsService {
                 manualTime: this.formatDuration(manualSeconds),
                 billRate: fullProject.billableRate,
                 totalCosts: (fullProject.budget ?? 0).toFixed(2),
+                ...(await projectStats([fullProject], { client: tx })).get(fullProject.id),
                 description: fullProject.description,
                 ...detailFields(fullProject),
             };

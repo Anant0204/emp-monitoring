@@ -2,7 +2,7 @@ const prisma = require('../../config/db');
 const { recordTimer } = require('../project-time/projectTime.recorder');
 const { getIO } = require('../../socket/server');
 const crypto = require('crypto');
-const { untimedSecondsByTask } = require('../../utils/trackedTime');
+const { secondsByTask } = require('../../utils/trackedTime');
 
 const badRequest = (message) => Object.assign(new Error(message), { statusCode: 400 });
 
@@ -183,34 +183,10 @@ class TasksService {
 
         const taskIds = tasks.map(t => t.id);
 
-        // Aggregate durations in SQL instead of fetching thousands of raw log rows per task
-        const [timeLogAggs, runningTimers, untimedMap] = await Promise.all([
-            prisma.taskTimeLog.groupBy({
-                by: ['taskId'],
-                where: { taskId: { in: taskIds }, isRunning: false },
-                _sum: { duration: true }
-            }),
-            prisma.taskTimeLog.findMany({
-                where: { taskId: { in: taskIds }, isRunning: true },
-                select: { taskId: true, startTime: true }
-            }),
-            // Agent time outside the timer, so a minute is not counted twice
-            untimedSecondsByTask(taskIds)
-        ]);
-
-        const timeLogMap = new Map(timeLogAggs.map(a => [a.taskId, a._sum.duration || 0]));
-        const runningMap = new Map();
-        const nowMs = Date.now();
-        runningTimers.forEach(rt => {
-            if (rt.startTime) {
-                const secs = Math.max(0, Math.floor((nowMs - new Date(rt.startTime).getTime()) / 1000));
-                runningMap.set(rt.taskId, (runningMap.get(rt.taskId) || 0) + secs);
-            }
-        });
+        const secondsOf = await secondsByTask(taskIds);
 
         return tasks.map(task => {
-            const timeLogsSec = (timeLogMap.get(task.id) || 0) + (runningMap.get(task.id) || 0);
-            const actualSeconds = timeLogsSec + (untimedMap.get(task.id) || 0);
+            const actualSeconds = secondsOf.get(task.id) || 0;
 
             // Friendly formatted time display (e.g. "1h 30m", "45m", "0h")
             let timeSpent = '0h';
@@ -358,11 +334,7 @@ class TasksService {
 
     /** Total time already recorded on a task, excluding any running timer */
     async getTrackedSeconds(taskId) {
-        const [timer, untimed] = await Promise.all([
-            prisma.taskTimeLog.aggregate({ where: { taskId, isRunning: false }, _sum: { duration: true } }),
-            untimedSecondsByTask([taskId])
-        ]);
-        return (timer._sum.duration || 0) + (untimed.get(taskId) || 0);
+        return (await secondsByTask([taskId], { running: false })).get(taskId) || 0;
     }
 
     formatDuration(seconds) {
@@ -582,12 +554,7 @@ class TasksService {
         if (duration === null) throw badRequest('This timer is already stopped');
         const stopped = { ...activeTimer, isRunning: false, endTime: now, duration };
 
-        // Calculate task total tracked seconds on demand
-        const totalAgg = await prisma.taskTimeLog.aggregate({
-            where: { taskId: activeTimer.taskId, isRunning: false },
-            _sum: { duration: true }
-        });
-        const totalTrackedSeconds = totalAgg._sum.duration || 0;
+        const totalTrackedSeconds = await this.getTrackedSeconds(activeTimer.taskId);
 
         // Emit real-time event
         const io = getIO();

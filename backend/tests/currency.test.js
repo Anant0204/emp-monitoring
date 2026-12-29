@@ -20,6 +20,11 @@ const fresh = () => ({
         { id: 'p1', organizationId: 'o1', billableRate: 5000, budget: 1000000 },
         { id: 'p2', organizationId: 'o1', billableRate: 0, budget: 0 }
     ],
+    entries: [
+        { id: 'h1', organizationId: 'o1', costRate: 250 },
+        { id: 'h2', organizationId: 'o1', costRate: null },
+        { id: 'h3', organizationId: 'o2', costRate: 250 }
+    ],
     invoices: [{ id: 'i1', organizationId: 'o1', amount: 50000, subtotal: 45000, taxAmount: 5000, discount: 0, currency: 'INR' }],
     invoiceItems: [{ id: 'it1', invoiceId: 'i1', rate: 500, amount: 45000 }],
     timesheets: [
@@ -44,6 +49,11 @@ const tx = {
     },
     employee: table('employees'),
     project: table('projects'),
+    projectTimeEntry: {
+        updateMany: async ({ where: w, data }) => db.entries
+            .filter(e => e.organizationId === w.organizationId && e.costRate !== null)
+            .forEach(e => { e.costRate *= data.costRate.multiply; })
+    },
     invoice: table('invoices'),
     invoiceItem: table('invoiceItems'),
     timesheet: table('timesheets'),
@@ -137,6 +147,7 @@ const check = (name, ok, extra) => { ok ? pass++ : fail++; console.log(ok ? 'PAS
     check('employee daily rates are converted and rounded to cents', db.employees[0].dailyRate === 12 && db.employees[1].dailyRate === 14.81 && db.employees[2].dailyRate === 0);
     check("another organization's data is untouched", db.employees[3].dailyRate === 777);
     check('project bill rate and budget are converted', db.projects[0].billableRate === 60 && db.projects[0].budget === 12000 && db.projects[1].budget === 0);
+    check('saved hourly cost of project time is converted, only for this organization', Math.abs(db.entries[0].costRate - 3) < 1e-9 && db.entries[1].costRate === null && db.entries[2].costRate === 250, db.entries);
     check('invoice amount and currency are converted', db.invoices[0].amount === 600 && db.invoices[0].currency === 'USD');
     check('invoice subtotal, tax and item lines are converted too', db.invoices[0].subtotal === 540 && db.invoices[0].taxAmount === 60 && db.invoiceItems[0].rate === 6 && db.invoiceItems[0].amount === 540, db.invoiceItems);
     check('timesheet pay is converted', db.timesheets[0].totalPay === 96 && db.timesheets[1].totalPay === 0);

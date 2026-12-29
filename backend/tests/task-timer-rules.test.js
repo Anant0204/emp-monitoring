@@ -10,7 +10,7 @@ let db;
 const reset = () => {
     db = {
         task: { id: 't1', employeeId: 'e1', status: 'BACKLOG', organizationId: 'o1', updatedAt: new Date(), project: { id: 'p1', name: 'P' } },
-        logs: [], attendance: true, projectTime: 0, activity: 0, deleted: false, updated: null, projects: []
+        logs: [], attendance: true, projectTime: 0, activity: 0, entrySeconds: 0, deleted: false, updated: null, projects: []
     };
 };
 const match = (row, where) => Object.entries(where).every(([k, v]) => k === 'task' || row[k] === v);
@@ -23,7 +23,7 @@ const prisma = {
     },
     employee: { findUnique: async () => ({ id: 'e1', status: 'ACTIVE', organizationId: 'o1' }) },
     attendance: { findFirst: async () => (db.attendance ? { id: 'a' } : null) },
-    projectTimeEntry: { count: async () => 0, create: async () => ({}) },
+    projectTimeEntry: { count: async () => 0, create: async () => ({}), groupBy: async () => (db.entrySeconds ? [{ taskId: 't1', projectId: 'p1', source: 'AGENT', _sum: { duration: db.entrySeconds } }] : []) },
     organization: { findUnique: async () => ({ timeZone: 'UTC' }) },
     idleSession: { findMany: async () => [] },
     taskTimeLog: {
@@ -42,7 +42,6 @@ const prisma = {
         update: async ({ data }) => { db.updated = data; return {}; },
         findUnique: async () => ({ id: 'p1', name: 'P', organizationId: 'o1', assignments: [], tasks: [], timeLogs: [], _count: { tasks: 0 }, budget: 5 })
     },
-    $queryRaw: async () => (db.activity ? [{ ownerId: 't1', isManual: 0, seconds: db.activity }] : []),
     $transaction: async (fn) => fn(prisma),
     $executeRawUnsafe: async () => {}
 };
@@ -77,7 +76,7 @@ const fails = async (p) => { try { await p; return null; } catch (e) { return e;
     check('timer needs clock-in', /clocked in/.test((await fails(tasks.startTimer('t1', 'e1', 'o1')))?.message));
     reset(); db.task.employeeId = null;
     check('unassigned task cannot be timed', (await fails(tasks.startTimer('t1', 'e1', 'o1')))?.statusCode === 403);
-    reset(); db.activity = 100;
+    reset(); db.entrySeconds = 100;
     const started = await tasks.startTimer('t1', 'e1', 'o1');
     check('start moves Backlog to In Operations', db.task.status === 'IN_OPERATIONS');
     check('start returns earlier time', started.priorSeconds === 100);

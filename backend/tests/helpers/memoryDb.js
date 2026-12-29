@@ -3,14 +3,15 @@ const rows = {};
 const table = (m) => (rows[m] ||= []);
 // [model, foreign key] = many; 'model' = one, through <name>Id
 const REL = {
-    project: { assignments: ['projectAssignment', 'projectId'], tasks: ['task', 'projectId'], phases: ['phase', 'projectId'] },
-    task: { project: 'project' },
+    project: { assignments: ['projectAssignment', 'projectId'], tasks: ['task', 'projectId'], phases: ['phase', 'projectId'], manager: 'employee' },
+    projectAssignment: { employee: 'employee' },
+    task: { project: 'project', employee: 'employee', timeLogs: ['taskTimeLog', 'taskId'] },
     taskTimeLog: { task: 'task' },
     projectTimeEntry: { employee: 'employee', project: 'project', phase: 'phase', task: 'task' },
     invoice: { items: ['invoiceItem', 'invoiceId'] },
 };
 const DEFAULTS = {
-    projectTimeEntry: { status: 'DRAFT', billable: true, invoiceId: null, startTime: null, endTime: null, reviewNote: null },
+    projectTimeEntry: { status: 'DRAFT', billable: true, costRate: null, invoiceId: null, startTime: null, endTime: null, reviewNote: null },
     invoice: { status: 'DRAFT' },
     taskTimeLog: { isRunning: true, endTime: null, duration: 0 },
     idleSession: { idleEndTime: null, employeeResponse: null },
@@ -34,8 +35,9 @@ const shape = (model, row, { include, select } = {}) => {
     if (!row) return null;
     const out = { ...row };
     for (const [k, v] of Object.entries({ ...include, ...select })) {
+        if (k === '_count') out._count = Object.fromEntries(Object.keys(v.select).map((c) => [c, table(REL[model][c][0]).filter((r) => r[REL[model][c][1]] === row.id).length]));
         const rel = REL[model]?.[k];
-        if (Array.isArray(rel)) out[k] = table(rel[0]).filter((r) => r[rel[1]] === row.id && match(rel[0], r, v.where));
+        if (Array.isArray(rel)) out[k] = table(rel[0]).filter((r) => r[rel[1]] === row.id && match(rel[0], r, v.where)).map((r) => shape(rel[0], r, v === true ? {} : v));
         else if (rel) out[k] = shape(rel, table(rel).find((x) => x.id === row[k + 'Id']), v === true ? {} : v);
     }
     return select ? Object.fromEntries(Object.keys(select).map((k) => [k, out[k]])) : out;
@@ -60,6 +62,15 @@ const model = (m) => ({
     findUnique: async (a) => shape(m, find(m, a)[0], a),
     count: async (a = {}) => find(m, a).length,
     aggregate: async (a) => ({ _sum: { duration: find(m, a).reduce((s, r) => s + r.duration, 0) || null } }),
+    groupBy: async (a) => {
+        const groups = new Map();
+        for (const r of find(m, a)) {
+            const key = JSON.stringify(a.by.map((k) => r[k] ?? null));
+            if (!groups.has(key)) groups.set(key, { ...Object.fromEntries(a.by.map((k) => [k, r[k] ?? null])), _sum: { duration: 0 } });
+            groups.get(key)._sum.duration += r.duration;
+        }
+        return [...groups.values()];
+    },
     create: async (a) => {
         const row = { id: `${m}-${++seq}`, createdAt: new Date(), ...DEFAULTS[m], ...a.data };
         for (const [k, rel] of Object.entries(REL[m] || {})) {

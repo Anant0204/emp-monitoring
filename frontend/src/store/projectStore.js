@@ -47,18 +47,6 @@ export const useProjectStore = create((set, get) => ({
         }
     },
 
-    logTime: async (logData) => {
-        set({ loading: true, error: null });
-        try {
-            await api.post('/projects/log-time', logData);
-            await get().fetchProjects();
-            set({ loading: false });
-        } catch (error) {
-            set({ error: error.response?.data?.message || 'Failed to log time', loading: false });
-            throw error;
-        }
-    },
-
     updateProject: async (projectId, projectData) => {
         set({ loading: true, error: null });
         try {

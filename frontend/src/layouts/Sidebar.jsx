@@ -80,6 +80,7 @@ export function Sidebar({ collapsed, setCollapsed, onMobileClose }) {
         .filter(item => hasAccess(item.key))
         .map(item => ({
             ...item,
+            name: item.key === 'projects' && role === 'EMPLOYEE' ? 'My Projects' : item.name,
             path: `${rolePath}${item.path === '/' ? '' : item.path}`
         }));
 
