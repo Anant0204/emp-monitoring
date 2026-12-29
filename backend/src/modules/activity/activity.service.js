@@ -936,9 +936,9 @@ const activityService = {
             const mins = Math.floor((projSecs % 3600) / 60);
             const hoursFormatted = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')} h`;
 
-            // Project bill rate is per day (8 tracked hours = 1 day). No rate set = no cost.
+            // Project bill rate is per hour. No rate set = no cost.
             const rate = p.billableRate > 0 ? p.billableRate : 0;
-            const costVal = (hours / 8) * rate;
+            const costVal = hours * rate;
             totalOrgCost += costVal;
             const costFormatted = formatMoney(costVal, currency);
 
@@ -965,8 +965,13 @@ const activityService = {
             totalEmployees: employees.length,
             employeeTimelines,
             hourlyDistribution,
-            // Organization-wide project costs are for admins and managers only
-            projectsSummary: requester?.role === 'EMPLOYEE' ? { totalBillableCost: null, projectsList: [] } : projectsSummary
+            // Project amounts are for admins only; a manager gets the hours without them, an employee gets nothing
+            projectsSummary: requester?.role === 'ADMIN'
+                ? projectsSummary
+                : {
+                    totalBillableCost: null,
+                    projectsList: requester?.role === 'MANAGER' ? projectsList.map(({ costFormatted, ...rest }) => rest) : []
+                }
         };
     }
 };

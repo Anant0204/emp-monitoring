@@ -30,6 +30,8 @@ export function Projects() {
     const { employees, teams } = useRealTime();
     const { projects, fetchProjects, loading, deleteProject } = useProjectStore();
     const { role } = useAuthStore();
+    // Bill rate and costs are for admins only
+    const showMoney = role === 'ADMIN';
     const [editingProject, setEditingProject] = useState(null);
     const [viewingProject, setViewingProject] = useState(null);
     const rolePath = role ? `/${role.toLowerCase()}` : '';
@@ -57,10 +59,11 @@ export function Projects() {
 
     const handleDownload = () => {
         const rows = [
-            ['Project Name', 'Client', 'Status', 'Deadline', 'Manager', 'Assignees', 'Tasks', `Bill Rate (${currencySymbol()}/day)`, `Total Costs (${currencySymbol()})`],
+            ['Project Name', 'Client', 'Status', 'Deadline', 'Manager', 'Assignees', 'Tasks', ...(showMoney ? [`Bill Rate (${currencySymbol()}/hour)`, `Total Costs (${currencySymbol()})`] : [])],
             ...projects.map(p => [
                 p.projectName, p.clientName || '', projectStatusLabel(p.status), p.dueDate ? String(p.dueDate).slice(0, 10) : '',
-                p.managerName || '', p.assignees, p.tasks, formatMoneyPlain(p.billRate || 0), formatMoneyPlain(Number(p.totalCosts) || 0)
+                p.managerName || '', p.assignees, p.tasks,
+                ...(showMoney ? [formatMoneyPlain(p.billRate || 0), formatMoneyPlain(Number(p.totalCosts) || 0)] : [])
             ])
         ];
         // Quote every cell, and stop text being run as a spreadsheet formula
@@ -71,10 +74,6 @@ export function Projects() {
         const a = document.createElement('a'); a.href = url; a.download = 'projects.csv'; a.click();
         URL.revokeObjectURL(url);
     };
-
-    const tableHeaders = [
-        'Project Name', 'Assignees', 'Tasks', `Bill Rate (${currencySymbol()}/day)`, `Total Costs (${currencySymbol()})`
-    ];
 
     return (
         <div className="w-full space-y-6">
@@ -154,8 +153,8 @@ export function Projects() {
                                 <th className="px-3 py-2.5 text-center">Tasks</th>
                                 {role !== 'EMPLOYEE' ? (
                                     <>
-                                        <th className="px-3 py-2.5 text-center">Rate</th>
-                                        <th className="px-3 py-2.5 text-center">Costs</th>
+                                        {showMoney && <th className="px-3 py-2.5 text-center">Rate / hour</th>}
+                                        {showMoney && <th className="px-3 py-2.5 text-center">Costs</th>}
                                         <th className="px-4 py-2.5 text-right">Actions</th>
                                     </>
                                 ) : (
@@ -168,7 +167,7 @@ export function Projects() {
                                 if (loading) {
                                     return (
                                         <tr>
-                                            <td colSpan={role !== 'EMPLOYEE' ? 7 : 5} className="px-4 py-10 text-center font-semibold text-xs text-[#777367] dark:text-[#B8B3A7] animate-pulse">
+                                            <td colSpan={showMoney ? 7 : 5} className="px-4 py-10 text-center font-semibold text-xs text-[#777367] dark:text-[#B8B3A7] animate-pulse">
                                                 Fetching project data...
                                             </td>
                                         </tr>
@@ -179,7 +178,7 @@ export function Projects() {
                                 if (filtered.length === 0) {
                                     return (
                                         <tr>
-                                            <td colSpan={role !== 'EMPLOYEE' ? 7 : 5} className="px-4 py-12 text-center">
+                                            <td colSpan={showMoney ? 7 : 5} className="px-4 py-12 text-center">
                                                 <div className="flex flex-col items-center justify-center">
                                                     <div className="h-12 w-12 rounded-full bg-[#EEE8DD] dark:bg-[#1E2419] flex items-center justify-center mb-2">
                                                         <Search size={20} className="text-[#B9955B]" />
@@ -269,12 +268,16 @@ export function Projects() {
                                         </td>
                                         {role !== 'EMPLOYEE' ? (
                                             <>
-                                                <td className="px-3 py-2 text-center text-xs font-bold text-[#5E7D64] dark:text-[#8BB394] tabular-nums">
-                                                    {formatMoney(project.billRate || 0)}
-                                                </td>
-                                                <td className="px-3 py-2 text-center text-xs font-bold text-[#B9955B] tabular-nums">
-                                                    {formatMoney(Number(project.totalCosts) || 0)}
-                                                </td>
+                                                {showMoney && (
+                                                    <td className="px-3 py-2 text-center text-xs font-bold text-[#5E7D64] dark:text-[#8BB394] tabular-nums">
+                                                        {formatMoney(project.billRate || 0)}
+                                                    </td>
+                                                )}
+                                                {showMoney && (
+                                                    <td className="px-3 py-2 text-center text-xs font-bold text-[#B9955B] tabular-nums">
+                                                        {formatMoney(Number(project.totalCosts) || 0)}
+                                                    </td>
+                                                )}
                                                 <td className="px-4 py-2 text-right">
                                                     <div className="flex items-center justify-end gap-1.5">
                                                         <button

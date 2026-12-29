@@ -2,11 +2,14 @@ import { currencySymbol } from '../utils/currency';
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, Check, Users, Search, Plus, Trash2, ChevronUp, ChevronDown } from 'lucide-react';
 import { useProjectStore } from '../store/projectStore';
+import { useAuthStore } from '../store/authStore';
 import phaseService from '../services/phaseService';
 import { PROJECT_STATUS_LABELS, toDateInput } from '../utils/projectStatus';
 
 export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], initialData = null }) {
     const { createProject, updateProject, fetchProjects } = useProjectStore();
+    // Bill rate and costs are for admins only
+    const showMoney = useAuthStore((s) => s.role) === 'ADMIN';
     // Phases typed while making a new project: { name, plannedHours, tasksText (one task per line) }
     const [phases, setPhases] = useState([]);
     const [templates, setTemplates] = useState([]);
@@ -114,8 +117,8 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
         const projectData = {
             name: projectName.trim(),
             description: description.trim(),
-            billRate: Number(projectBillRate) || 0,
-            budget: Number(projectBudget) || 0,
+            // Not sent by a manager, so the saved rate and budget stay as they are
+            ...(showMoney ? { billRate: Number(projectBillRate) || 0, budget: Number(projectBudget) || 0 } : {}),
             employeeIds: selectedEmployeeIds,
             clientName: clientName.trim(),
             status,
@@ -292,11 +295,11 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
                                 </select>
                             </div>
 
-                            {/* Bill Rate & Budget */}
-                            <div className="grid grid-cols-2 gap-2.5">
+                            {/* Bill Rate & Budget (admin only) */}
+                            {showMoney && <div className="grid grid-cols-2 gap-2.5">
                                 <div className="space-y-1">
                                     <label className="text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] block">
-                                        Bill Rate ({currencySymbol()}/day)
+                                        Bill Rate ({currencySymbol()}/hour)
                                     </label>
                                     <div className="relative">
                                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#777367] font-bold text-xs">{currencySymbol()}</span>
@@ -326,7 +329,7 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
                                         />
                                     </div>
                                 </div>
-                            </div>
+                            </div>}
                         </div>
 
                         {/* Right Column: Description & Assign Employees */}

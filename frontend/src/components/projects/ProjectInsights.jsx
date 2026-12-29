@@ -205,8 +205,8 @@ export function ProjectInsights() {
                             </div>
                             <h4 className="text-sm font-bold text-[#29291F] dark:text-white mb-0.5 uppercase tracking-tight truncate" title={project.name}>{project.name}</h4>
                             <p className="text-[11px] font-semibold text-[#777367] mb-0.5">Client: <span className="text-[#29291F] dark:text-slate-200 font-bold">{project.client}</span></p>
-                            {role !== 'EMPLOYEE' && (
-                                <p className="text-[10px] font-bold text-[#5E7D64] mb-2.5 uppercase tracking-wider">Rate: {formatMoney(project.billableRate || 0)}/day</p>
+                            {role === 'ADMIN' && (
+                                <p className="text-[10px] font-bold text-[#5E7D64] mb-2.5 uppercase tracking-wider">Rate: {formatMoney(project.billableRate || 0)}/hour</p>
                             )}
 
                             <div className="space-y-1.5 pt-2.5 border-t border-[#D6CDBC]/60 dark:border-slate-800">

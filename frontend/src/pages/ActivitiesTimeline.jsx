@@ -1492,7 +1492,7 @@ export function ActivitiesTimeline() {
           </div>
         )}
 
-        {/* Floating Projects & Billable Costs Card (Admin / Manager only) */}
+        {/* Floating Projects Card (Admin / Manager); the amounts are shown to admins only */}
         {showProjectsCard && role !== 'EMPLOYEE' && (
           <div className="bg-[#FBF9F5] dark:bg-[#252B20] rounded-2xl p-5 border border-[#E5DED2] dark:border-[#384232] shadow-warm-md relative overflow-hidden group">
             <div className="flex items-center justify-between pb-3 border-b border-[#E5DED2] dark:border-[#384232]">
@@ -1500,10 +1500,12 @@ export function ActivitiesTimeline() {
                 <Briefcase size={16} className="text-[#B9955B]" />
                 <span className="text-xs font-bold tracking-widest text-[#29291F] dark:text-[#F5F1E9] uppercase">Projects & Tasks</span>
               </div>
-              <div className="flex items-center gap-1.5 px-3 py-1 bg-[#FDF8F0] dark:bg-[#1E2419] text-[#C98A3C] rounded-xl border border-[#FAF0DE] dark:border-[#384232] font-bold text-xs">
-                <span>Billable Costs:</span>
-                <span className="text-[#A17D45] dark:text-[#D3B98D]">{data?.projectsSummary?.totalBillableCost || formatMoney(0)}</span>
-              </div>
+              {role === 'ADMIN' && (
+                <div className="flex items-center gap-1.5 px-3 py-1 bg-[#FDF8F0] dark:bg-[#1E2419] text-[#C98A3C] rounded-xl border border-[#FAF0DE] dark:border-[#384232] font-bold text-xs">
+                  <span>Billable Costs:</span>
+                  <span className="text-[#A17D45] dark:text-[#D3B98D]">{data?.projectsSummary?.totalBillableCost || formatMoney(0)}</span>
+                </div>
+              )}
             </div>
 
             <div className="divide-y divide-[#E5DED2] dark:divide-[#384232] my-2">
@@ -1524,7 +1526,7 @@ export function ActivitiesTimeline() {
                     <span>{p.employeesCount} Employees</span>
                     <span>{p.tasksCount} Tasks</span>
                     <span className="text-[#29291F] dark:text-[#F5F1E9] font-bold">{p.hoursFormatted}</span>
-                    <span className="text-[#B9955B] dark:text-[#D3B98D] font-bold">{p.costFormatted}</span>
+                    {role === 'ADMIN' && <span className="text-[#B9955B] dark:text-[#D3B98D] font-bold">{p.costFormatted}</span>}
                   </div>
                 </div>
               ))}

@@ -3,6 +3,11 @@ const projectsService = require('./projects.service');
 const prisma = require('../../config/db');
 const { successResponse, errorResponse } = require('../../utils/response');
 
+// The bill rate and the budget of a project are for admins only: nobody else receives them or can set them
+const MONEY_FIELDS = ['billRate', 'billableRate', 'budget', 'totalCosts'];
+const seesMoney = (req) => String(req.user?.role).toUpperCase() === 'ADMIN';
+const withoutMoney = (data) => Object.fromEntries(Object.entries(data || {}).filter(([key]) => !MONEY_FIELDS.includes(key)));
+
 class ProjectsController {
     async createProject(req, res, next) {
         try {
@@ -12,8 +17,8 @@ class ProjectsController {
                 return errorResponse(res, 'Organization ID is required', 400);
             }
 
-            const project = await projectsService.createProject(req.body, organizationId);
-            return successResponse(res, project, 'Project created successfully', 201);
+            const project = await projectsService.createProject(seesMoney(req) ? req.body : withoutMoney(req.body), organizationId);
+            return successResponse(res, seesMoney(req) ? project : withoutMoney(project), 'Project created successfully', 201);
         } catch (error) {
             next(error);
         }
@@ -55,14 +60,14 @@ class ProjectsController {
 
             console.log(`[ProjectsController.getProjects] userRole: ${role}, effectiveEmployeeId: ${effectiveEmployeeId}, org: ${organizationId}`);
 
-            // Employees get no money fields and only their own tasks and time
+            // Employees get only their own tasks and time
             if (isEmployeeRole) {
                 if (!effectiveEmployeeId) return successResponse(res, [], 'Projects fetched successfully');
                 filter.viewerEmployeeId = effectiveEmployeeId;
             }
 
             const projects = await projectsService.getProjects(organizationId, filter);
-            return successResponse(res, projects, 'Projects fetched successfully');
+            return successResponse(res, seesMoney(req) ? projects : projects.map(withoutMoney), 'Projects fetched successfully');
         } catch (error) {
             next(error);
         }
@@ -90,8 +95,9 @@ class ProjectsController {
     async updateProject(req, res, next) {
         try {
             const { id } = req.params;
-            const project = await projectsService.updateProject(id, req.body);
-            return successResponse(res, project, 'Project updated successfully');
+            // Without the money fields the service keeps the saved rate and budget
+            const project = await projectsService.updateProject(id, seesMoney(req) ? req.body : withoutMoney(req.body));
+            return successResponse(res, seesMoney(req) ? project : withoutMoney(project), 'Project updated successfully');
         } catch (error) {
             next(error);
         }
