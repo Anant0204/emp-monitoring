@@ -35,6 +35,8 @@ export function LeaveRequestsView() {
     const [applyOpen, setApplyOpen] = useState(false);
     const [rejecting, setRejecting] = useState(null);
     const [editing, setEditing] = useState(null);
+    // Admin and manager choose between the leave requests and the leave policy (everyone's balance); an employee sees both parts of their own
+    const [view, setView] = useState('requests');
 
     const canApply = role === 'EMPLOYEE' || role === 'MANAGER';
     const isReviewer = role === 'ADMIN' || role === 'MANAGER';
@@ -102,6 +104,28 @@ export function LeaveRequestsView() {
 
     return (
         <div className="space-y-5">
+            {isReviewer && (
+                <div className="flex items-center gap-2">
+                    {[['requests', 'Leave Requests'], ['policy', 'Leave Policy']].map(([key, label]) => (
+                        <button
+                            key={key}
+                            onClick={() => setView(key)}
+                            className={cn(
+                                'px-3.5 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider border transition-all cursor-pointer',
+                                view === key
+                                    ? 'bg-[#30382B] text-[#FDFBF7] border-[#30382B]'
+                                    : 'bg-[#F5F1E9] dark:bg-[#1E2419] text-[#777367] dark:text-[#B8B3A7] border-[#D6CDBC] dark:border-[#384232] hover:border-[#B9955B]'
+                            )}
+                        >
+                            {label}{key === 'requests' && pendingCount > 0 ? ` (${pendingCount})` : ''}
+                        </button>
+                    ))}
+                </div>
+            )}
+
+            {(!isReviewer || view === 'policy') && <LeaveBalancePanel />}
+
+            {(!isReviewer || view === 'requests') && (<>
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                     {['ALL', 'PENDING', 'APPROVED', 'REJECTED'].map(s => (
@@ -239,8 +263,7 @@ export function LeaveRequestsView() {
             <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7]">
                 An approved paid leave on a working day is paid as a full day (a half day leave as half). An unpaid leave is not paid. Pending, rejected or cancelled leave is not paid. Weekly offs and holidays inside a leave are not counted.
             </p>
-
-            <LeaveBalancePanel />
+            </>)}
 
             {editing && <EditLeaveModal leave={editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); load(); }} />}
             {applyOpen && <ApplyLeaveModal onClose={() => setApplyOpen(false)} onDone={() => { setApplyOpen(false); load(); }} />}

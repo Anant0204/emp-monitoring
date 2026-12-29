@@ -52,7 +52,7 @@ const formatDayHeader = (ymd) => {
     };
 };
 
-const formatWeekRange = (weekStart) => {
+export const formatWeekRange = (weekStart) => {
     if (!weekStart) return '';
     const start = new Date(`${weekStart}T00:00:00Z`);
     const end = new Date(`${addDaysKey(weekStart, 6)}T00:00:00Z`);
@@ -149,7 +149,7 @@ function HeaderFilterDropdown({ label, value, options, onChange }) {
     );
 }
 
-function WeekCalendarPicker({ weekStart, todayKey, label, onSelectWeek }) {
+export function WeekCalendarPicker({ weekStart, todayKey, label, onSelectWeek }) {
     const [open, setOpen] = useState(false);
     const [rect, setRect] = useState(null);
     const [viewMonth, setViewMonth] = useState(() => (weekStart || todayKey || '2026-12-01').slice(0, 7));

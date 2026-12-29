@@ -5,14 +5,15 @@ import { mondayOf, addDaysStr } from '../../services/timesheetService';
 import { useAuthStore } from '../../store/authStore';
 import { toast } from '../../utils/toastManager';
 import { PageBar, PAGE_SIZE } from '../attendance/PageBar';
+import { WeekCalendarPicker, formatWeekRange } from '../attendance/ShiftRosterView';
 import { ProjectTimeFormModal } from './ProjectTimeFormModal';
 
 const SOURCE = { TIMER: 'Timer', AGENT: 'Agent', MANUAL: 'Manual' };
 const EMPTY = { entries: [], totalMinutes: 0, billableMinutes: 0 };
 const selectCls = 'h-8 px-2.5 rounded-lg bg-[#FDFBF7] dark:bg-[#161C14] border border-[#E5DED2] dark:border-[#384232] text-[11px] font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none focus:border-[#B9955B] max-w-[200px]';
-const navBtn = 'h-7 w-7 flex items-center justify-center rounded-lg bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#E5DDCF] dark:hover:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
 const iconBtn = 'h-7 w-7 inline-flex items-center justify-center rounded-md text-[#777367] dark:text-[#B8B3A7] hover:bg-[#EEE8DD] dark:hover:bg-[#30382B] cursor-pointer disabled:opacity-40';
 
+const weekBtn = 'h-8 w-8 rounded-xl border border-[#E5DED2] dark:border-[#384232] bg-[#FDFBF7] dark:bg-[#1E2419] flex items-center justify-center text-[#29291F] dark:text-[#F5F1E9] hover:border-[#B9955B] cursor-pointer';
 const hm = (minutes) => `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`;
 const dayText = (key) => new Date(`${key}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', timeZone: 'UTC' });
 
@@ -106,9 +107,15 @@ export function ProjectTimeView({ employees = [] }) {
         <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-2">
-                    <button className={navBtn} onClick={() => setWeekStart((w) => addDaysStr(w, -7))} aria-label="Previous week"><ChevronLeft size={14} /></button>
-                    <span className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums min-w-[170px] text-center">{dayText(weekStart)} - {dayText(weekEnd)}</span>
-                    <button className={navBtn} onClick={() => setWeekStart((w) => addDaysStr(w, 7))} disabled={Boolean(today) && weekEnd >= today} aria-label="Next week"><ChevronRight size={14} /></button>
+                    <button className={weekBtn} onClick={() => setWeekStart((w) => addDaysStr(w, -7))} aria-label="Previous week"><ChevronLeft size={15} /></button>
+                    <WeekCalendarPicker
+                        weekStart={weekStart}
+                        todayKey={today}
+                        label={formatWeekRange(weekStart)}
+                        onSelectWeek={(monday) => setWeekStart(today && monday > mondayOf(today) ? mondayOf(today) : monday)} // no future weeks
+                    />
+                    <button className={weekBtn + ' disabled:opacity-40 disabled:cursor-not-allowed'} onClick={() => setWeekStart((w) => addDaysStr(w, 7))} disabled={Boolean(today) && weekEnd >= today} aria-label="Next week"><ChevronRight size={15} /></button>
+                    <button className="h-8 px-3 rounded-xl border border-[#E5DED2] dark:border-[#384232] bg-[#FDFBF7] dark:bg-[#1E2419] text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] hover:border-[#B9955B] cursor-pointer" onClick={() => today && setWeekStart(mondayOf(today))}>This week</button>
                 </div>
                 {isStaff && (
                     <select value={person} onChange={(e) => setPerson(e.target.value)} aria-label="Employee" className={selectCls}>

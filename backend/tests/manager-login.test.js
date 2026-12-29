@@ -134,6 +134,11 @@ const check = (name, ok, info = '') => { if (ok) pass++; else { fail++; log('  F
     check('list has the employees', ids.includes(EMP) && ids.includes(EMP2), ids.join());
     check('list hides admin and managers', !ids.includes(ADMIN) && !ids.includes(MGR) && !ids.includes(MGR2), ids.join());
     check('list hides other company', !ids.includes(EMPB));
+    const mgr2Token = tok(MGR2);
+    const noTeamList = await expect('manager without a team gets an answer', 200, 'GET', '/api/employees', mgr2Token);
+    check('manager without a team sees nobody', Array.isArray(noTeamList.json.data) && noTeamList.json.data.length === 0, noTeamList.text.slice(0, 120));
+    const adminList = await expect('admin sees the employees page data', 200, 'GET', '/api/employees', T.admin);
+    check('admin still sees everybody of the company', [EMP, EMP2, MGR, MGR2].every(i => (adminList.json.data || []).some(e => e.id === i)));
     await expect('manager sees teams', 200, 'GET', '/api/teams', T.mgr);
     const agents = await expect('manager sees agent list', 200, 'GET', '/api/agent/list', T.mgr);
     await expect('manager approves a pending agent', 200, 'PATCH', `/api/agent/status/${id(31)}`, T.mgr, { status: 'active' });

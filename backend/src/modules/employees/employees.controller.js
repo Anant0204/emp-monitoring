@@ -2,6 +2,7 @@ const employeesService = require('./employees.service');
 const invitationService = require('../auth/invitation.service');
 const { inviteEmployeeSchema, updateEmployeeSchema } = require('./employees.validation');
 const { getOrganizationId } = require('../../utils/orgId');
+const prisma = require('../../config/db');
 
 const getEmployees = async (req, res, next) => {
     try {
@@ -13,6 +14,13 @@ const getEmployees = async (req, res, next) => {
             // Employees see only themselves
             filter = { id: currentEmployeeId };
         } else if (role === 'MANAGER') {
+            // A manager who is not in any team has nobody to manage yet: the list stays empty
+            const manager = currentEmployeeId
+                ? await prisma.employee.findUnique({ where: { id: currentEmployeeId }, select: { teamId: true } })
+                : null;
+            if (!manager || !manager.teamId) {
+                return res.status(200).json({ success: true, data: [] });
+            }
             filter = { role: 'EMPLOYEE' };
         }
         // ADMIN sees all members in the organization
