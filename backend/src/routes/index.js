@@ -37,6 +37,7 @@ const leaveBalanceRoutes = require('../modules/leave-balance/leaveBalance.routes
 const attendanceCorrectionRoutes = require('../modules/attendance-correction/attendanceCorrection.routes');
 const phasesRoutes = require('../modules/phases/phases.routes');
 const projectTimeRoutes = require('../modules/project-time/projectTime.routes');
+const timeCostRoutes = require('../modules/time-cost/timeCost.routes');
 const { successResponse } = require('../utils/response');
 
 // Routes
@@ -77,6 +78,7 @@ router.use('/leave-balance', leaveBalanceRoutes);
 router.use('/attendance-corrections', attendanceCorrectionRoutes);
 router.use('/phases', phasesRoutes);
 router.use('/project-time', projectTimeRoutes);
+router.use('/time-cost', timeCostRoutes);
 
 router.get('/health', (req, res) => {
     return successResponse(res, null, 'Backend Running', 200);

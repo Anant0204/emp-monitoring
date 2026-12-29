@@ -11,6 +11,13 @@ const employees = [
     { id: 'e1', fullName: 'Asha', role: 'EMPLOYEE', status: 'ACTIVE', organizationId: 'o1', dailyRate: 999, payRateType: 'DAILY' },
     { id: 'x1', fullName: 'Outsider', role: 'EMPLOYEE', status: 'ACTIVE', organizationId: 'o2', hourlyRate: 1, payRateType: 'HOURLY' }
 ];
+const projects = [
+    { id: 'p1', name: 'Villa', organizationId: 'o1' },
+    { id: 'p2', name: 'Villa Annex', organizationId: 'o1' },
+    { id: 'p3', name: 'Tower', organizationId: 'o1' },
+    { id: 'p9', name: 'Secret', organizationId: 'o2' }
+];
+let costCalls = [];
 let settings, logs, metricCalls;
 const reset = (extra = {}) => { settings = { enabled: true, ...extra }; logs = []; metricCalls = []; };
 stub('config/db', {
@@ -25,7 +32,11 @@ stub('config/db', {
         findMany: async ({ where }) => employees.filter(e => e.organizationId === where.organizationId)
     },
     team: { findFirst: async () => null, findMany: async () => [] },
-    project: { findMany: async () => [] }
+    project: { findMany: async ({ where }) => projects.filter(p => p.organizationId === where.organizationId) }
+});
+stub('modules/time-cost/timeCost.service', {
+    summary: async (organizationId, query) => { costCalls.push({ fn: 'summary', organizationId, query }); return { from: '2026-01-01', to: '2026-01-31', currency: 'INR', totals: {}, projects: [{ name: 'Villa', trackedHours: 12, labourCost: 4321 }], waitingApprovalHours: 2 }; },
+    project: async (organizationId, id, query) => { costCalls.push({ fn: 'project', organizationId, id, query }); return { currency: 'INR', project: { id, name: 'Villa' }, totals: { labourCost: 4321 }, phases: [{ name: 'Design', trackedHours: 5 }], people: [] }; }
 });
 stub('modules/dashboard/dashboard.service', {
     calculateMetrics: async (organizationId, employeeId) => {
@@ -75,6 +86,40 @@ const toolOutput = (client) => client.requests[1].messages.filter(m => m.role ==
     client = fake(call('get_pay_and_budgets', {}), say('Done.'));
     await ask(question, client);
     check('switched-on data is readable, own organization only', /999/.test(toolOutput(client)) && !/Outsider/.test(toolOutput(client)));
+
+    reset();
+    costCalls = [];
+    client = fake(call('get_project_time_and_cost', { projectName: 'tower' }), say('Not allowed.'));
+    await ask(question, client);
+    check('project cost is not offered or readable while payroll is off', !client.requests[0].tools.some(t => t.function.name === 'get_project_time_and_cost') && costCalls.length === 0 && !/4321/.test(toolOutput(client)));
+
+    reset({ allowPayroll: true });
+    costCalls = [];
+    client = fake(call('get_project_time_and_cost', { projectName: 'TOWER', startDate: '2026-01-01', endDate: '2026-01-31' }), say('Done.'));
+    await ask(question, client);
+    check('project found by name, any capitals', costCalls.length === 1 && costCalls[0].fn === 'project' && costCalls[0].id === 'p3' && costCalls[0].organizationId === 'o1');
+    check('dates are passed on', costCalls[0].query.from === '2026-01-01' && costCalls[0].query.to === '2026-01-31');
+    check('project cost reaches the answer', /4321/.test(toolOutput(client)));
+
+    costCalls = [];
+    client = fake(call('get_project_time_and_cost', { projectName: 'villa' }), say('Done.'));
+    await ask(question, client);
+    check('exact name wins over a partial match', costCalls.length === 1 && costCalls[0].id === 'p1');
+
+    costCalls = [];
+    client = fake(call('get_project_time_and_cost', { projectName: 'vil' }), say('Which one?'));
+    await ask(question, client);
+    check('several matches: asks instead of guessing', costCalls.length === 0 && /Villa Annex/.test(toolOutput(client)));
+
+    costCalls = [];
+    client = fake(call('get_project_time_and_cost', { projectName: 'Secret' }), say('None.'));
+    await ask(question, client);
+    check('project of another organization is not found', costCalls.length === 0 && /Project not found/.test(toolOutput(client)) && !/p9/.test(toolOutput(client)));
+
+    costCalls = [];
+    client = fake(call('get_project_time_and_cost', {}), say('Done.'));
+    await ask(question, client);
+    check('no project name gives the all projects summary', costCalls.length === 1 && costCalls[0].fn === 'summary' && /waitingApprovalHours/.test(toolOutput(client)));
 
     reset({ enabled: false });
     client = fake(say('x'));

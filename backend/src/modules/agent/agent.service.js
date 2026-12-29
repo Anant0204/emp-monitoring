@@ -175,7 +175,7 @@ const logActivity = async (employeeId, data) => {
     // Get employee for organizationId and verify active status
     const employee = await prisma.employee.findUnique({
         where: { id: employeeId },
-        select: { organizationId: true, status: true, teamId: true }
+        select: { organizationId: true, status: true, teamId: true, role: true }
     });
 
     if (!employee) throw new Error('Employee not found');
@@ -291,7 +291,11 @@ const logActivity = async (employeeId, data) => {
         // Project time (used for approval and invoices): no idle, break or blocked-site time
         if (finalActivityType === 'ACTIVE' && !isViolation && employee.status !== 'BREAK') {
             await recordAgentMinute({
-                organizationId: employee.organizationId, employeeId, at: timestamp, taskId: chosenTaskId, projectId: autoMappedProjectId
+                organizationId: employee.organizationId, employeeId, at: timestamp, taskId: chosenTaskId, projectId: autoMappedProjectId,
+                // The project and phase the person chose in the agent (checked again in the recorder)
+                selectedProjectId: typeof data.selectedProjectId === 'string' ? data.selectedProjectId : null,
+                selectedPhaseId: typeof data.selectedPhaseId === 'string' ? data.selectedPhaseId : null,
+                isAdmin: employee.role === 'ADMIN'
             }).catch((err) => console.error(`[AgentService:${employeeId}] Project time failed:`, err.message));
         }
 
