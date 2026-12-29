@@ -163,7 +163,28 @@ const register = async (req, res) => {
 
         const agentToken = signAgentToken(targetEmployeeId, effectiveDeviceId);
 
-        return successResponse(res, { agent, token: agentToken }, 'Agent registration received and approved');
+        // Tell admins a new agent is waiting for approval
+        if (agent.status === 'pending') {
+            try {
+                const io = getIO();
+                const emp = await prisma.employee.findUnique({
+                    where: { id: targetEmployeeId },
+                    select: { organizationId: true, fullName: true }
+                });
+                if (io && emp) {
+                    io.to(`org_${emp.organizationId || 'default'}`).emit('agent:pending', {
+                        agentId: agent.id,
+                        employeeId: targetEmployeeId,
+                        employeeName: emp.fullName
+                    });
+                }
+            } catch (e) { console.error('agent:pending emit failed:', e.message); }
+        }
+
+        const msg = agent.status === 'pending'
+            ? 'Agent registration received. Waiting for admin approval'
+            : 'Agent registered';
+        return successResponse(res, { agent, token: agentToken }, msg);
     } catch (error) {
         console.error('Agent register error:', error);
         return errorResponse(res, error.message || 'Failed to register agent', 500);
@@ -450,6 +471,12 @@ const updateStatus = async (req, res) => {
                     status: 'online'
                 });
             }
+        }
+
+        // If rejected / revoked, tell the agent right away
+        if (status === 'rejected') {
+            const io = getIO();
+            if (io) io.to(`employee_${agent.employeeId}`).emit('agent:rejected');
         }
 
         res.status(200).json({ success: true, data: agent });

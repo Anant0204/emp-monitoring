@@ -22,20 +22,28 @@ const registerAgent = async (employeeId, deviceId, systemInfo) => {
         ? JSON.stringify(systemInfo)
         : (systemInfo ? String(systemInfo) : null);
 
-    // Upsert agent: update if exists (linked by employeeId), otherwise create
+    // Admin approval: a brand-new agent starts 'pending'. An existing agent keeps
+    // its status (pending / rejected stay as they are); 'inactive' (employee was
+    // deactivated and came back) returns to 'active' as before.
+    const existing = await prisma.agent.findUnique({
+        where: { employeeId },
+        select: { status: true },
+    });
+    const keepStatus = existing && ['pending', 'rejected'].includes(existing.status);
+
     return await prisma.agent.upsert({
         where: { employeeId },
         update: {
             deviceId,
             systemInfo: formattedSystemInfo,
-            status: 'active',
+            ...(keepStatus ? {} : { status: 'active' }),
             lastSeen: new Date(),
         },
         create: {
             employeeId,
             deviceId,
             systemInfo: formattedSystemInfo,
-            status: 'active', // Auto-approve for seamless setup
+            status: 'pending',
             lastSeen: new Date(),
         },
     });
@@ -139,7 +147,8 @@ const heartbeat = async (deviceId, taskId = null) => {
     const agent = await prisma.agent.update({
         where: { deviceId },
         data: {
-            status: 'active',
+            // A heartbeat must never change an approval decision (pending / rejected).
+            ...(['pending', 'rejected'].includes(existingAgent.status) ? {} : { status: 'active' }),
             lastSeen: new Date(),
         },
     });
@@ -418,7 +427,7 @@ const logActivity = async (employeeId, data) => {
     // 6. Update Agent lastSeen
     try {
         await prisma.agent.updateMany({
-            where: { employeeId },
+            where: { employeeId, status: { notIn: ['pending', 'rejected'] } },
             data: { lastSeen: new Date(), status: 'active' }
         });
     } catch (e) { console.error('Agent update failed:', e.message); }

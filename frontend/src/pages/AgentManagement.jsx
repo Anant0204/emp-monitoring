@@ -138,7 +138,11 @@ export function AgentManagement() {
         return (new Date() - new Date(lastSeen)) < 10 * 60 * 1000; // 10 mins
     };
 
-    const handleStatusUpdate = async (id, status) => {
+    const handleStatusUpdate = async (id, status, agent = null) => {
+        if (status === 'rejected' && agent?.status === 'active') {
+            const name = agent.employee?.fullName || 'this employee';
+            if (!window.confirm(`Revoke access for ${name}? Their tracking will stop.`)) return;
+        }
         try {
             await agentService.updateAgentStatus(id, status);
             toast.success(`Agent status updated to ${status}`);
@@ -398,7 +402,7 @@ export function AgentManagement() {
                                         </td>
                                         <td className="px-4 py-2 text-right">
                                             <div className="flex items-center justify-end gap-2">
-                                                {agent.status === 'pending' && (
+                                                {['pending', 'rejected', 'active'].includes(agent.status) && (
                                                     <div className="relative">
                                                         <button 
                                                             onClick={(e) => {
@@ -416,20 +420,24 @@ export function AgentManagement() {
                                                         
                                                         {activeDropdown === agent.id && (
                                                             <div className="absolute right-0 mt-2 w-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-                                                                <button 
-                                                                    onClick={(e) => { e.stopPropagation(); handleStatusUpdate(agent.id, 'active'); }}
-                                                                    className="w-full flex items-center gap-2 px-4 py-3 text-left text-[11px] font-black uppercase tracking-wider text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors border-b border-slate-100 dark:border-slate-800"
-                                                                >
-                                                                    <CheckCircle size={14} />
-                                                                    Approve
-                                                                </button>
-                                                                <button 
-                                                                    onClick={(e) => { e.stopPropagation(); handleStatusUpdate(agent.id, 'rejected'); }}
-                                                                    className="w-full flex items-center gap-2 px-4 py-3 text-left text-[11px] font-black uppercase tracking-wider text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
-                                                                >
-                                                                    <UserMinus size={14} />
-                                                                    Reject
-                                                                </button>
+                                                                {agent.status !== 'active' && (
+                                                                    <button
+                                                                        onClick={(e) => { e.stopPropagation(); handleStatusUpdate(agent.id, 'active', agent); }}
+                                                                        className="w-full flex items-center gap-2 px-4 py-3 text-left text-[11px] font-black uppercase tracking-wider text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors border-b border-slate-100 dark:border-slate-800"
+                                                                    >
+                                                                        <CheckCircle size={14} />
+                                                                        Approve
+                                                                    </button>
+                                                                )}
+                                                                {agent.status !== 'rejected' && (
+                                                                    <button
+                                                                        onClick={(e) => { e.stopPropagation(); handleStatusUpdate(agent.id, 'rejected', agent); }}
+                                                                        className="w-full flex items-center gap-2 px-4 py-3 text-left text-[11px] font-black uppercase tracking-wider text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+                                                                    >
+                                                                        <UserMinus size={14} />
+                                                                        {agent.status === 'active' ? 'Revoke' : 'Reject'}
+                                                                    </button>
+                                                                )}
                                                             </div>
                                                         )}
                                                     </div>
