@@ -371,7 +371,8 @@ const getHealth = async (req, res) => {
     return successResponse(res, { status: 'healthy' }, 'Agent health checked successfully');
 };
 
-const GITHUB_AGENT_DOWNLOAD_URL = 'https://raw.githubusercontent.com/ashilata62/employee-monitoring/main/employee-monitoirng-backend/public/agent/EMS-Tracker-latest.exe';
+// Newest installer in our own download repository. "latest" always points to the last release, so this link stays the same.
+const GITHUB_AGENT_DOWNLOAD_URL = 'https://github.com/Anant0204/emp-agent-download/releases/latest/download/EMS-Tracker-latest.exe';
 
 const downloadAgent = async (req, res) => {
     try {
@@ -383,7 +384,7 @@ const downloadAgent = async (req, res) => {
             return res.download(targetPath, 'EMS-Tracker-latest.exe');
         }
 
-        // If executable not present in local container disk, redirect to GitHub global CDN
+        // If executable not present in local container disk, redirect to the GitHub release
         return res.redirect(GITHUB_AGENT_DOWNLOAD_URL);
     } catch (error) {
         console.error('Agent download error:', error);

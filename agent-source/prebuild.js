@@ -16,7 +16,7 @@ try {
 
     console.log('[Prebuild] Running auto server URL injection...');
 
-    const envPath = path.resolve(__dirname, '..', 'employee-monitoirng-backend', '.env');
+    const envPath = path.resolve(__dirname, '..', 'backend', '.env');
     let serverUrl = 'https://insight-pool-production.up.railway.app'; // Default to live production server
 
     if (fs.existsSync(envPath)) {
