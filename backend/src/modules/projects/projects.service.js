@@ -1,5 +1,6 @@
 const prisma = require('../../config/db');
 const { getIO } = require('../../socket/server');
+const { projectTotals } = require('../../utils/trackedTime');
 const { applyTemplateWith, recordNewTasks, cleanProjectPhases, createPhasesWith } = require('../phases/phases.service');
 
 const PROJECT_STATUSES = ['PLANNED', 'ACTIVE', 'ON_HOLD', 'COMPLETED'];
@@ -188,7 +189,6 @@ class ProjectsService {
                         timeLogs: true
                     }
                 },
-                timeLogs: true,
                 _count: {
                     select: { tasks: true }
                 }
@@ -196,30 +196,18 @@ class ProjectsService {
         });
 
         const viewer = filter.viewerEmployeeId;
+        const visible = projects.map(fullProject => (viewer
+            ? {
+                ...fullProject,
+                tasks: (fullProject.tasks || []).filter(t => t.employeeId === viewer),
+                _count: undefined
+            }
+            : fullProject));
+        const totals = await projectTotals(visible, { employeeId: viewer });
 
-        return projects.map(fullProject => {
-            const project = viewer
-                ? {
-                    ...fullProject,
-                    tasks: (fullProject.tasks || []).filter(t => t.employeeId === viewer),
-                    timeLogs: (fullProject.timeLogs || []).filter(log => log.employeeId === viewer),
-                    _count: undefined
-                }
-                : fullProject;
-            const projectTimeLogsSec = (project.timeLogs || []).reduce((acc, log) => acc + (log.duration || 0), 0);
-            const taskTimeLogsSec = (project.tasks || []).reduce((acc, t) => {
-                const logsSec = (t.timeLogs || []).reduce((sum, tl) => sum + (tl.duration || 0), 0);
-                return acc + logsSec;
-            }, 0);
-            const totalSeconds = projectTimeLogsSec + taskTimeLogsSec;
-            const clockedSeconds = (project.timeLogs || [])
-                .filter(log => log.type === 'CLOCKED')
-                .reduce((acc, log) => acc + (log.duration || 0), 0) + taskTimeLogsSec;
-            const manualSeconds = (project.timeLogs || [])
-                .filter(log => log.type === 'MANUAL')
-                .reduce((acc, log) => acc + (log.duration || 0), 0);
-
-            const totalHours = totalSeconds / 3600;
+        return projects.map((fullProject, index) => {
+            const project = visible[index];
+            const { totalSeconds, clockedSeconds, manualSeconds } = totals.get(project.id);
 
             // Combine both project assignments and task assignees
             const allAssigneeIds = new Set([
@@ -386,21 +374,15 @@ class ProjectsService {
                                     fullName: true,
                                     avatar: true
                                 }
-                            }
+                            },
+                            timeLogs: true
                         }
                     },
-                    timeLogs: true,
                     _count: { select: { tasks: true } }
                 }
             });
 
-            const totalSeconds = fullProject.timeLogs.reduce((acc, log) => acc + log.duration, 0);
-            const clockedSeconds = fullProject.timeLogs
-                .filter(log => log.type === 'CLOCKED')
-                .reduce((acc, log) => acc + log.duration, 0);
-            const manualSeconds = fullProject.timeLogs
-                .filter(log => log.type === 'MANUAL')
-                .reduce((acc, log) => acc + log.duration, 0);
+            const { totalSeconds, clockedSeconds, manualSeconds } = (await projectTotals([fullProject], { client: tx })).get(fullProject.id);
 
             const taskAssigneeIds = new Set(fullProject.tasks.map(t => t.employeeId).filter(id => !!id));
 
@@ -438,6 +420,7 @@ class ProjectsService {
             // Recorded work must never be erased by deleting a project
             const recorded = await Promise.all([
                 tx.projectTimeLog.count({ where: { projectId: id } }),
+                tx.projectTimeEntry.count({ where: { projectId: id } }),
                 tx.taskTimeLog.count({ where: { task: { projectId: id } } }),
                 tx.activityLog.count({ where: { task: { projectId: id } } })
             ]);

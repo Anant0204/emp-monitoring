@@ -46,6 +46,7 @@ const LOADERS = {
     task: byOrg('task'),
     phase: byOrg('phase'),
     phaseTemplate: byOrg('phaseTemplate'),
+    projectTime: byOrg('projectTimeEntry', { employeeId: true }),
     goal: byOrg('goal'),
     alertRule: byOrg('alertRule'),
     productivityTag: byOrg('productivityTag'),

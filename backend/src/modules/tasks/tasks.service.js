@@ -1,6 +1,7 @@
 const prisma = require('../../config/db');
 const { getIO } = require('../../socket/server');
 const crypto = require('crypto');
+const { untimedSecondsByTask } = require('../../utils/trackedTime');
 
 const badRequest = (message) => Object.assign(new Error(message), { statusCode: 400 });
 
@@ -182,7 +183,7 @@ class TasksService {
         const taskIds = tasks.map(t => t.id);
 
         // Aggregate durations in SQL instead of fetching thousands of raw log rows per task
-        const [timeLogAggs, runningTimers, activityLogAggs, projectTimeLogAggs] = await Promise.all([
+        const [timeLogAggs, runningTimers, untimedMap] = await Promise.all([
             prisma.taskTimeLog.groupBy({
                 by: ['taskId'],
                 where: { taskId: { in: taskIds }, isRunning: false },
@@ -192,21 +193,11 @@ class TasksService {
                 where: { taskId: { in: taskIds }, isRunning: true },
                 select: { taskId: true, startTime: true }
             }),
-            prisma.activityLog.groupBy({
-                by: ['taskId'],
-                where: { taskId: { in: taskIds } },
-                _sum: { duration: true }
-            }),
-            prisma.projectTimeLog.groupBy({
-                by: ['taskId'],
-                where: { taskId: { in: taskIds } },
-                _sum: { duration: true }
-            })
+            // Agent time outside the timer, so a minute is not counted twice
+            untimedSecondsByTask(taskIds)
         ]);
 
         const timeLogMap = new Map(timeLogAggs.map(a => [a.taskId, a._sum.duration || 0]));
-        const activityLogMap = new Map(activityLogAggs.map(a => [a.taskId, a._sum.duration || 0]));
-        const projectTimeLogMap = new Map(projectTimeLogAggs.map(a => [a.taskId, a._sum.duration || 0]));
         const runningMap = new Map();
         const nowMs = Date.now();
         runningTimers.forEach(rt => {
@@ -218,10 +209,7 @@ class TasksService {
 
         return tasks.map(task => {
             const timeLogsSec = (timeLogMap.get(task.id) || 0) + (runningMap.get(task.id) || 0);
-            const activityLogsSec = activityLogMap.get(task.id) || 0;
-            const projectTimeLogsSec = projectTimeLogMap.get(task.id) || 0;
-
-            const actualSeconds = timeLogsSec + activityLogsSec + projectTimeLogsSec;
+            const actualSeconds = timeLogsSec + (untimedMap.get(task.id) || 0);
 
             // Friendly formatted time display (e.g. "1h 30m", "45m", "0h")
             let timeSpent = '0h';
@@ -369,12 +357,11 @@ class TasksService {
 
     /** Total time already recorded on a task, excluding any running timer */
     async getTrackedSeconds(taskId) {
-        const [timer, activity, project] = await Promise.all([
+        const [timer, untimed] = await Promise.all([
             prisma.taskTimeLog.aggregate({ where: { taskId, isRunning: false }, _sum: { duration: true } }),
-            prisma.activityLog.aggregate({ where: { taskId }, _sum: { duration: true } }),
-            prisma.projectTimeLog.aggregate({ where: { taskId }, _sum: { duration: true } })
+            untimedSecondsByTask([taskId])
         ]);
-        return (timer._sum.duration || 0) + (activity._sum.duration || 0) + (project._sum.duration || 0);
+        return (timer._sum.duration || 0) + (untimed.get(taskId) || 0);
     }
 
     formatDuration(seconds) {
@@ -386,7 +373,8 @@ class TasksService {
 
     async deleteTask(id) {
         // Guard: Prevent deleting task with recorded work history
-        const hasLogs = await prisma.taskTimeLog.count({ where: { taskId: id } });
+        const hasLogs = await prisma.taskTimeLog.count({ where: { taskId: id } })
+            || await prisma.projectTimeEntry.count({ where: { taskId: id } });
         if (hasLogs > 0) {
             const err = new Error('Cannot delete task with recorded work history');
             err.statusCode = 400;

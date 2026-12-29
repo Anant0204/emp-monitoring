@@ -91,6 +91,7 @@ model Organization {
   shiftTemplates          ShiftTemplate[]
   leaveQuotas             LeaveQuota[]
   attendanceCorrections   AttendanceCorrection[]
+  projectTimeEntries ProjectTimeEntry[]
 
   @@map("organizations")
 }
@@ -186,6 +187,7 @@ model Employee {
   videoRecordings    VideoRecording[]
   managedProjects    Project[]           @relation("ProjectManager")
   createdTasks       Task[]              @relation("TaskCreator")
+  projectTimeEntries ProjectTimeEntry[]
 
   @@index([organizationId], map: "employees_organizationId_fkey")
   @@index([teamId], map: "employees_teamId_fkey")
@@ -216,6 +218,7 @@ model Project {
   manager            Employee?            @relation("ProjectManager", fields: [managerId], references: [id], onDelete: SetNull)
   assignedTo         String?              @db.Text
   phases             Phase[]
+  projectTimeEntries ProjectTimeEntry[]
 
   @@index([organizationId], map: "projects_organizationId_fkey")
   @@index([managerId], map: "projects_managerId_fkey")
@@ -244,10 +247,52 @@ model Phase {
   project        Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   tasks          Task[]
+  projectTimeEntries ProjectTimeEntry[]
 
   @@index([projectId, sortOrder])
   @@index([organizationId])
   @@map("phases")
+}
+
+enum ProjectTimeSource {
+  TIMER
+  AGENT
+  MANUAL
+}
+
+// Time spent on a project. Timer, agent and hand-typed time are all saved here.
+model ProjectTimeEntry {
+  id             String            @id @default(uuid())
+  organizationId String
+  employeeId     String
+  // Empty = agent time with no job selected (unassigned)
+  projectId      String?
+  phaseId        String?
+  taskId         String?
+  // The day of the work, in the organization time zone
+  date           DateTime          @db.Date
+  // Only timer and agent time have a start and an end
+  startTime      DateTime?
+  endTime        DateTime?
+  // Seconds
+  duration       Int
+  description    String?           @db.Text
+  billable       Boolean           @default(true)
+  source         ProjectTimeSource
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  employee       Employee          @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  project        Project?          @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  phase          Phase?            @relation(fields: [phaseId], references: [id], onDelete: Restrict)
+  task           Task?             @relation(fields: [taskId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, date])
+  @@index([employeeId, date])
+  @@index([projectId, date])
+  @@index([phaseId])
+  @@index([taskId])
+  @@map("project_time_entries")
 }
 
 // A ready list of phases (and their first tasks) that a new project can start from
@@ -344,6 +389,7 @@ model Task {
   // The phase of the project this task belongs to (empty for tasks made before phases existed)
   phaseId            String?
   phase              Phase?               @relation(fields: [phaseId], references: [id], onDelete: SetNull)
+  projectTimeEntries ProjectTimeEntry[]
 
   @@index([phaseId], map: "tasks_phaseId_fkey")
   @@index([employeeId], map: "tasks_employeeId_fkey")
