@@ -503,6 +503,10 @@ model PayrollSetting {
   esicEmployeeRate Float        @default(0.75)
   esicEmployerRate Float        @default(3.25)
   esicGrossLimit   Float        @default(21000)
+  overtimeEnabled    Boolean      @default(true)
+  overtimeMultiplier Float        @default(1.5)
+  fullDayMinutes     Int          @default(480)
+  halfDayMinutes     Int          @default(240)
   updatedById      String?
   updatedByName    String?
   createdAt        DateTime     @default(now())

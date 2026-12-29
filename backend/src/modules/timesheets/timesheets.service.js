@@ -140,7 +140,7 @@ const timesheetsService = {
         const otConfig = await timesheetsService.getOvertimeConfig(organizationId, employeeId, options);
 
         // Compute 7-day breakdown and week rollup with break deductions & interval merging
-        const org = await prisma.organization.findUnique({ where: { id: organizationId }, select: { timeZone: true, workDays: true } });
+        const org = await prisma.organization.findUnique({ where: { id: organizationId }, select: { timeZone: true, workDays: true, payrollSetting: true } });
         const days = buildDailyBreakdown(attendance, manualTimes, breakLogs, weekStart, Date.now(), tzOffsetMinutes(org && org.timeZone, startMs));
         const summary = summarizeWeek(days, otConfig.thresholdMinutes);
         // Approved paid leave and paid holidays on working days are paid as a full day; unpaid leave is not
@@ -155,7 +155,7 @@ const timesheetsService = {
         });
         const holidays = await loadHolidays(organizationId, startMs, endMs);
         const dayFlags = buildDayFlags({ leaves, holidays, startKey: weekStart, endKey: addDays(weekStart, 6), workDays: org && org.workDays });
-        const dayPay = calculateDayPay(days.map(day => ({ date: day.date, minutes: day.minutes, override: day.override, ...dayFlags.get(day.date) })), await dayRateFor(prisma, employee, organizationId, weekStart, addDays(weekStart, 6), org && org.workDays));
+        const dayPay = calculateDayPay(days.map(day => ({ date: day.date, minutes: day.minutes, override: day.override, ...dayFlags.get(day.date) })), await dayRateFor(prisma, employee, organizationId, weekStart, addDays(weekStart, 6), org && org.workDays), org && org.payrollSetting);
         const pay = { totalPay: dayPay.totalPay };
         // Overtime is the time beyond a full day, day by day (not a weekly threshold)
         const overtimeMinutes = dayPay.overtimeMinutes;

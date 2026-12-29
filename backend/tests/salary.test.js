@@ -81,7 +81,7 @@ const matches = (row, w = {}) => Object.entries(w).every(([k, v]) => {
 stub('config/db', {
     employee: {
         // the manager scope used by this test: employees of team t1 (role EMPLOYEE) and the manager
-        findMany: async ({ where }) => db.employees.filter(e => e.organizationId === where.organizationId && (where.__managerOf ? (e.id === where.__managerOf || (e.teamId === 't1' && e.role === 'EMPLOYEE')) : e.role !== 'ADMIN')),
+        findMany: async ({ where }) => db.employees.filter(e => e.organizationId === where.organizationId && (where.__managerOf ? (e.id === where.__managerOf || (e.teamId === 't1' && e.role === 'EMPLOYEE')) : (e.role !== 'ADMIN' && (!where.payRateType || e.payRateType === where.payRateType)))),
         findFirst: async ({ where }) => {
             if (where.__managerOf) return db.employees.find(e => e.id === where.id && e.organizationId === where.organizationId && (e.id === where.__managerOf || (e.teamId === 't1' && e.role === 'EMPLOYEE'))) || null;
             return db.employees.find(e => matches(e, where)) || null;
@@ -228,6 +228,21 @@ const body = { effectiveFrom: '2026-01-01', basic: 20000, hra: 8000, conveyance:
     try { await service.reopenPayslip('o1', 'e1', '2025-05', admin); } catch (e) { err = e; }
     check('reopen of a payslip that does not exist is refused', err && err.statusCode === 404);
 
+    // finalize everyone: one by one, the rest go through when one is skipped
+    err = null;
+    try { await service.finalizeAll('o1', thisMonth, admin); } catch (e) { err = e; }
+    check('finalize-all: the running month is refused', err && err.statusCode === 400);
+    const all = await service.finalizeAll('o1', '2026-01', admin);
+    check('finalize-all: the monthly-paid person is finalized', all.finalized.length === 1 && all.finalized[0].employeeId === 'e2' && all.finalized[0].netPay === 27000 && db.payslips.some(p => p.employeeId === 'e2'));
+    check('finalize-all: an already finalized person is skipped with the reason', all.skipped.length === 1 && all.skipped[0].employeeId === 'e1' && all.skipped[0].alreadyFinalized === true && /already finalized/.test(all.skipped[0].reason));
+    check('finalize-all: daily-paid people, admins and other companies are not in it', all.total === 2 && !db.payslips.some(p => ['m1', 'a1', 'x1'].includes(p.employeeId)));
+    check('finalize-all: one summary log with counts only', audits.at(-1).action === 'Payslips finalized for everyone' && audits.at(-1).metadata.finalized === 1 && audits.at(-1).metadata.skipped === 1 && !audits.at(-1).metadata.netPay);
+    const again = await service.finalizeAll('o1', '2026-01', admin);
+    check('finalize-all twice makes no duplicate payslip', again.finalized.length === 0 && again.skipped.length === 2 && db.payslips.filter(p => p.period === '2026-01').length === 2);
+    const unlocked = await service.finalizeAll('o1', '2026-02', admin);
+    check('finalize-all: attendance not locked skips everyone with the reason', unlocked.finalized.length === 0 && unlocked.skipped.length === 2 && unlocked.skipped.every(x => /Lock the attendance/.test(x.reason) && !x.alreadyFinalized));
+    db.payslips = db.payslips.filter(p => p.employeeId !== 'e2');
+
     const rules = await service.getRules('o1');
     check('rules default when none saved', rules.isDefault && rules.pfWageCeiling === 15000);
     const savedRules = await service.saveRules('o1', { pfCeilingOn: false, esicGrossLimit: 25000 }, admin);
@@ -250,12 +265,12 @@ const body = { effectiveFrom: '2026-01-01', basic: 20000, hra: 8000, conveyance:
     guard.handle(req, res, () => { allowed++; });
     check('routes: employee and manager get 403, admin passes', blocked === 2 && allowed === 1);
     const paths = router.stack.filter(l => l.route).map(l => Object.keys(l.route.methods)[0] + ' ' + l.route.path);
-    check('every salary route is registered', paths.length === 12);
+    check('every salary route is registered', paths.length === 13);
     const index = (p) => router.stack.findIndex(l => l.route && Object.keys(l.route.methods)[0] + ' ' + l.route.path === p);
     const guardIndex = router.stack.indexOf(guard);
     check('own payslip routes sit before the admin guard (any logged-in person)', index('get /my-payslips') < guardIndex && index('get /my-payslips/:month') < guardIndex);
     check('payslip list for managers sits before the admin guard', index('get /payslips') < guardIndex && index('get /payslips/:employeeId/:month') < guardIndex);
-    check('finalize, reopen, rules and salary are behind the admin guard', ['post /payslips/finalize', 'post /payslips/reopen', 'get /rules', 'put /employees/:employeeId'].every(p => index(p) > guardIndex));
+    check('finalize, reopen, rules and salary are behind the admin guard', ['post /payslips/finalize', 'post /payslips/finalize-all', 'post /payslips/reopen', 'get /rules', 'put /employees/:employeeId'].every(p => index(p) > guardIndex));
 
     console.log(`${pass} passed, ${fail} failed`);
     process.exit(fail ? 1 : 0);

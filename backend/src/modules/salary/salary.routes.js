@@ -24,6 +24,7 @@ router.put('/employees/:employeeId', salaryController.saveStructure);
 router.put('/employees/:employeeId/mode', salaryController.setMode);
 router.get('/employees/:employeeId/preview', salaryController.previewPayslip);
 router.post('/payslips/finalize', salaryController.finalizePayslip);
+router.post('/payslips/finalize-all', salaryController.finalizeAll);
 router.post('/payslips/reopen', salaryController.reopenPayslip);
 
 module.exports = router;

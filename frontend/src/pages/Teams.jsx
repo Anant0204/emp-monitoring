@@ -18,6 +18,8 @@ const formatHours = (hours) => {
     return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
 };
 
+const isAdminUser = (emp) => (emp?.role || emp?.user?.role || '').toUpperCase() === 'ADMIN';
+
 export function Teams() {
     const { teams: contextTeams, fetchTeams, addTeam, updateTeam, deleteTeam, isLoading } = useTeamStore();
     const { employees, fetchEmployees, updateEmployee } = useEmployeeStore();
@@ -96,9 +98,11 @@ export function Teams() {
 
     const teamsData = useMemo(() => contextTeams.map(team => {
         const initials = team.name.substring(0, 2).toUpperCase();
-        const teamEmployees = (team.employees && team.employees.length > 0)
+        // Same rule as the Employees page: system admins are not counted as team members
+        const teamEmployees = ((team.employees && team.employees.length > 0)
             ? team.employees
-            : employees.filter(emp => emp.teamId === team.id || (typeof emp.team === 'object' && emp.team?.id === team.id));
+            : employees.filter(emp => emp.teamId === team.id || (typeof emp.team === 'object' && emp.team?.id === team.id))
+        ).filter(emp => !isAdminUser(emp));
 
         const summary = teamSummaries[team.id] || {
             activeHours: 0,
@@ -199,7 +203,7 @@ export function Teams() {
                     <h1 className="font-serif text-3xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight">Teams</h1>
                     <div className="flex items-center gap-2 mt-1 text-xs font-medium text-[#777367]">
                         <Users size={13} className="text-[#B9955B]" />
-                        <span>{employees.length} employees · {contextTeams.length} teams</span>
+                        <span>{employees.filter(emp => !isAdminUser(emp)).length} employees · {contextTeams.length} teams</span>
                     </div>
                 </div>
                 {user?.role === 'ADMIN' && (

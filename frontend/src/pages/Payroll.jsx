@@ -149,6 +149,23 @@ export function Payroll() {
             toast.error(errText(err));
         } finally { setBusySlip(null); }
     };
+    // Finalize the whole month for everyone paid monthly; people who cannot be finalized are listed with the reason
+    const [bulkBusy, setBulkBusy] = useState(false);
+    const [bulkResult, setBulkResult] = useState(null);
+    const finalizeAllSlips = async () => {
+        if (!window.confirm(`Finalize the payslips of everyone paid monthly for ${slipMonth}? Each one is saved and frozen. People whose attendance is not locked are skipped.`)) return;
+        setBulkBusy(true);
+        setBulkResult(null);
+        try {
+            const result = await salaryService.finalizeAll(slipMonth);
+            setBulkResult(result);
+            if (result.finalized.length) toast.success(`${result.finalized.length} payslip(s) finalized`);
+            else toast.error('No payslip was finalized');
+            await loadSlips();
+        } catch (err) {
+            toast.error(errText(err));
+        } finally { setBulkBusy(false); }
+    };
     const reopenSlip = async (row) => {
         const reason = window.prompt(`Reopen ${row.employee}'s payslip for ${slipMonth}? Enter a reason (optional), or Cancel to keep it.`, '');
         if (reason === null) return;
@@ -588,11 +605,36 @@ export function Payroll() {
                             </div>
                         </div>
                         {isAdmin && (
-                            <p className="px-4 py-1.5 text-[10px] font-semibold text-[#777367] dark:text-[#B8B3A7] border-b border-[#D6CDBC]/60 dark:border-[#384232]">
+                            <div className="flex items-center justify-between gap-3 border-b border-[#D6CDBC]/60 dark:border-[#384232]">
+                            <p className="px-4 py-1.5 text-[10px] font-semibold text-[#777367] dark:text-[#B8B3A7]">
                                 {monthOver
                                     ? `Finalizing month ${slipMonth}: lock its attendance first (Time & Attendance > Monthly Attendance > Lock month). A finalized payslip is saved and frozen; reopen it to correct a mistake.`
                                     : 'To finalize payslips, choose one full finished month (for example Last Month) in the date filter.'}
                             </p>
+                            {monthOver && (
+                                <button onClick={finalizeAllSlips} disabled={bulkBusy}
+                                    className="mr-4 shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black uppercase tracking-wider disabled:opacity-50">
+                                    {bulkBusy ? 'Finalizing...' : 'Finalize all'}
+                                </button>
+                            )}
+                            </div>
+                        )}
+                        {isAdmin && bulkResult && (
+                            <div className="px-4 py-2 text-[11px] border-b border-[#D6CDBC]/60 dark:border-[#384232] bg-[#F5F1E9]/60 dark:bg-[#1E2419]">
+                                <div className="flex items-center justify-between">
+                                    <span className="font-bold text-[#29291F] dark:text-[#F5F1E9]">
+                                        {bulkResult.month}: {bulkResult.finalized.length} finalized, {bulkResult.skipped.length} skipped
+                                    </span>
+                                    <button onClick={() => setBulkResult(null)} className="text-[10px] font-bold text-[#777367] hover:underline">Close</button>
+                                </div>
+                                {bulkResult.skipped.length > 0 && (
+                                    <ul className="mt-1 space-y-0.5 text-[#777367] dark:text-[#B8B3A7]">
+                                        {bulkResult.skipped.map(s => (
+                                            <li key={s.employeeId}><span className="font-semibold">{s.name}</span>: {s.reason}</li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </div>
                         )}
                         <div className="overflow-x-hidden md:overflow-x-auto">
                             <table className="w-full text-left block md:table">

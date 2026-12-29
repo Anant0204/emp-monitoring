@@ -230,6 +230,38 @@ const salaryService = {
         return shapeSlip(row);
     },
 
+    // Finalize the whole month for everyone paid monthly, one person at a time with the same checks as finalizePayslip.
+    // A person who cannot be finalized (attendance not locked, already finalized, no salary) is skipped with the reason;
+    // the others still go through.
+    finalizeAll: async (organizationId, month, admin) => {
+        if (lastDayOf(month) >= todayKey()) throw fail('The month is not over yet. Finalize it after its last day.', 400);
+        const people = await prisma.employee.findMany({
+            where: { organizationId, role: { in: ['EMPLOYEE', 'MANAGER'] }, payRateType: 'MONTHLY' },
+            select: { id: true, fullName: true },
+            orderBy: { fullName: 'asc' }
+        });
+        const finalized = [];
+        const skipped = [];
+        for (const person of people) {
+            try {
+                const slip = await salaryService.finalizePayslip(organizationId, person.id, month, admin);
+                finalized.push({ employeeId: person.id, name: person.fullName, netPay: slip.netPay });
+            } catch (err) {
+                skipped.push({
+                    employeeId: person.id,
+                    name: person.fullName,
+                    reason: err.statusCode ? err.message : 'Could not be finalized. Try this person alone.',
+                    alreadyFinalized: err.statusCode === 409 && /already finalized/.test(err.message)
+                });
+            }
+        }
+        await createAuditLog({
+            organizationId, userId: admin.id, action: 'Payslips finalized for everyone', status: 'Success',
+            metadata: { period: month, finalized: finalized.length, skipped: skipped.length }
+        });
+        return { month, total: people.length, finalized, skipped };
+    },
+
     // Admin only: take a finalized payslip back so it can be corrected and finalized again
     reopenPayslip: async (organizationId, employeeId, month, admin, reason) => {
         const person = await findPerson(organizationId, employeeId);

@@ -13,6 +13,7 @@ const salaryService = {
     listPayslips: async (month) => (await apiClient.get('/salary/payslips', { params: { month }, skipToast: true })).data.data,
     getPayslip: async (employeeId, month) => (await apiClient.get(`/salary/payslips/${employeeId}/${month}`, { skipToast: true })).data.data,
     finalize: async (employeeId, month) => (await apiClient.post('/salary/payslips/finalize', { employeeId, month }, { skipToast: true })).data.data,
+    finalizeAll: async (month) => (await apiClient.post('/salary/payslips/finalize-all', { month }, { skipToast: true })).data.data,
     reopen: async (employeeId, month, reason) => (await apiClient.post('/salary/payslips/reopen', { employeeId, month, reason }, { skipToast: true })).data.data,
     myPayslips: async () => (await apiClient.get('/salary/my-payslips', { skipToast: true })).data.data,
     myPayslip: async (month) => (await apiClient.get(`/salary/my-payslips/${month}`, { skipToast: true })).data.data,
