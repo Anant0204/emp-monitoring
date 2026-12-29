@@ -22,6 +22,7 @@ const EMPTY = { entries: [], totalMinutes: 0, billableMinutes: 0, approvedMinute
 const selectCls = 'h-8 px-2.5 rounded-lg bg-[#FDFBF7] dark:bg-[#161C14] border border-[#E5DED2] dark:border-[#384232] text-[11px] font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none focus:border-[#B9955B] max-w-[200px]';
 const iconBtn = 'h-7 w-7 inline-flex items-center justify-center rounded-md text-[#777367] dark:text-[#B8B3A7] hover:bg-[#EEE8DD] dark:hover:bg-[#30382B] cursor-pointer disabled:opacity-40';
 
+const softBtn = 'h-8 px-3 rounded-xl border border-[#E5DED2] dark:border-[#384232] bg-[#FDFBF7] dark:bg-[#1E2419] inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#29291F] dark:text-[#F5F1E9] hover:border-[#B9955B] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
 const weekBtn = 'h-8 w-8 rounded-xl border border-[#E5DED2] dark:border-[#384232] bg-[#FDFBF7] dark:bg-[#1E2419] flex items-center justify-center text-[#29291F] dark:text-[#F5F1E9] hover:border-[#B9955B] cursor-pointer';
 
 /** One week of project time: an employee sees their own, a manager their team's, an admin everyone's */

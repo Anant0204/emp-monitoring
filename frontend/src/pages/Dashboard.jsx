@@ -597,7 +597,7 @@ export function Dashboard() {
                                     const name = (emp.fullName || emp.name || '').toLowerCase();
                                     const email = (emp.email || '').toLowerCase();
                                     const app = (emp.currentApp || emp.currentActivity || '').toLowerCase();
-                                    const team = (typeof emp.team === 'object' ? emp.team?.name : (emp.team || teamsMap.get(String(emp.teamId)) || '')).toLowerCase();
+                                    const team = ((typeof emp.team === 'object' ? emp.team?.name : emp.team) || teamsMap.get(String(emp.teamId)) || '').toLowerCase();
                                     if (!name.includes(q) && !email.includes(q) && !app.includes(q) && !team.includes(q)) {
                                         return false;
                                     }

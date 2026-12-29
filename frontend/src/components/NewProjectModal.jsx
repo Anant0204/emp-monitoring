@@ -99,7 +99,7 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
         return assignableEmployees.filter(emp => {
             const name = (emp.fullName || emp.name || '').toLowerCase();
             const email = (emp.email || '').toLowerCase();
-            const teamName = (typeof emp.team === 'object' ? emp.team?.name : emp.team || '').toLowerCase();
+            const teamName = ((typeof emp.team === 'object' ? emp.team?.name : emp.team) || '').toLowerCase();
             const speciality = (emp.speciality || '').toLowerCase();
             return name.includes(q) || email.includes(q) || teamName.includes(q) || speciality.includes(q);
         });

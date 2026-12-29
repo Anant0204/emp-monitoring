@@ -186,7 +186,6 @@ const logActivity = async (employeeId, data) => {
         error.statusCode = 403;
         throw error;
     }
-    console.log(`[AgentService] Processing activity for employee: ${employeeId}. Screenshot included: ${!!screenshotUrl}`);
 
     try {
         await onAgentPulse(employeeId, employee.organizationId);
@@ -210,7 +209,6 @@ const logActivity = async (employeeId, data) => {
     const finalProductivity = isViolation ? 'UNPRODUCTIVE' : productivity;
     const finalActivityType = isViolation ? 'ACTIVE' : activityType;
 
-    console.log(`[AgentService:${employeeId}] Logging activities: App=${cleanAppName}, Idle=${idleTime}s, Productivity=${finalProductivity}, Task=${data.taskId || 'None'}, Violation=${isViolation}`);
 
     // Resolve active taskId if not explicitly passed by agent
     let activeTaskId = data.taskId || null;
@@ -359,7 +357,6 @@ const logActivity = async (employeeId, data) => {
                         fileNamePrefix: `agent_${employeeId}`
                     });
                     finalUrl = uploadResult.imageUrl;
-                    console.log(`[AgentService:${employeeId}] Screenshot stored in ${uploadResult.storage}: ${finalUrl}`);
                 }
             } catch (err) {
                 console.error(`[AgentService:${employeeId}] Failed to store base64 screenshot:`, err.message);
@@ -380,7 +377,6 @@ const logActivity = async (employeeId, data) => {
             });
             screenshotSaved = true;
             finalScreenshotUrl = finalUrl;
-            console.log(`[AgentService:${employeeId}] Screenshot record created in DB (Productivity: ${screenshotProductivity})`);
         } catch (e) { console.error(`[AgentService:${employeeId}] Screenshot log failed:`, e.message); }
         
         // Also update tracking for history with the file URL
@@ -420,7 +416,6 @@ const logActivity = async (employeeId, data) => {
                     source: 'AGENT'
                 }
             });
-            console.log(`[AgentService:${employeeId}] Location log saved: ${lat}, ${lng}`);
         } catch (e) { console.error(`[AgentService:${employeeId}] LocationLog failed:`, e.message); }
 
         try {
