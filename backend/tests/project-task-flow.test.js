@@ -224,7 +224,10 @@ const check = (name, ok, extra) => { ok ? pass++ : fail++; console.log(ok ? 'PAS
     check('31. Manager cannot edit another team task', r.code === 403, r);
     r = await call(manager, 'DELETE', `/tasks/${foreign}`);
     check('32. Manager cannot delete another team task', r.code === 403 && rows('task').some((t) => t.id === foreign && t.name === 'Sales task'), r);
-    const own = (await call(manager, 'POST', '/tasks', { name: 'For sales', projectId, employeeId: e3.id })).data.id;
+    r = await call(manager, 'POST', '/tasks', { name: 'For sales', projectId, employeeId: e3.id });
+    check('32b. Manager cannot give a task to another team', r.code === 403, r);
+    const own = (await call(manager, 'POST', '/tasks', { name: 'For sales', projectId, employeeId: e1.id })).data.id;
+    await call(admin, 'PATCH', `/tasks/${own}`, { employeeId: e3.id });
     r = await call(manager, 'PATCH', `/tasks/${own}`, { name: 'Renamed' });
     check('33. Manager can change a task they created', r.code === 200, r);
     r = await call(admin, 'PATCH', `/tasks/${foreign}/status`, { status: 'IN_OPERATIONS' });

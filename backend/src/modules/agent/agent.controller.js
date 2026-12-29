@@ -160,7 +160,7 @@ const register = async (req, res) => {
 
         const agent = await agentService.registerAgent(targetEmployeeId, effectiveDeviceId, formattedSystemInfo);
 
-        const agentToken = signAgentToken(targetEmployeeId, effectiveDeviceId);
+        const agentToken = signAgentToken(targetEmployeeId, effectiveDeviceId, { renews: req.body.renewsToken === true });
 
         // Tell admins a new agent is waiting for approval
         if (agent.status === 'pending') {
@@ -417,6 +417,12 @@ const listAgents = async (req, res) => {
         console.error('List agents error:', error);
         return errorResponse(res, error.message || 'Failed to list agents', 500);
     }
+};
+
+/** A fresh token for a signed-in agent; an expired or revoked token is refused before this (401) */
+const renewToken = async (req, res) => {
+    if (req.user.role !== 'AGENT') return errorResponse(res, 'Only the desktop agent can renew its token', 403);
+    return successResponse(res, { token: signAgentToken(req.user.employeeId, req.user.deviceId) }, 'Token renewed');
 };
 
 const checkDevice = async (req, res) => {
@@ -1218,6 +1224,7 @@ module.exports = {
     updateStatus,
     update,
     remove,
+    renewToken,
     checkDevice,
     stopTracking
 };

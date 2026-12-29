@@ -11,7 +11,7 @@ const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const ORG_A = id(1), ORG_B = id(2);
 const [ADMIN, MGR, EMP, EMP2, ADMINB, EMPB, INVITED] = [11, 12, 13, 14, 15, 16, 17].map(id);
 
-const emp = (eid, org, role, email) => ({ id: eid, organizationId: org, role, email, fullName: email, status: 'ACTIVE', teamId: null });
+const emp = (eid, org, role, email) => ({ id: eid, organizationId: org, role, email, fullName: email, status: 'ACTIVE', teamId: [MGR, EMP].includes(eid) ? id(51) : null });
 const db = {
     employee: [emp(ADMIN, ORG_A, 'ADMIN', 'admin@a.com'), emp(MGR, ORG_A, 'MANAGER', 'mgr@a.com'), emp(EMP, ORG_A, 'EMPLOYEE', 'emp@a.com'),
         emp(EMP2, ORG_A, 'EMPLOYEE', 'emp2@a.com'), emp(ADMINB, ORG_B, 'ADMIN', 'admin@b.com'), emp(EMPB, ORG_B, 'EMPLOYEE', 'emp@b.com'),

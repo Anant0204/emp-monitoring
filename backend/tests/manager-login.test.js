@@ -131,7 +131,7 @@ const check = (name, ok, info = '') => { if (ok) pass++; else { fail++; log('  F
     log('2. what a manager can do');
     const list = await expect('manager sees employees page data', 200, 'GET', '/api/employees', T.mgr);
     const ids = (list.json.data || []).map((e) => e.id);
-    check('list has the employees', ids.includes(EMP) && ids.includes(EMP2), ids.join());
+    check('list has the employees of the own team only', ids.includes(EMP) && !ids.includes(EMP2), ids.join());
     check('list hides admin and managers', !ids.includes(ADMIN) && !ids.includes(MGR) && !ids.includes(MGR2), ids.join());
     check('list hides other company', !ids.includes(EMPB));
     const mgr2Token = tok(MGR2);

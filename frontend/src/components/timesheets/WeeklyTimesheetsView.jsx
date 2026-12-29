@@ -39,6 +39,10 @@ const DAY_NOTE = {
     HOLIDAY_UNPAID: 'Holiday (unpaid)'
 };
 
+// Full class names, so Tailwind finds them. Pay is shown to the admin only (and to a person for their own week).
+const GRID_PAY = 'lg:grid-cols-[minmax(140px,1.2fr)_minmax(140px,1.1fr)_64px_64px_130px_minmax(220px,auto)]';
+const GRID = 'lg:grid-cols-[minmax(140px,1.2fr)_minmax(100px,0.8fr)_64px_130px_minmax(220px,auto)]';
+
 export function WeeklyTimesheetsView({ employees = [] }) {
     const { role, user } = useAuthStore();
     const [weekStart, setWeekStart] = useState(() => mondayOf());
@@ -55,6 +59,7 @@ export function WeeklyTimesheetsView({ employees = [] }) {
     const toggleExpand = (id) => setExpandedIds(prev => ({ ...prev, [id]: !prev[id] }));
 
     useEffect(() => { setPage(1); }, [weekStart, selectedEmployeeId]);
+    const showPay = timesheetsList.some(t => t.totalPay !== undefined);
     const pagedList = useMemo(() => timesheetsList.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [timesheetsList, page]);
 
     // Filter employees: If manager, only show employees in their assigned team. Filter out ADMIN role.
@@ -113,15 +118,17 @@ export function WeeklyTimesheetsView({ employees = [] }) {
 
     // Initial load and filter change
     const loadTimesheet = async () => {
-        if (role === 'MANAGER' && selectableEmployees.length === 0) {
+        // A manager without a team still has their own week
+        const onlyMe = role === 'MANAGER' && !effectiveManagerTeamId ? user?.employeeId || user?.employee?.id : null;
+        if (role === 'MANAGER' && !onlyMe && selectableEmployees.length === 0) {
             setTimesheetsList([]);
             return;
         }
         setLoading(true);
         try {
-            if (selectedEmployeeId) {
+            if (selectedEmployeeId || onlyMe) {
                 // Fetch single selected employee
-                const res = await timesheetService.getWeek(weekStart, selectedEmployeeId);
+                const res = await timesheetService.getWeek(weekStart, selectedEmployeeId || onlyMe);
                 if (res.success && res.data) {
                     const item = Array.isArray(res.data) ? res.data[0] : res.data;
                     setTimesheetsList(item ? [item] : []);
@@ -159,7 +166,7 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                                 employeeName: emp.fullName || emp.name,
                                 employeeEmail: emp.email,
                                 teamName: emp.team?.name || 'Developer Team',
-                                dailyRate: emp.dailyRate || 0,
+                                dailyRate: role === 'ADMIN' ? emp.dailyRate || 0 : undefined,
                                 fullDays: 0,
                                 halfDays: 0,
                                 payableDays: 0,
@@ -171,7 +178,7 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                                 regularMinutes: 0,
                                 overtimeMinutes: 0,
                                 overThreshold: false,
-                                totalPay: 0,
+                                totalPay: role === 'ADMIN' ? 0 : undefined,
                                 totalGrossMinutes: 0,
                                 totalBreakMinutes: 0,
                                 approvals: []
@@ -269,9 +276,9 @@ export function WeeklyTimesheetsView({ employees = [] }) {
     const handleExport = async () => {
         try {
             await timesheetService.exportPayrollCsv(weekStart);
-            toast.success('Payroll CSV downloaded successfully');
+            toast.success('CSV downloaded successfully');
         } catch (err) {
-            toast.error('Failed to export payroll CSV');
+            toast.error('Failed to export the CSV');
         }
     };
 
@@ -330,7 +337,7 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                             className="flex items-center gap-1.5 h-8 px-3 text-[11px] font-semibold bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#E5DDCF] rounded-lg transition border border-[#D6CDBC] dark:border-[#384232] cursor-pointer shadow-warm-xs"
                         >
                             <Download size={13} className="text-[#B9955B]" />
-                            Payroll CSV
+                            {role === 'ADMIN' ? 'Payroll CSV' : 'Timesheet CSV'}
                         </button>
                     )}
                 </div>
@@ -348,11 +355,11 @@ export function WeeklyTimesheetsView({ employees = [] }) {
             ) : (
                 <div className="bg-[#FDFBF7] dark:bg-[#161C14] rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs overflow-hidden divide-y divide-[#D6CDBC]/70 dark:divide-[#384232]">
                     {/* List Header */}
-                    <div className="hidden lg:grid lg:grid-cols-[minmax(140px,1.2fr)_minmax(140px,1.1fr)_64px_64px_130px_minmax(220px,auto)] items-center gap-3 px-4 py-2 bg-[#EDE6D8] dark:bg-[#22291E] text-[10px] font-bold uppercase tracking-wider text-[#29291F] dark:text-[#F5F1E9]">
+                    <div className={`hidden lg:grid ${showPay ? GRID_PAY : GRID} items-center gap-3 px-4 py-2 bg-[#EDE6D8] dark:bg-[#22291E] text-[10px] font-bold uppercase tracking-wider text-[#29291F] dark:text-[#F5F1E9]`}>
                         <div>Employee</div>
-                        <div>Rate &amp; Days</div>
+                        <div>{showPay ? 'Rate & Days' : 'Paid days'}</div>
                         <div className="text-center">Hours</div>
-                        <div className="text-center">Pay</div>
+                        {showPay && <div className="text-center">Pay</div>}
                         <div className="text-center">Breakdown</div>
                         <div className="text-right">Action</div>
                     </div>
@@ -362,7 +369,7 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                         return (
                         <div key={rowKey} className="px-4 py-2.5 hover:bg-[#F5F1E9]/60 dark:hover:bg-[#1E2419]/60 transition-colors">
                             {/* List Row */}
-                            <div className="flex flex-col lg:grid lg:grid-cols-[minmax(140px,1.2fr)_minmax(140px,1.1fr)_64px_64px_130px_minmax(220px,auto)] lg:items-center gap-2 lg:gap-3">
+                            <div className={`flex flex-col lg:grid ${showPay ? GRID_PAY : GRID} lg:items-center gap-2 lg:gap-3`}>
                                 <div className="min-w-0">
                                     <div className="flex items-center gap-2">
                                         <h2 className="font-serif text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] leading-tight truncate">
@@ -378,8 +385,10 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                                 </div>
 
                                 <div className="text-[11px] text-[#777367] dark:text-[#B8B3A7] min-w-0">
-                                    <span>Rate: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{fmtMoney(data.dailyRate)}/day</span></span>
-                                    <span className="mx-1">·</span>
+                                    {showPay && <>
+                                        <span>Rate: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{fmtMoney(data.dailyRate)}/day</span></span>
+                                        <span className="mx-1">·</span>
+                                    </>}
                                     <span>Days: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{data.payableDays ?? 0}</span></span>
                                     {data.overtimePay > 0 && <div className="text-[10px] font-semibold text-[#5E7D64] dark:text-[#8BB394]">OT {fmtH(data.overtimeMinutes)} (+{fmtMoney(data.overtimePay)})</div>}
                                 </div>
@@ -389,10 +398,10 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                                     <span>{fmtH(data.totalMinutes)}</span>
                                 </div>
 
-                                <div className="flex items-center lg:justify-center gap-1.5 text-xs font-bold text-[#5E7D64] dark:text-[#8BB394] tabular-nums">
+                                {showPay && <div className="flex items-center lg:justify-center gap-1.5 text-xs font-bold text-[#5E7D64] dark:text-[#8BB394] tabular-nums">
                                     <Banknote size={12} className="text-[#5E7D64] dark:text-[#8BB394] lg:hidden" />
                                     <span>{fmtMoney(data.totalPay)}</span>
-                                </div>
+                                </div>}
 
                                 <div className="flex lg:justify-center">
                                     <button

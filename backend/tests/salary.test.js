@@ -208,12 +208,10 @@ const body = { effectiveFrom: '2026-01-01', basic: 20000, hra: 8000, conveyance:
     err = null;
     try { await service.getPayslip('o1', 'e1', '2026-01', { role: 'EMPLOYEE', employeeId: 'e2' }); } catch (e) { err = e; }
     check('another employee cannot read it', err && err.statusCode === 403);
-    check('a manager reads a payslip of their own team', (await service.getPayslip('o1', 'e1', '2026-01', { role: 'MANAGER', employeeId: 'm1' })).netPay === 27000);
-    db.employees[0].teamId = 't2';
+    check('an admin reads a payslip', (await service.getPayslip('o1', 'e1', '2026-01', { role: 'ADMIN', employeeId: 'a1' })).netPay === 27000);
     err = null;
     try { await service.getPayslip('o1', 'e1', '2026-01', { role: 'MANAGER', employeeId: 'm1' }); } catch (e) { err = e; }
-    check('a manager cannot read a payslip outside their team', err && err.statusCode === 403);
-    db.employees[0].teamId = 't1';
+    check('a manager cannot read a payslip of their team: pay is for the admin', err && err.statusCode === 403);
     check('list for a manager shows only their team', (await service.listPayslips('o1', '2026-01', { role: 'MANAGER', employeeId: 'm1' })).length === 1);
     check('list for another manager of another team is empty', (await service.listPayslips('o2', '2026-01', { role: 'MANAGER', employeeId: 'zz' })).length === 0);
     check('my payslips lists only my own', (await service.listMyPayslips('o1', 'e1')).length === 1 && (await service.listMyPayslips('o1', 'e2')).length === 0);
@@ -269,7 +267,7 @@ const body = { effectiveFrom: '2026-01-01', basic: 20000, hra: 8000, conveyance:
     const index = (p) => router.stack.findIndex(l => l.route && Object.keys(l.route.methods)[0] + ' ' + l.route.path === p);
     const guardIndex = router.stack.indexOf(guard);
     check('own payslip routes sit before the admin guard (any logged-in person)', index('get /my-payslips') < guardIndex && index('get /my-payslips/:month') < guardIndex);
-    check('payslip list for managers sits before the admin guard', index('get /payslips') < guardIndex && index('get /payslips/:employeeId/:month') < guardIndex);
+    check('the payslips of others are behind the admin guard', index('get /payslips') > guardIndex && index('get /payslips/:employeeId/:month') > guardIndex);
     check('finalize, reopen, rules and salary are behind the admin guard', ['post /payslips/finalize', 'post /payslips/finalize-all', 'post /payslips/reopen', 'get /rules', 'put /employees/:employeeId'].every(p => index(p) > guardIndex));
 
     console.log(`${pass} passed, ${fail} failed`);

@@ -165,7 +165,7 @@ function App() {
                                             <Route path="process-mining" element={<ProcessMining />} />
                                         </Route>
                                         <Route path="payroll" element={
-                                            <RoleRoute allowedRoles={['ADMIN', 'MANAGER']}>
+                                            <RoleRoute allowedRoles={['ADMIN']}>
                                                 <Payroll />
                                             </RoleRoute>
                                         } />

@@ -734,7 +734,7 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                                 </select>
                                             </div>
 
-                                            <div className="space-y-1">
+                                            {isAdmin && <div className="space-y-1">
                                                 <label className={labelCls}>
                                                     Daily Rate ({currencySymbol()}/day)
                                                 </label>
@@ -750,7 +750,7 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                                     />
                                                     <Banknote size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#777367]" />
                                                 </div>
-                                            </div>
+                                            </div>}
                                         </div>
 
                                         <div className="space-y-1">

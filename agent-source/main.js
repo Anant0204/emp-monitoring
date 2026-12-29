@@ -392,6 +392,38 @@ function matchAutoProject(windowTitle, appName) {
     return { matched: false, projectId: null, projectName: null, pattern: null };
 }
 
+/** The token lasts 30 days: get a fresh one at every start and twice a day */
+async function renewAgentToken() {
+    const current = agentState.agentToken;
+    if (!current || !axios) return;
+    try {
+        const res = await axios.post(`${API_URL}/api/agent/renew-token`, {}, {
+            headers: { 'Authorization': `Bearer ${current}` },
+            timeout: 15000
+        });
+        // Not when the person signed in again meanwhile
+        if (res.data?.data?.token && agentState.agentToken === current) {
+            agentState.agentToken = res.data.data.token;
+            saveLocalConfig({ agentToken: agentState.agentToken });
+        }
+    } catch (err) {
+        // Offline or an older server: keep the token and try again later
+        if (err.response?.status === 401 && agentState.agentToken === current) askToSignInAgain();
+    }
+}
+
+/** The token is expired or revoked: stop, and show the sign-in form instead of failing silently */
+function askToSignInAgain() {
+    console.warn('[Desktop Agent] The session has ended. Sign in again.');
+    stopMonitoringLoops();
+    agentState.agentToken = null;
+    saveLocalConfig({ agentToken: null });
+    if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.reload();
+        mainWindow.show();
+    }
+}
+
 /**
  * Fetch and synchronize active project mapping rules from backend
  */
@@ -864,7 +896,7 @@ function initAgentSocket() {
 
     try {
         socket = io(API_URL, {
-            auth: { token: agentState.agentToken },
+            auth: (send) => send({ token: agentState.agentToken }), // a reconnect uses the newest token
             transports: ['websocket', 'polling'],
             reconnection: true,
             reconnectionDelay: 5000
@@ -1052,6 +1084,7 @@ ipcMain.handle('agent:register', async (_event, credentials) => {
     try {
         const payload = {
             ...credentials,
+            renewsToken: true,
             deviceId: agentState.deviceId,
             systemInfo: JSON.stringify({
                 hostname: os.hostname(),
@@ -1317,6 +1350,8 @@ app.whenReady().then(() => {
         startMonitoringLoops();
     }
 
+    renewAgentToken();
+    setInterval(renewAgentToken, 12 * 60 * 60 * 1000);
     syncProjectsFromBackend();
 
     app.on('activate', () => {
@@ -1486,6 +1521,7 @@ ipcMain.handle('complete-setup', async (_event, data) => {
             name: data.name || data.email.split('@')[0],
             email: data.email.trim(),
             password: data.password,
+            renewsToken: true,
             deviceId: agentState.deviceId,
             inviteToken: data.inviteToken || null,
             systemInfo: JSON.stringify({

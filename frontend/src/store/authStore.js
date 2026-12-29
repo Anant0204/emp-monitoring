@@ -390,7 +390,7 @@ export const useAuthStore = create(
                     MANAGER: [
                         "dashboard", "realtime", "alerts", "employees", "teams",
                         "screenshots", "timeAttendance", "activity", "projects",
-                        "tasks", "reports", "payroll", "myPayslip"
+                        "tasks", "reports", "myPayslip"
                     ],
                     EMPLOYEE: [
                         "dashboard", "timeAttendance", "tasks", "projects", "activity", "myPayslip"

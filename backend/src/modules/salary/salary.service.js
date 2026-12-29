@@ -286,17 +286,10 @@ const salaryService = {
         return rows.map(r => ({ ...shapeSlip(r), employeeName: (byId.get(r.employeeId) || {}).fullName || null }));
     },
 
-    // One finalized payslip: the person themselves, an admin, or a manager for their team
+    // One finalized payslip: the person themselves or an admin
     getPayslip: async (organizationId, employeeId, month, requester) => {
         const isSelf = requester.employeeId && requester.employeeId === employeeId;
-        if (!isSelf) {
-            if (requester.role !== 'ADMIN' && requester.role !== 'MANAGER') throw fail('Not allowed', 403);
-            if (requester.role === 'MANAGER') {
-                const scope = await payrollService.scopeEmployeeWhere(organizationId, requester, {});
-                const ok = await prisma.employee.findFirst({ where: { ...scope, id: employeeId }, select: { id: true } });
-                if (!ok) throw fail('Not allowed', 403);
-            }
-        }
+        if (!isSelf && requester.role !== 'ADMIN') throw fail('Not allowed', 403);
         const slip = await findSlip(organizationId, employeeId, month);
         if (!slip) throw fail('No finalized payslip for this month', 404);
         return { ...shapeSlip(slip), details: parseDetails(slip.details) };

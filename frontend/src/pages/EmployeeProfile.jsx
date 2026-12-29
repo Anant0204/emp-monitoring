@@ -273,10 +273,10 @@ export function EmployeeProfile({ employeeId: propEmployeeId, isModal = false, o
                             <MapPin className="w-3.5 h-3.5 mr-2.5 text-[#B9955B] dark:text-[#D3B98D] shrink-0" />
                             <span>{employee.location || 'Remote'}</span>
                         </div>
-                        <div className="flex items-center text-xs font-medium text-[#29291F] dark:text-[#E2E8DE]">
+                        {employee.dailyRate !== undefined && <div className="flex items-center text-xs font-medium text-[#29291F] dark:text-[#E2E8DE]">
                             <Banknote className="w-3.5 h-3.5 mr-2.5 text-[#B9955B] dark:text-[#D3B98D] shrink-0" />
                             <span>{formatMoney(employee.dailyRate)} / day</span>
-                        </div>
+                        </div>}
                     </div>
                 </div>
 

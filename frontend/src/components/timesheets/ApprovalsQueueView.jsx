@@ -12,6 +12,7 @@ import {
     CheckCircle2,
     XCircle
 } from 'lucide-react';
+import { useAuthStore } from '../../store/authStore';
 import { timesheetService, fmtMoney, fmtH } from '../../services/timesheetService';
 import { toast } from '../../utils/toastManager';
 import { cn } from '../../utils/cn';
@@ -125,10 +126,12 @@ export function ApprovalsQueueView() {
         }
     };
 
+    const showPay = useAuthStore(s => s.role) === 'ADMIN';
+
     const handleDownloadPayroll = async () => {
         try {
             await timesheetService.exportPayrollCsv();
-            toast.success('Payroll CSV downloaded');
+            toast.success('CSV downloaded');
         } catch (err) {
             toast.error('Failed to export payroll CSV');
         }
@@ -213,7 +216,7 @@ export function ApprovalsQueueView() {
                         className="flex items-center gap-1.5 h-7 px-2.5 text-[11px] font-semibold bg-[#F5F1E9] dark:bg-[#1E2419] text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#E5DDCF] rounded-lg transition border border-[#D6CDBC] dark:border-[#384232] cursor-pointer shadow-warm-xs"
                     >
                         <Download size={12} className="text-[#B9955B]" />
-                        Payroll CSV
+                        {showPay ? 'Payroll CSV' : 'Timesheet CSV'}
                     </button>
                 </div>
             </div>
@@ -257,7 +260,7 @@ export function ApprovalsQueueView() {
                                 <th className="px-3 py-2 whitespace-nowrap">Week Period</th>
                                 <th className="px-3 py-2 whitespace-nowrap">Hours</th>
                                 <th className="px-3 py-2 whitespace-nowrap">Paid Days</th>
-                                <th className="px-3 py-2 whitespace-nowrap">Total Pay</th>
+                                {showPay && <th className="px-3 py-2 whitespace-nowrap">Total Pay</th>}
                                 <th className="px-3 py-2 whitespace-nowrap">Status</th>
                                 <th className="px-3 py-2 text-right whitespace-nowrap">Actions</th>
                             </tr>
@@ -308,9 +311,9 @@ export function ApprovalsQueueView() {
                                         <td className="px-3 py-2 font-semibold text-[#29291F] dark:text-[#F5F1E9] tabular-nums whitespace-nowrap">
                                             {ts.payableDays ?? '-'}
                                         </td>
-                                        <td className="px-3 py-2 font-bold text-[#5E7D64] dark:text-[#8BB394] tabular-nums whitespace-nowrap">
+                                        {showPay && <td className="px-3 py-2 font-bold text-[#5E7D64] dark:text-[#8BB394] tabular-nums whitespace-nowrap">
                                             {fmtMoney(ts.totalPay)}
-                                        </td>
+                                        </td>}
                                         <td className="px-3 py-2 whitespace-nowrap">
                                             {ts.status === 'APPROVED' && (
                                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#EAEFEA] dark:bg-[#1E2B20] text-[#5E7D64] dark:text-[#8BB394] border border-[#C5D7C7] dark:border-[#325238]">

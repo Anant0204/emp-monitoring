@@ -1,4 +1,5 @@
 const prisma = require('../../config/db');
+const { managerTeamId } = require('../../utils/managerTeam');
 const {
     mondayOf,
     addDays,
@@ -262,13 +263,9 @@ const timesheetsService = {
         // If requester is a Manager, scope to role EMPLOYEE and their team
         if (requester.role === 'MANAGER') {
             employeeWhere.role = 'EMPLOYEE';
-            const manager = await prisma.employee.findUnique({
-                where: { id: requester.employeeId },
-                select: { teamId: true }
-            });
-            if (manager && manager.teamId) {
-                employeeWhere.teamId = manager.teamId;
-            }
+            const teamId = await managerTeamId(requester.employeeId);
+            if (!teamId) return []; // no team: nobody to see
+            employeeWhere.teamId = teamId;
         } else if (filters.teamId) {
             employeeWhere.teamId = filters.teamId;
         }
@@ -378,20 +375,14 @@ const timesheetsService = {
         }
 
         if (requester.role === 'MANAGER') {
-            const manager = await prisma.employee.findUnique({
-                where: { id: requester.employeeId },
-                select: { teamId: true }
-            });
+            const teamId = await managerTeamId(requester.employeeId);
+            if (!teamId) return []; // no team: nothing to approve
 
-            const empCondition = {
+            where.employee = {
                 role: 'EMPLOYEE',
+                teamId,
                 id: { not: requester.employeeId } // Manager cannot approve self
             };
-            if (manager?.teamId) {
-                empCondition.teamId = manager.teamId;
-            }
-
-            where.employee = empCondition;
         }
 
         const submittedTimesheets = await prisma.timesheet.findMany({
@@ -539,6 +530,9 @@ const timesheetsService = {
 
         const currency = await getOrgCurrency(organizationId);
         const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        // Rates and pay are for the admin only
+        const showPay = requester?.role === 'ADMIN';
+        const pay = (...cells) => (showPay ? cells : []);
         const headers = [
             'Employee Name',
             'Employee Email',
@@ -548,7 +542,7 @@ const timesheetsService = {
             'Gross Hours',
             'Break Hours',
             'Total Hours',
-            `Daily Rate (${currency})`,
+            ...pay(`Daily Rate (${currency})`),
             'Full Days',
             'Half Days',
             'Paid Leave Days',
@@ -556,8 +550,7 @@ const timesheetsService = {
             'Paid Holidays',
             'Payable Days',
             'Overtime Hours',
-            `Overtime Pay (${currency})`,
-            `Total Pay (${currency})`,
+            ...pay(`Overtime Pay (${currency})`, `Total Pay (${currency})`),
             'Status'
         ];
 
@@ -570,7 +563,7 @@ const timesheetsService = {
             (((t.totalGrossMinutes != null ? t.totalGrossMinutes : t.totalMinutes)) / 60).toFixed(2),
             (((t.totalBreakMinutes || 0)) / 60).toFixed(2),
             (t.totalMinutes / 60).toFixed(2),
-            t.dailyRate.toFixed(2),
+            ...pay(t.dailyRate.toFixed(2)),
             t.fullDays,
             t.halfDays,
             t.leaveDays || 0,
@@ -578,8 +571,7 @@ const timesheetsService = {
             t.holidayDays || 0,
             t.payableDays,
             ((t.overtimeMinutes || 0) / 60).toFixed(2),
-            (t.overtimePay || 0).toFixed(2),
-            t.totalPay.toFixed(2),
+            ...pay((t.overtimePay || 0).toFixed(2), t.totalPay.toFixed(2)),
             t.status
         ]);
 

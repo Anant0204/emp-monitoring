@@ -23,6 +23,9 @@ function taskDetailFields({ description, estimatedHours }) {
     return fields;
 }
 
+// What other people may see of an employee (no pay)
+const PERSON = { id: true, fullName: true, email: true, avatar: true, role: true, status: true, teamId: true };
+
 class TasksService {
     /** Which tasks a manager can see: unassigned, their team's, and ones they created */
     async managerScope(managerEmployeeId) {
@@ -61,11 +64,12 @@ class TasksService {
     async assertManagerCanChange(id, managerEmployeeId) {
         const task = await prisma.task.findFirst({
             where: { id, OR: await this.managerScope(managerEmployeeId) },
-            select: { id: true }
+            select: { id: true, employeeId: true }
         });
         if (!task) {
             throw Object.assign(new Error('You can only change tasks of your team or tasks you created'), { statusCode: 403 });
         }
+        return task;
     }
 
     /** The phase a task is put in must be a phase of the task's own project */
@@ -121,7 +125,7 @@ class TasksService {
             },
             include: {
                 project: { select: { id: true, name: true } },
-                employee: true,
+                employee: { select: PERSON },
                 phase: { select: { id: true, name: true } },
             }
         });
@@ -251,7 +255,7 @@ class TasksService {
             data: updateData,
             include: {
                 project: { select: { id: true, name: true } },
-                employee: true,
+                employee: { select: PERSON },
                 phase: { select: { id: true, name: true } },
             }
         });

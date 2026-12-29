@@ -305,6 +305,7 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
     const toast = useToast();
     const { teams, fetchTeams } = useTeamStore();
     const { role, user } = useAuthStore();
+    const isAdmin = (role || user?.role || '').toUpperCase() === 'ADMIN'; // pay and team are changed by an admin only
     const { offices, fetchOffices } = useOrganizationStore();
     const [showPassword, setShowPassword] = useState(false);
     const [showQuickAddTeam, setShowQuickAddTeam] = useState(false);
@@ -494,7 +495,7 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
                         className="w-full h-11 px-4 rounded-xl border border-[#E5DED2] dark:border-[#384232] bg-[#F5F1E9] dark:bg-[#1E2419] text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] outline-none focus:border-[#B9955B] transition-all"
                     />
                 </div>
-                <div className="space-y-1.5">
+                {isAdmin && <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 px-1">
                         <label className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider">Department / Team</label>
                         {((role || user?.role || '').toUpperCase() === 'ADMIN' || (role || user?.role || '').toUpperCase() === 'MANAGER') && (
@@ -528,9 +529,9 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
                             onCancel={() => setShowQuickAddTeam(false)}
                         />
                     )}
-                </div>
+                </div>}
                 <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
+                    {isAdmin && <div className="space-y-1.5">
                         <label className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider px-1">Daily Rate ({currencySymbol()}/day)</label>
                         <input
                             type="number"
@@ -542,7 +543,7 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
                             }}
                             className="w-full h-11 px-4 rounded-xl border border-[#E5DED2] dark:border-[#384232] bg-[#F5F1E9] dark:bg-[#1E2419] text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] outline-none focus:border-[#B9955B] transition-all"
                         />
-                    </div>
+                    </div>}
                     <div className="space-y-1.5">
                         <label className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider px-1">Work Location</label>
                         <select

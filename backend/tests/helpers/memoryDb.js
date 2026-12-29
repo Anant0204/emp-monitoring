@@ -8,6 +8,8 @@ const REL = {
     task: { project: 'project', employee: 'employee', timeLogs: ['taskTimeLog', 'taskId'] },
     taskTimeLog: { task: 'task' },
     projectTimeEntry: { employee: 'employee', project: 'project', phase: 'phase', task: 'task' },
+    timesheet: { employee: 'employee', approvals: ['timesheetApproval', 'timesheetId'] },
+    employee: { team: 'team' },
     invoice: { items: ['invoiceItem', 'invoiceId'] },
 };
 const DEFAULTS = {
@@ -25,6 +27,7 @@ const OPS = {
 const match = (model, row, where = {}) => Object.entries(where).every(([k, v]) => {
     if (v === undefined) return true; // like Prisma
     if (k === 'OR') return v.some((w) => match(model, row, w));
+    if (k.includes('_')) return match(model, row, v); // a compound key: { a_b: { a, b } }
     const rel = REL[model]?.[k];
     if (Array.isArray(rel)) return table(rel[0]).some((r) => r[rel[1]] === row.id && match(rel[0], r, v.some));
     if (rel) { const r = table(rel).find((x) => x.id === row[k + 'Id']); return !!r && match(rel, r, v); }
@@ -84,12 +87,15 @@ const model = (m) => ({
     },
     update: async (a) => shape(m, Object.assign(one(m, a.where), a.data), a),
     updateMany: async (a) => { const found = find(m, a); found.forEach((r) => Object.assign(r, a.data)); return { count: found.length }; },
+    upsert: async (a) => (find(m, a)[0] ? model(m).update({ where: a.where, data: a.update, include: a.include }) : model(m).create({ data: a.create, include: a.include })),
+    createMany: async (a) => { for (const data of a.data) await model(m).create({ data }); return { count: a.data.length }; },
     delete: async (a) => { const row = one(m, a.where); rows[m] = table(m).filter((r) => r !== row); return row; },
     deleteMany: async (a) => { rows[m] = table(m).filter((r) => !match(m, r, a.where)); return {}; },
 });
 // One transaction at a time; a failed one is undone
 let queue = Promise.resolve();
 const transaction = (fn) => {
+    if (Array.isArray(fn)) return Promise.all(fn);
     const result = queue.then(async () => {
         const before = Object.fromEntries(Object.entries(rows).map(([m, list]) => [m, list.map((r) => ({ ...r }))]));
         try { return await fn(db); } catch (e) { Object.keys(rows).forEach((m) => { rows[m] = before[m] || []; }); throw e; }
