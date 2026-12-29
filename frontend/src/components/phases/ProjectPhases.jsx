@@ -211,7 +211,7 @@ export function ProjectPhases({ project, canManage }) {
             {canManage && (
                 <div className="flex flex-wrap items-center gap-2">
                     <button className={btnMain} onClick={() => { setAdding(true); setEditingId(null); }} disabled={adding}><Plus size={12} /> Add phase</button>
-                    {templates.length > 0 && (
+                    {false && templates.length > 0 && (
                         <div className="flex items-center gap-2 ml-auto">
                             <select className={cn(inputCls, 'w-48')} value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
                                 <option value="">Start from a template...</option>

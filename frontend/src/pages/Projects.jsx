@@ -14,7 +14,6 @@ import {
     ChevronDown
 } from 'lucide-react';
 import { ProjectInsights } from '../components/projects/ProjectInsights';
-import { PhaseTemplatesModal } from '../components/phases/PhaseTemplatesModal';
 import { NewProjectModal } from '../components/NewProjectModal';
 import { ProjectDetailModal } from '../components/ProjectDetailModal';
 import { FilterDropdown } from '../components/FilterDropdown';
@@ -38,7 +37,6 @@ export function Projects() {
     const [projectSearch, setProjectSearch] = useState('');
     const [openAssignId, setOpenAssignId] = useState(null);
     const [view, setView] = useState('projects'); // projects | enterprise
-    const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
 
     useEffect(() => {
         if (!openAssignId) return;
@@ -86,14 +84,6 @@ export function Projects() {
                     <h1 className="font-serif text-3xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight">Projects</h1>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-                    {role === 'ADMIN' && (
-                        <button
-                            onClick={() => setIsTemplatesOpen(true)}
-                            className="flex-1 md:flex-none flex items-center justify-center gap-1.5 h-9 border border-[#D6CDBC] dark:border-[#384232] text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#EEE8DD] dark:hover:bg-[#30382B] px-3.5 rounded-xl text-[11px] font-semibold transition-all uppercase tracking-wider active:scale-95 cursor-pointer"
-                        >
-                            <span>Phase Templates</span>
-                        </button>
-                    )}
                     {(role === 'ADMIN' || role === 'MANAGER') && (
                         <button
                             onClick={() => setIsModalOpen(true)}
@@ -366,8 +356,6 @@ export function Projects() {
             </>)}
 
             {view === 'enterprise' && <ProjectInsights />}
-
-            <PhaseTemplatesModal isOpen={isTemplatesOpen} onClose={() => setIsTemplatesOpen(false)} />
 
             <NewProjectModal
                 isOpen={isModalOpen}
