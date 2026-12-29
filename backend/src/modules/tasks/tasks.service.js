@@ -1,4 +1,5 @@
 const prisma = require('../../config/db');
+const { recordTimer } = require('../project-time/projectTime.recorder');
 const { getIO } = require('../../socket/server');
 const crypto = require('crypto');
 const { untimedSecondsByTask } = require('../../utils/trackedTime');
@@ -480,17 +481,7 @@ class TasksService {
                 where: { employeeId, isRunning: true }
             });
 
-            for (const active of existingActive) {
-                const segDuration = Math.max(0, Math.floor((now.getTime() - new Date(active.startTime).getTime()) / 1000));
-                await tx.taskTimeLog.update({
-                    where: { id: active.id },
-                    data: {
-                        isRunning: false,
-                        endTime: now,
-                        duration: segDuration
-                    }
-                });
-            }
+            for (const active of existingActive) await this.closeTimer(active, now, tx);
 
             // Create new active timer
             return await tx.taskTimeLog.create({
@@ -537,6 +528,22 @@ class TasksService {
         return { ...newTimer, priorSeconds: await this.getTrackedSeconds(taskId) };
     }
 
+    /**
+     * Stops one running timer and saves its time as project time, both or neither.
+     * Returns its seconds, or null when it was already stopped (a click and a clock-out at the same moment).
+     */
+    async closeTimer(timer, endTime, client) {
+        if (!client) return prisma.$transaction((tx) => this.closeTimer(timer, endTime, tx));
+        const duration = Math.max(0, Math.floor((endTime.getTime() - new Date(timer.startTime).getTime()) / 1000));
+        const { count } = await client.taskTimeLog.updateMany({
+            where: { id: timer.id, isRunning: true },
+            data: { isRunning: false, endTime, duration }
+        });
+        if (!count) return null;
+        await recordTimer(timer, endTime, client);
+        return duration;
+    }
+
     async stopTimer(taskId, employeeId, organizationId) {
         if (!employeeId) {
             const err = new Error('Employee ID is required to stop a task timer');
@@ -571,26 +578,9 @@ class TasksService {
         }
 
         const now = new Date();
-        const duration = Math.max(0, Math.floor((now.getTime() - new Date(activeTimer.startTime).getTime()) / 1000));
-
-        const stopped = await prisma.taskTimeLog.update({
-            where: { id: activeTimer.id },
-            data: {
-                isRunning: false,
-                endTime: now,
-                duration
-            },
-            include: {
-                task: {
-                    select: {
-                        id: true,
-                        name: true,
-                        projectId: true,
-                        project: { select: { id: true, name: true } }
-                    }
-                }
-            }
-        });
+        const duration = await this.closeTimer(activeTimer, now);
+        if (duration === null) throw badRequest('This timer is already stopped');
+        const stopped = { ...activeTimer, isRunning: false, endTime: now, duration };
 
         // Calculate task total tracked seconds on demand
         const totalAgg = await prisma.taskTimeLog.aggregate({
@@ -722,16 +712,9 @@ class TasksService {
         const now = new Date(endTime);
         const stoppedList = [];
         for (const timer of activeTimers) {
-            const duration = Math.max(0, Math.floor((now.getTime() - new Date(timer.startTime).getTime()) / 1000));
-            const updated = await prisma.taskTimeLog.update({
-                where: { id: timer.id },
-                data: {
-                    isRunning: false,
-                    endTime: now,
-                    duration
-                }
-            });
-            stoppedList.push(updated);
+            const duration = await this.closeTimer(timer, now);
+            if (duration === null) continue;
+            stoppedList.push({ ...timer, isRunning: false, endTime: now, duration });
 
             // Emit real-time event
             const io = getIO();

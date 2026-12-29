@@ -1,5 +1,5 @@
 const service = require('./projectTime.service');
-const { entrySchema, machineEntrySchema, listSchema } = require('./projectTime.validation');
+const { entrySchema, machineEntrySchema, listSchema, submitSchema, reviewSchema, reopenSchema } = require('./projectTime.validation');
 const { getOrganizationId } = require('../../utils/orgId');
 const { successResponse, errorResponse } = require('../../utils/response');
 
@@ -30,6 +30,14 @@ module.exports = {
         (org, req) => service.create(org, req.user, parse(entrySchema, req.body), req.ip)),
     update: handle('Failed to update the time', 'Time updated', 200,
         (org, req) => service.update(org, req.user, req.params.id, (isManual) => parse(isManual ? entrySchema : machineEntrySchema, req.body), req.ip)),
+    submitWeek: handle('Failed to submit the week', 'Time submitted for approval', 200,
+        (org, req) => service.submitWeek(org, req.user, parse(submitSchema, req.body))),
+    listApprovals: handle('Failed to load the approvals', 'Approvals fetched successfully', 200,
+        (org) => service.listApprovals(org)),
+    reviewWeek: handle('Failed to review the time', 'Time reviewed', 200,
+        (org, req) => service.reviewWeek(org, req.user, parse(reviewSchema, req.body), req.ip)),
+    reopenWeek: handle('Failed to reopen the week', 'Week reopened', 200,
+        (org, req) => service.reopenWeek(org, req.user, parse(reopenSchema, req.body), req.ip)),
     remove: handle('Failed to delete the time', 'Time deleted', 200,
         (org, req) => service.remove(org, req.user, req.params.id, req.ip)),
 };

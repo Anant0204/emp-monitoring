@@ -4,10 +4,13 @@
  *
  * Who sees what: an employee their own time, a manager their own and their team's, an admin everything.
  * Who changes what: everyone their own time; an admin also the time of others.
+ * Approval: DRAFT -> SUBMITTED -> APPROVED or REJECTED -> SUBMITTED again. Only an admin approves. Submitted time is
+ * closed for the person, approved time for everyone. Invoices use only approved, billable time.
  */
 const prisma = require('../../config/db');
 const { tzOffsetMinutes } = require('../../utils/orgTime');
 const { createAuditLog } = require('../../utils/audit.util');
+const { mondayOf, addDays } = require('../../utils/timesheetCalc');
 
 const DAY_SECONDS = 24 * 3600;
 const MAX_LIST_DAYS = 93;
@@ -29,21 +32,31 @@ const include = {
     task: { select: { id: true, name: true } },
 };
 
+/** May this person change this entry now? */
+const isOpen = (user, row) => canChange(user, row.employeeId)
+    && (['DRAFT', 'REJECTED'].includes(row.status) || (row.status === 'SUBMITTED' && user.role === 'ADMIN'));
+
+const minutesOf = (row) => Math.round(row.duration / 60);
+const sumMinutes = (rows) => rows.reduce((total, row) => total + minutesOf(row), 0);
+
 const present = (row, user) => ({
     id: row.id,
     date: keyOf(row.date),
-    minutes: Math.round(row.duration / 60),
+    minutes: minutesOf(row),
     startTime: row.startTime,
     endTime: row.endTime,
     description: row.description || '',
     billable: row.billable,
     source: row.source,
+    status: row.status,
+    reviewNote: row.reviewNote || '',
+    invoiced: Boolean(row.invoiceId),
     employee: row.employee,
     project: row.project,
     phase: row.phase,
     task: row.task,
-    canEdit: canChange(user, row.employeeId),
-    canDelete: row.source === 'MANUAL' && canChange(user, row.employeeId),
+    canEdit: isOpen(user, row),
+    canDelete: row.source === 'MANUAL' && isOpen(user, row),
 });
 
 const canChange = (user, employeeId) => user.role === 'ADMIN' || (Boolean(user.employeeId) && user.employeeId === employeeId);
@@ -118,7 +131,18 @@ const loadEntry = async (organizationId, user, id) => {
     const entry = await prisma.projectTimeEntry.findFirst({ where: { id, organizationId } });
     if (!entry) throw fail('Time entry not found', 404);
     if (!canChange(user, entry.employeeId)) throw fail('You can only change your own time', 403);
+    if (!isOpen(user, entry)) throw fail(entry.status === 'APPROVED' ? 'Approved time is locked. An admin can reopen it.' : 'This time is waiting for approval');
     return entry;
+};
+
+/** Writes only if nobody submitted, approved or billed the entry in the meantime */
+const whileUnchanged = async (entry, write) => {
+    try {
+        return await write({ id: entry.id, status: entry.status });
+    } catch (error) {
+        if (error.code === 'P2025') throw fail('This time was just changed by someone else. Please reload.', 409);
+        throw error;
+    }
 };
 
 /** A change an admin makes to the time of someone else is kept in the audit log */
@@ -166,11 +190,11 @@ const list = async (organizationId, user, { from, to, employeeId, projectId }) =
 
     const rows = await prisma.projectTimeEntry.findMany({ where, include, orderBy: [{ date: 'desc' }, { createdAt: 'desc' }] });
     const entries = rows.map((row) => present(row, user));
-    const sum = (items) => items.reduce((total, e) => total + e.minutes, 0);
     return {
         entries,
-        totalMinutes: sum(entries),
-        billableMinutes: sum(entries.filter((e) => e.billable)),
+        totalMinutes: sumMinutes(rows),
+        billableMinutes: sumMinutes(rows.filter((r) => r.billable)),
+        approvedMinutes: sumMinutes(rows.filter((r) => r.status === 'APPROVED')),
     };
 };
 
@@ -213,7 +237,7 @@ const update = async (organizationId, user, id, parse, ipAddress) => {
         data.phaseId = body.phaseId;
     }
 
-    const entry = await prisma.projectTimeEntry.update({ where: { id }, data, include });
+    const entry = await whileUnchanged(existing, (where) => prisma.projectTimeEntry.update({ where, data, include }));
     await audit(organizationId, user, 'Project time changed', entry, ipAddress);
     return present(entry, user);
 };
@@ -221,9 +245,100 @@ const update = async (organizationId, user, id, parse, ipAddress) => {
 const remove = async (organizationId, user, id, ipAddress) => {
     const entry = await loadEntry(organizationId, user, id);
     if (entry.source !== 'MANUAL') throw fail('Timer and agent time cannot be deleted');
-    await prisma.projectTimeEntry.delete({ where: { id } });
+    await whileUnchanged(entry, (where) => prisma.projectTimeEntry.delete({ where }));
     await audit(organizationId, user, 'Project time deleted', entry, ipAddress);
     return { id };
 };
 
-module.exports = { options, list, create, update, remove };
+/** The entries of one person in the week that starts on this Monday */
+const weekWhere = (organizationId, employeeId, weekStart) => {
+    if (mondayOf(weekStart) !== weekStart) throw fail('The week must start on a Monday');
+    return { organizationId, employeeId, date: { gte: dayDate(weekStart), lte: dayDate(addDays(weekStart, 6)) } };
+};
+
+const nameOf = async (employeeId) => (await prisma.employee.findUnique({ where: { id: employeeId }, select: { fullName: true } }))?.fullName || 'An employee';
+
+const notify = async (organizationId, targetUserIds, title, description, type, metadata) => {
+    try {
+        for (const targetUserId of targetUserIds) {
+            await prisma.notification.create({
+                data: { organizationId, targetUserId, title, description, type, metadata: JSON.stringify({ event: 'project-time', ...metadata }), unread: true },
+            });
+        }
+    } catch (e) {
+        console.error('[ProjectTime] notification error:', e.message);
+    }
+};
+
+const auditWeek = (organizationId, admin, action, ipAddress, metadata) => createAuditLog({
+    organizationId, userId: admin.employeeId, action, status: 'Success', ipAddress, metadata,
+});
+
+/** Send the open time of a week for approval. Time added to the week later is sent the same way. */
+const submitWeek = async (organizationId, user, { employeeId: requestedId, weekStart }) => {
+    const employeeId = await resolvePerson(organizationId, user, requestedId);
+    const { count } = await prisma.projectTimeEntry.updateMany({
+        where: { ...weekWhere(organizationId, employeeId, weekStart), status: { in: ['DRAFT', 'REJECTED'] } },
+        data: { status: 'SUBMITTED', reviewNote: null, reviewedById: null, reviewedAt: null },
+    });
+    if (!count) throw fail('There is no new time to submit in this week');
+    const admins = await prisma.employee.findMany({ where: { organizationId, role: 'ADMIN' }, select: { id: true } });
+    await notify(organizationId, admins.map((a) => a.id).filter((id) => id !== user.employeeId), 'Project time to approve',
+        `${await nameOf(employeeId)} submitted project time for the week of ${weekStart}.`, 'info', { employeeId, weekStart });
+    return { count };
+};
+
+/** Every week that waits for approval, oldest first */
+const listApprovals = async (organizationId) => {
+    const rows = await prisma.projectTimeEntry.findMany({
+        where: { organizationId, status: 'SUBMITTED' },
+        select: { employeeId: true, date: true, duration: true, billable: true, employee: { select: { id: true, fullName: true } } },
+    });
+    const weeks = new Map();
+    for (const row of rows) {
+        const weekStart = mondayOf(keyOf(row.date));
+        const key = `${weekStart}|${row.employeeId}`;
+        const week = weeks.get(key) || { key, weekStart, employee: row.employee, entries: 0, totalMinutes: 0, billableMinutes: 0 };
+        week.entries += 1;
+        week.totalMinutes += minutesOf(row);
+        if (row.billable) week.billableMinutes += minutesOf(row);
+        weeks.set(key, week);
+    }
+    return [...weeks.values()].sort((a, b) => a.key.localeCompare(b.key));
+};
+
+/** Approve (locks the time) or reject with a reason. `minutes` is the total the admin saw. */
+const reviewWeek = async (organizationId, admin, { employeeId, weekStart, decision, reason, minutes }, ipAddress) => {
+    const where = { ...weekWhere(organizationId, employeeId, weekStart), status: 'SUBMITTED' };
+    const rows = await prisma.projectTimeEntry.findMany({ where, select: { id: true, duration: true } });
+    if (!rows.length) throw fail('Nothing in this week is waiting for approval');
+    if (sumMinutes(rows) !== minutes) throw fail('The time of this week has changed. Please check it again.', 409);
+
+    const approved = decision === 'APPROVED';
+    await prisma.projectTimeEntry.updateMany({
+        where: { id: { in: rows.map((r) => r.id) }, status: 'SUBMITTED' },
+        data: { status: decision, reviewNote: approved ? null : reason, reviewedById: admin.employeeId || null, reviewedAt: new Date() },
+    });
+    await auditWeek(organizationId, admin, approved ? 'Project time approved' : 'Project time rejected', ipAddress, { employeeId, weekStart, minutes, ...(approved ? {} : { reason }) });
+    if (employeeId !== admin.employeeId) {
+        await notify(organizationId, [employeeId], approved ? 'Project time approved' : 'Project time rejected',
+            `Your project time for the week of ${weekStart} was ${approved ? 'approved' : `rejected: ${reason}`}.`, approved ? 'success' : 'warning', { employeeId, weekStart });
+    }
+    return { count: rows.length };
+};
+
+/** Open approved time again, with a reason. Time that is on an invoice stays locked. */
+const reopenWeek = async (organizationId, admin, { employeeId, weekStart, reason }, ipAddress) => {
+    const { count } = await prisma.projectTimeEntry.updateMany({
+        where: { ...weekWhere(organizationId, employeeId, weekStart), status: 'APPROVED', invoiceId: null },
+        data: { status: 'DRAFT', reviewNote: reason, reviewedById: admin.employeeId || null, reviewedAt: new Date() },
+    });
+    if (!count) throw fail('This week has no approved time that can be reopened. Time on an invoice stays locked until the invoice is cancelled.');
+    await auditWeek(organizationId, admin, 'Project time reopened', ipAddress, { employeeId, weekStart, reason });
+    if (employeeId !== admin.employeeId) {
+        await notify(organizationId, [employeeId], 'Project time reopened', `Your project time for the week of ${weekStart} was reopened: ${reason}. Please submit it again.`, 'warning', { employeeId, weekStart });
+    }
+    return { count };
+};
+
+module.exports = { options, list, create, update, remove, submitWeek, listApprovals, reviewWeek, reopenWeek, ownProjects };

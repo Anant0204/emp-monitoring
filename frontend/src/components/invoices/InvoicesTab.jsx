@@ -81,7 +81,7 @@ const CreateFromTimeModal = ({ onClose, onDone }) => {
         rate: form.rate === '' ? undefined : Number(form.rate),
         taxPercent: Number(form.taxPercent) || 0,
         discount: Number(form.discount) || 0,
-        removeEmployeeIds: removed,
+        removeKeys: removed,
     }), [form.projectId, form.periodStart, form.periodEnd, form.rate, form.taxPercent, form.discount, removed]);
 
     // Reload the preview a moment after the admin stops typing
@@ -113,7 +113,7 @@ const CreateFromTimeModal = ({ onClose, onDone }) => {
     };
 
     const keptCount = preview ? preview.items.filter((i) => !i.removed).length : 0;
-    const toggle = (employeeId) => setRemoved((r) => (r.includes(employeeId) ? r.filter((x) => x !== employeeId) : [...r, employeeId]));
+    const toggle = (key) => setRemoved((r) => (r.includes(key) ? r.filter((x) => x !== key) : [...r, key]));
 
     const save = async () => {
         setSaving(true);
@@ -151,7 +151,7 @@ const CreateFromTimeModal = ({ onClose, onDone }) => {
                     <div><label className={label}>To</label><input type="date" className={input} value={form.periodEnd} onChange={(e) => set({ periodEnd: e.target.value })} /></div>
                 </div>
 
-                {!form.projectId && <p className="text-xs text-[#777367]">Choose a project and a period. Only time of weeks whose timesheet is <b>approved</b> is billed.</p>}
+                {!form.projectId && <p className="text-xs text-[#777367]">Choose a project and a period. Only <b>approved</b> and <b>billable</b> project time is billed (Time &amp; Attendance, Project Time).</p>}
                 {error && <p className="text-xs font-semibold text-rose-600">{error}</p>}
                 {loading && <p className="text-xs text-[#777367] flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> Loading approved time...</p>}
 
@@ -160,26 +160,28 @@ const CreateFromTimeModal = ({ onClose, onDone }) => {
                         <div className="rounded-xl border border-[#E5DED2] dark:border-[#384232] overflow-hidden">
                             <table className="w-full text-xs">
                                 <thead className="bg-[#EEE8DD]/60 dark:bg-[#252B20] text-[#777367] uppercase text-[10px] tracking-wider">
-                                    <tr><th className="text-left p-2.5">Employee</th><th className="text-right p-2.5">Hours</th><th className="text-right p-2.5">Rate</th><th className="text-right p-2.5">Amount</th><th className="p-2.5 w-16" /></tr>
+                                    <tr><th className="text-left p-2.5">Phase</th><th className="text-left p-2.5">Employee</th><th className="text-right p-2.5">Hours</th><th className="text-right p-2.5">Rate</th><th className="text-right p-2.5">Amount</th><th className="p-2.5 w-16" /></tr>
                                 </thead>
                                 <tbody>
-                                    {preview.items.length === 0 && <tr><td colSpan={5} className="p-4 text-center text-[#777367]">No approved, unbilled time in this period.</td></tr>}
+                                    {preview.items.length === 0 && <tr><td colSpan={6} className="p-4 text-center text-[#777367]">No approved, billable and unbilled time in this period.</td></tr>}
                                     {preview.items.map((item) => (
-                                        <tr key={item.employeeId} className={`border-t border-[#E5DED2] dark:border-[#384232] ${item.removed ? 'opacity-40 line-through' : ''}`}>
+                                        <tr key={item.key} className={`border-t border-[#E5DED2] dark:border-[#384232] ${item.removed ? 'opacity-40 line-through' : ''}`}>
+                                            <td className="p-2.5">{item.phaseName || '-'}</td>
                                             <td className="p-2.5 font-semibold">{item.employeeName}</td>
                                             <td className="p-2.5 text-right tabular-nums">{item.hours.toFixed(2)}</td>
                                             <td className="p-2.5 text-right tabular-nums">{money(item.rate)}</td>
                                             <td className="p-2.5 text-right tabular-nums font-bold">{money(item.amount)}</td>
-                                            <td className="p-2.5 text-right no-underline"><button className="text-[10px] font-bold text-[#B9955B] hover:underline" onClick={() => toggle(item.employeeId)}>{item.removed ? 'Add' : 'Remove'}</button></td>
+                                            <td className="p-2.5 text-right no-underline"><button className="text-[10px] font-bold text-[#B9955B] hover:underline" onClick={() => toggle(item.key)}>{item.removed ? 'Add' : 'Remove'}</button></td>
                                         </tr>
                                     ))}
                                 </tbody>
                             </table>
                         </div>
 
-                        {(preview.notApprovedHours > 0 || preview.alreadyInvoicedHours > 0) && (
+                        {(preview.notApprovedHours > 0 || preview.nonBillableHours > 0 || preview.alreadyInvoicedHours > 0) && (
                             <div className="rounded-xl bg-amber-500/10 border border-amber-500/20 p-3 text-[11px] text-amber-800 dark:text-amber-300 space-y-0.5">
-                                {preview.notApprovedHours > 0 && <p><Clock3 size={12} className="inline mr-1" />{preview.notApprovedHours.toFixed(2)} h are not billed: their timesheet is not approved yet.</p>}
+                                {preview.notApprovedHours > 0 && <p><Clock3 size={12} className="inline mr-1" />{preview.notApprovedHours.toFixed(2)} h are not billed: not approved yet.</p>}
+                                {preview.nonBillableHours > 0 && <p>{preview.nonBillableHours.toFixed(2)} h are non-billable.</p>}
                                 {preview.alreadyInvoicedHours > 0 && <p>{preview.alreadyInvoicedHours.toFixed(2)} h are already on another invoice.</p>}
                             </div>
                         )}

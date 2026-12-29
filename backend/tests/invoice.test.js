@@ -10,18 +10,21 @@ const stub = (rel, exports) => {
 const org = { id: 'o1', legalName: 'Acme Studio', timeZone: 'UTC', currency: 'INR' };
 const people = [{ id: 'E1', fullName: 'Asha Rao' }, { id: 'E2', fullName: 'Ravi Shah' }];
 
-let invoices, items, logs, sheets, audits, seq, mails, mailResult;
+const entry = (id, projectId, employeeId, duration, day, status = 'APPROVED') => ({
+    id, organizationId: 'o1', projectId, employeeId, phaseId: null, duration, date: new Date(day + 'T00:00:00Z'), billable: true, status, invoiceId: null,
+    get employee() { return people.find((p) => p.id === employeeId); },
+});
+
+let invoices, items, logs, audits, seq, mails, mailResult;
 const reset = () => {
     invoices = []; items = []; audits = []; seq = 0; mails = []; mailResult = { sent: true };
-    // E1 week of Mon 2026-03-02 is approved; E2's is not
-    sheets = [{ organizationId: 'o1', employeeId: 'E1', weekStart: '2026-03-02', status: 'APPROVED' },
-              { organizationId: 'o1', employeeId: 'E2', weekStart: '2026-03-02', status: 'SUBMITTED' }];
+    // E1's time of March is approved; E2's is not
     logs = [
-        { id: 'L1', projectId: 'P1', employeeId: 'E1', duration: 7200, loggedAt: new Date('2026-03-02T10:00:00Z'), invoiceId: null },
-        { id: 'L2', projectId: 'P1', employeeId: 'E1', duration: 3600, loggedAt: new Date('2026-03-04T10:00:00Z'), invoiceId: null },
-        { id: 'L3', projectId: 'P1', employeeId: 'E2', duration: 7200, loggedAt: new Date('2026-03-03T10:00:00Z'), invoiceId: null },
-        { id: 'L4', projectId: 'P1', employeeId: 'E1', duration: 3600, loggedAt: new Date('2026-04-20T10:00:00Z'), invoiceId: null },
-        { id: 'L5', projectId: 'P2', employeeId: 'E1', duration: 3600, loggedAt: new Date('2026-03-02T11:00:00Z'), invoiceId: null },
+        entry('L1', 'P1', 'E1', 7200, '2026-03-02'),
+        entry('L2', 'P1', 'E1', 3600, '2026-03-04'),
+        entry('L3', 'P1', 'E2', 7200, '2026-03-03', 'SUBMITTED'),
+        entry('L4', 'P1', 'E1', 3600, '2026-04-20'),
+        entry('L5', 'P2', 'E1', 3600, '2026-03-02'),
     ];
 };
 
@@ -30,10 +33,10 @@ const matchVal = (actual, cond) => {
     if (cond === undefined) return true;
     if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
         if ('in' in cond) return inList(actual, cond.in);
-        if ('gte' in cond || 'lt' in cond) {
+        if ('gte' in cond || 'lte' in cond) {
             const a = new Date(actual).getTime();
             if ('gte' in cond && a < new Date(cond.gte).getTime()) return false;
-            if ('lt' in cond && a >= new Date(cond.lt).getTime()) return false;
+            if ('lte' in cond && a > new Date(cond.lte).getTime()) return false;
             return true;
         }
     }
@@ -47,8 +50,7 @@ const db = {
     organization: { findUnique: async () => org },
     project: { findFirst: async ({ where }) => [{ id: 'P1', organizationId: 'o1', name: 'Website', billableRate: 500, clientName: 'Acme Client' }, { id: 'P2', organizationId: 'o1', name: 'No Rate', billableRate: 0, clientName: null }, { id: 'PX', organizationId: 'o2', name: 'Other org', billableRate: 100, clientName: 'X' }].find((p) => matchWhere(p, where)) || null },
     employee: { findMany: async ({ where }) => people.filter((p) => matchWhere(p, where)) },
-    timesheet: { findMany: async ({ where }) => sheets.filter((s) => matchWhere(s, where)) },
-    projectTimeLog: {
+    projectTimeEntry: {
         findMany: async ({ where }) => logs.filter((l) => matchWhere(l, where)),
         updateMany: async ({ where, data }) => { const hit = logs.filter((l) => matchWhere(l, where)); hit.forEach((l) => Object.assign(l, data)); return { count: hit.length }; },
     },
@@ -93,13 +95,13 @@ const fails = async (name, fn, text, code) => {
     ok('other project time is not included', !pv.items.some((i) => i.hours > 3));
     ok('totals: 1500 - 100 + 18% tax = 1652', pv.totals.subtotal === 1500 && pv.totals.discount === 100 && pv.totals.taxAmount === 252 && pv.totals.amount === 1652);
     ok('preview saves nothing', invoices.length === 0 && logs.every((l) => !l.invoiceId));
-    ok('preview hides log ids', pv.items[0].logIds === undefined);
-    const pvRemoved = await svc.previewFromTime('o1', { ...P, removeEmployeeIds: ['E1'] });
+    ok('preview hides entry ids', pv.items[0].entryIds === undefined);
+    const pvRemoved = await svc.previewFromTime('o1', { ...P, removeKeys: ['E1|'] });
     ok('a removed line is flagged and left out of the total', pvRemoved.items[0].removed === true && pvRemoved.totals.amount === 0);
     const pvRate = await svc.previewFromTime('o1', { ...P, rate: 600 });
     ok('a typed rate replaces the project rate', pvRate.items[0].amount === 1800);
     ok('period outside the time gives nothing', (await svc.previewFromTime('o1', { projectId: 'P1', periodStart: '2026-05-01', periodEnd: '2026-05-31' })).items.length === 0);
-    ok('time of the later, unapproved week is not billed', pv.items[0].hours === 3);
+    ok('time after the period is not billed', pv.items[0].hours === 3);
 
     await fails('preview needs a project', () => svc.previewFromTime('o1', { ...P, projectId: '' }), 'Choose a project', 400);
     await fails('preview needs valid dates', () => svc.previewFromTime('o1', { projectId: 'P1', periodStart: 'x', periodEnd: 'y' }), 'valid period', 400);
@@ -124,18 +126,18 @@ const fails = async (name, fn, text, code) => {
     ok('billed time does not come again', again.items.length === 0 && again.alreadyInvoicedHours === 3);
     await fails('second invoice for the same time', () => svc.createFromTime('o1', P, admin, 'ip'), 'no approved time', 400);
 
-    // ---- an approved week that is billed later ----
-    sheets.find((s) => s.employeeId === 'E2').status = 'APPROVED';
+    // ---- time that is approved later ----
+    logs.find((l) => l.id === 'L3').status = 'APPROVED';
     const late = await svc.previewFromTime('o1', P);
-    ok('time becomes billable once the week is approved', late.items.length === 1 && late.items[0].employeeId === 'E2' && late.items[0].hours === 2);
+    ok('time becomes billable once it is approved', late.items.length === 1 && late.items[0].employeeId === 'E2' && late.items[0].hours === 2);
     await fails('project without a billing rate', () => svc.createFromTime('o1', { projectId: 'P2', periodStart: '2026-03-01', periodEnd: '2026-03-31' }, admin, 'ip'), 'no billing rate', 400);
 
     // removing a line
-    await fails('all lines removed', () => svc.createFromTime('o1', { ...P, removeEmployeeIds: ['E2'] }, admin, 'ip'), 'no approved time', 400);
+    await fails('all lines removed', () => svc.createFromTime('o1', { ...P, removeKeys: ['E2|'] }, admin, 'ip'), 'no approved time', 400);
     const inv2 = await svc.createFromTime('o1', { ...P, clientName: 'Custom Client', rate: 1000 }, admin, 'ip');
     ok('second invoice number INV-002', inv2.invoiceNumber === 'INV-002');
     ok('typed client name and rate used', inv2.clientName === 'Custom Client' && inv2.amount === 2000);
-    logs.push({ id: 'L9', projectId: 'P1', employeeId: 'E1', duration: 3600, loggedAt: new Date('2026-03-05T10:00:00Z'), invoiceId: null });
+    logs.push(entry('L9', 'P1', 'E1', 3600, '2026-03-05'));
     await fails('invoice with a blank client name', () => svc.createFromTime('o1', { ...P, clientName: ' ' }, admin, 'ip'), 'Client name', 400);
     ok('a refused invoice marks no time', logs.find((l) => l.id === 'L9').invoiceId === null && invoices.length === 2);
     logs = logs.filter((l) => l.id !== 'L9');

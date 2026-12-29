@@ -23,11 +23,13 @@ const prisma = {
     },
     employee: { findUnique: async () => ({ id: 'e1', status: 'ACTIVE', organizationId: 'o1' }) },
     attendance: { findFirst: async () => (db.attendance ? { id: 'a' } : null) },
-    projectTimeEntry: { count: async () => 0 },
+    projectTimeEntry: { count: async () => 0, create: async () => ({}) },
+    organization: { findUnique: async () => ({ timeZone: 'UTC' }) },
+    idleSession: { findMany: async () => [] },
     taskTimeLog: {
         findMany: async ({ where }) => db.logs.filter(l => match(l, where)),
         create: async ({ data }) => { const l = { id: 'l' + db.logs.length, duration: 0, ...data }; db.logs.push(l); return l; },
-        update: async ({ where, data }) => Object.assign(db.logs.find(l => l.id === where.id), data),
+        updateMany: async ({ where, data }) => { const hit = db.logs.filter(l => match(l, where)); hit.forEach(l => Object.assign(l, data)); return { count: hit.length }; },
         aggregate: async ({ where }) => ({ _sum: { duration: db.logs.filter(l => match(l, where)).reduce((a, l) => a + l.duration, 0) } }),
         count: async () => db.logs.length
     },
