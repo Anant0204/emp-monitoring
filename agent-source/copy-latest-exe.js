@@ -25,8 +25,8 @@ function findExeFiles(dir) {
 try {
     const repoRoot = path.resolve(__dirname, '..');
     const agentSourceDir = path.resolve(__dirname);
-    const backendAgentDir = path.resolve(__dirname, '..', 'employee-monitoirng-backend', 'public', 'agent');
-    const frontendAgentDir = path.resolve(__dirname, '..', 'employee-monitoring-frontend', 'public', 'agent');
+    const backendAgentDir = path.resolve(__dirname, '..', 'backend', 'public', 'agent');
+    const frontendAgentDir = path.resolve(__dirname, '..', 'frontend', 'public', 'agent');
 
     if (!fs.existsSync(backendAgentDir)) {
         fs.mkdirSync(backendAgentDir, { recursive: true });
