@@ -3,6 +3,8 @@ import { ChevronDown, ChevronRight, ChevronUp, Pencil, Plus, Trash2, Loader2, La
 import phaseService from '../../services/phaseService';
 import taskService from '../../services/taskService';
 import { useProjectStore } from '../../store/projectStore';
+import { useRealTime } from '../../hooks/RealTimeContext';
+import { trackedSeconds, phaseTimeText } from '../../utils/phaseTime';
 import { toast } from '../../utils/toastManager';
 import { cn } from '../../utils/cn';
 
@@ -143,6 +145,7 @@ const TaskLines = ({ tasks }) => (
  */
 export function ProjectPhases({ project, canManage }) {
     const { fetchProjects } = useProjectStore();
+    const { tasks: liveTasks } = useRealTime();
     const [templates, setTemplates] = useState([]);
     const [templateId, setTemplateId] = useState('');
     const [open, setOpen] = useState({});
@@ -208,7 +211,7 @@ export function ProjectPhases({ project, canManage }) {
             {canManage && (
                 <div className="flex flex-wrap items-center gap-2">
                     <button className={btnMain} onClick={() => { setAdding(true); setEditingId(null); }} disabled={adding}><Plus size={12} /> Add phase</button>
-                    {false && templates.length > 0 && (
+                    {templates.length > 0 && (
                         <div className="flex items-center gap-2 ml-auto">
                             <select className={cn(inputCls, 'w-48')} value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
                                 <option value="">Start from a template...</option>
@@ -253,7 +256,7 @@ export function ProjectPhases({ project, canManage }) {
                                 </div>
                                 <p className="text-[10px] font-medium text-[#8C8270] dark:text-[#9E9789] mt-0.5">
                                     {list.length} task{list.length === 1 ? '' : 's'}
-                                    {phase.plannedHours ? ` • planned ${phase.plannedHours}h` : ''}
+                                    {` • ⏱ ${phaseTimeText(trackedSeconds((liveTasks || []).filter((t) => t.phaseId === phase.id)), phase.plannedHours)}`}
                                     {phase.startDate || phase.dueDate ? ` • ${dayText(phase.startDate) || '?'} to ${dayText(phase.dueDate) || '?'}` : ''}
                                 </p>
                                 <div className="mt-1.5 flex items-center gap-2">

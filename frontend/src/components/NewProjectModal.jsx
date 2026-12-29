@@ -2,12 +2,14 @@ import { currencySymbol } from '../utils/currency';
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, Check, Users, Search, Plus, Trash2, ChevronUp, ChevronDown } from 'lucide-react';
 import { useProjectStore } from '../store/projectStore';
+import phaseService from '../services/phaseService';
 import { PROJECT_STATUS_LABELS, toDateInput } from '../utils/projectStatus';
 
 export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], initialData = null }) {
     const { createProject, updateProject, fetchProjects } = useProjectStore();
     // Phases typed while making a new project: { name, plannedHours, tasksText (one task per line) }
     const [phases, setPhases] = useState([]);
+    const [templates, setTemplates] = useState([]);
     const [clientName, setClientName] = useState('');
     const [status, setStatus] = useState('ACTIVE');
     const [startDate, setStartDate] = useState('');
@@ -46,6 +48,16 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
         setEmployeeSearch('');
     }, [initialData, isOpen]);
 
+    // A template only fills the phase rows below; they can still be edited before saving
+    useEffect(() => {
+        if (!isOpen || initialData) return;
+        phaseService.listTemplates().then((res) => setTemplates(res.data || [])).catch(() => setTemplates([]));
+    }, [isOpen, initialData]);
+    const fillFromTemplate = (id) => {
+        const template = templates.find((t) => t.id === id);
+        if (!template) return;
+        setPhases(template.phases.map((p) => ({ name: p.name, plannedHours: p.plannedHours ?? '', tasks: p.tasks.length ? [...p.tasks] : [''] })));
+    };
     const updatePhaseRow = (index, patch) => setPhases((list) => list.map((p, i) => (i === index ? { ...p, ...patch } : p)));
     const updateTaskRow = (index, taskIndex, value) => setPhases((list) => list.map((p, i) => (i === index ? { ...p, tasks: p.tasks.map((t, j) => (j === taskIndex ? value : t)) } : p)));
     const addTaskRow = (index) => setPhases((list) => list.map((p, i) => (i === index ? { ...p, tasks: [...p.tasks, ''] } : p)));
@@ -202,6 +214,12 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
                                 <div className="space-y-1.5">
                                     <div className="flex items-center justify-between">
                                         <label className="text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] block">Phases &amp; tasks <span className="font-semibold text-[#777367]">(optional)</span></label>
+                                        {templates.length > 0 && (
+                                            <select value="" onChange={(e) => fillFromTemplate(e.target.value)} className="h-7 mx-2 flex-1 max-w-[190px] bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-lg px-2 text-[11px] font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none">
+                                                <option value="">Fill from template...</option>
+                                                {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                                            </select>
+                                        )}
                                         <button type="button" onClick={() => setPhases((list) => [...list, { name: '', plannedHours: '', tasks: [''] }])} className="flex items-center gap-1 text-[11px] font-bold text-[#B9955B] hover:underline">
                                             <Plus size={12} /> Add phase
                                         </button>
