@@ -47,6 +47,17 @@ const authService = {
      */
     changePassword: async (currentPassword, newPassword) => {
         const response = await api.put("/auth/change-password", { currentPassword, newPassword });
+        // The old tokens of every device stopped: keep the new one for this device
+        const newToken = response.data?.data?.token;
+        if (newToken) {
+            localStorage.setItem("token", newToken);
+            try {
+                const { useAuthStore } = await import("../store/authStore");
+                useAuthStore.setState({ token: newToken });
+            } catch (error) {
+                // the next request reads the token from localStorage anyway
+            }
+        }
         return response.data;
     },
 

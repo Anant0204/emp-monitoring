@@ -1,6 +1,7 @@
 const { verifyToken } = require('../utils/jwt');
 const { errorResponse } = require('../utils/response');
 const prisma = require('../config/db');
+const tokenRevocation = require('../utils/tokenRevocation');
 
 const authMiddleware = async (req, res, next) => {
     try {
@@ -15,6 +16,11 @@ const authMiddleware = async (req, res, next) => {
 
         if (!decoded) {
             return errorResponse(res, 'Invalid or expired token!', 401);
+        }
+
+        // Logged out, or the password was changed after this token was made
+        if (await tokenRevocation.isRevoked(decoded)) {
+            return errorResponse(res, 'Your session has ended. Please log in again.', 401);
         }
 
         // Check if employee account is deactivated
