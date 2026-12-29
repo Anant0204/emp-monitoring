@@ -94,7 +94,10 @@ const api = (model) => {
         findMany: async (a = {}) => find(a).map((r) => shape(model, r, a)),
         count: async (a) => find(a).length,
         aggregate: async (a) => ({ _sum: sum(find(a)) }),
-        groupBy: async (a) => [...new Set(find(a).map((r) => r.taskId))].map((taskId) => ({ taskId, _sum: sum(find(a).filter((r) => r.taskId === taskId)) })),
+        groupBy: async (a) => [...new Set(find(a).map((r) => JSON.stringify(a.by.map((k) => r[k] ?? null))))].map((key) => ({
+            ...Object.fromEntries(a.by.map((k, i) => [k, JSON.parse(key)[i]])),
+            _sum: sum(find(a).filter((r) => JSON.stringify(a.by.map((k) => r[k] ?? null)) === key))
+        })),
         create: async (a) => shape(model, insert(model, a.data), a),
         createMany: async (a) => { a.data.forEach((d) => insert(model, d)); return { count: a.data.length }; },
         update: async (a) => { const r = find(a)[0]; Object.assign(r, clean(model, a.data), { updatedAt: new Date() }); return shape(model, r, a); },
@@ -246,7 +249,7 @@ const check = (name, ok, extra) => { ok ? pass++ : fail++; console.log(ok ? 'PAS
 
     const villa = (await call(admin, 'POST', '/projects', { name: 'Villa', billRate: 1500 })).data;
     const villaTask = insert('task', { name: 'Plan', projectId: villa.id, employeeId: e1.id, organizationId: 'org1' });
-    insert('taskTimeLog', { taskId: villaTask.id, employeeId: e1.id, isRunning: false, duration: 40 * 3600 });
+    insert('projectTimeEntry', { projectId: villa.id, taskId: villaTask.id, employeeId: e1.id, source: 'TIMER', status: 'DRAFT', duration: 40 * 3600 });
     r = (await call(admin, 'GET', '/activity/timeline')).data.projectsSummary;
     const villaRow = r.projectsList.find((p) => p.id === villa.id);
     check('41. 40 hours at 1500 per hour = 60,000', villa.billRate === 1500 && /60,000/.test(villaRow.costFormatted), villaRow);

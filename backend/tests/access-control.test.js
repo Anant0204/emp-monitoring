@@ -165,7 +165,7 @@ const check = (name, ok, info = '') => { if (ok) pass++; else { fail++; log('  F
         ['GET', `/api/screenshots/playback/${EMP2}?date=2026-01-01`], ['PATCH', `/api/screenshots/${id(40)}/blur`], ['DELETE', `/api/screenshots/${id(40)}`],
         ['GET', `/api/agent/activity-summary/${EMP2}`], ['GET', `/api/agent/idle-sessions/${EMP2}`], ['GET', `/api/tracking/history/${EMP2}`],
         ['POST', '/api/tracking/upload', { employeeId: EMP2 }], ['GET', `/api/employees/${EMP2}`], ['GET', `/api/tasks?employeeId=${EMP2}`],
-        ['GET', `/api/projects?employeeId=${EMP2}`], ['POST', '/api/projects/log-time', { employeeId: EMP2, duration: 5 }],
+        ['GET', `/api/projects?employeeId=${EMP2}`],
         ['GET', '/api/integrations'], ['POST', '/api/integrations/jira', { config: {} }], ['GET', '/api/reports?type=workload'],
         ['GET', '/api/analytics/top-employees'], ['GET', '/api/process-mining/discovery'], ['GET', '/api/compliance-readiness/assessment'],
         ['POST', '/api/goals', { title: 't' }], ['GET', '/api/webhooks/logs'], ['POST', '/api/notifications', { title: 't' }], ['GET', '/api/alerts/rules']
@@ -188,7 +188,7 @@ const check = (name, ok, info = '') => { if (ok) pass++; else { fail++; log('  F
         ['POST', '/api/projects/assign', { projectId: id(60), employeeIds: [EMP] }], ['GET', `/api/process-mining/discovery?organizationId=${ORG_B}`]
     ]) await expect(`blocked ${m} ${u}`, 404, m, u, T.admin, b);
     check('nothing was written during blocked requests', writes.length === 0, JSON.stringify(writes).slice(0, 300));
-    await expect('object instead of id rejected', 400, 'POST', '/api/projects/log-time', T.admin, { employeeId: { not: null } });
+    await expect('object instead of id rejected', 400, 'POST', '/api/projects/assign', T.admin, { projectId: { not: null }, employeeIds: [EMP] });
 
     log('6. uploads');
     const dir = PROJECT + '/backend/public/uploads/screenshots';
