@@ -10,7 +10,14 @@ import useSocket from '../../hooks/useSocket';
 import { toast } from '../../utils/toastManager';
 import { broadcastStaffStatus } from '../../utils/staffSync';
 
+/** Only an employee is tracked. The role is checked here, before any hook of the tracker runs. */
 export function WebTrackerAgent() {
+    const role = useAuthStore((state) => state.role);
+    if (role !== 'EMPLOYEE') return null;
+    return <EmployeeWebTracker />;
+}
+
+function EmployeeWebTracker() {
     const { user, role, clockIn, clockOut, isClockedIn, isTrackerActive, setTrackerActive, isOnBreak } = useAuthStore();
     const isMonitoredEmployee = (user?.role || role || '').toUpperCase() === 'EMPLOYEE';
     const { socket, on, emit, off } = useSocket();
@@ -489,9 +496,6 @@ export function WebTrackerAgent() {
     
     // WebRTC Live Monitoring
     const pcRef = useRef(null);
-
-    // Only render for EMPLOYEE role
-    if (role !== 'EMPLOYEE') return null;
 
 
     // ─── Video Recording (5-minute WebM chunks) ────────────────────────────────

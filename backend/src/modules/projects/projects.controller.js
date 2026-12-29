@@ -58,7 +58,6 @@ class ProjectsController {
                 filter.employeeId = effectiveEmployeeId;
             }
 
-            console.log(`[ProjectsController.getProjects] userRole: ${role}, effectiveEmployeeId: ${effectiveEmployeeId}, org: ${organizationId}`);
 
             // Employees get only their own tasks and time
             if (isEmployeeRole) {

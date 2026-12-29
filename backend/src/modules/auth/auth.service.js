@@ -57,7 +57,6 @@ const register = async (userData) => {
  */
 const login = async (email, password) => {
     const normalizedEmail = (email || '').trim().toLowerCase();
-    console.log('[Auth] Login attempt for:', normalizedEmail);
 
     const user = await prisma.user.findFirst({
         where: {
@@ -399,7 +398,6 @@ const forgotPassword = async (email) => {
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user) return; // Silent return for security
 
-    console.log(`[ForgotPassword] Mock reset link generated for ${email}`);
 };
 
 /**

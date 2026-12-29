@@ -128,7 +128,7 @@ export function Attendance() {
             ];
             holidays.forEach(h => { csvContent += `${h.date},${h.name},${h.type},${h.status}\n`; });
         } else {
-            csvContent += `Report,Value\nTotal Records,${attendanceData?.length || 0}\nExport Date,${new Date().toISOString()}\n`;
+            csvContent += `Report,Value\nTotal Records,${attendance?.length || 0}\nExport Date,${new Date().toISOString()}\n`;
         }
 
         await new Promise(r => setTimeout(r, 1200));

@@ -169,7 +169,6 @@ const attendanceService = {
                         where: { organizationId, employeeId, weekStart: weekStartOfToday, status: 'APPROVED' },
                         data: { status: 'DRAFT' }
                     });
-                    console.log(`[AttendanceService] Reopened current week's approved timesheet to DRAFT for clock-in: ${employeeId}`);
                 } else {
                     const err = new Error('Cannot clock in: The timesheet for this past period has already been approved and locked');
                     err.statusCode = 409;
@@ -1204,7 +1203,6 @@ const attendanceService = {
             console.warn('[AttendanceService] startBreak: organizationId is missing, using default');
         }
 
-        console.log(`[AttendanceService] Starting break for employee: ${employeeId}, org: ${organizationId}`);
 
         try {
             // Update employee status to BREAK (Must match Enum exactly: BREAK)
@@ -1328,7 +1326,6 @@ const attendanceService = {
             throw new Error('Employee not found');
         }
 
-        console.log(`[AttendanceService] Ending break for employee: ${employeeId}, org: ${employee.organizationId}`);
 
         try {
             // Update employee status back to ACTIVE (Guard: Ensure not deactivated)

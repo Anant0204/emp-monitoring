@@ -40,7 +40,6 @@ class TasksController {
                 effectiveEmployeeId = user?.employeeId;
             }
 
-            console.log(`[TasksController] Role: ${role}, Org: ${organizationId}, Resolved Emp: ${effectiveEmployeeId}`);
 
             let filter = {};
             if (role === 'EMPLOYEE' || (queryEmployeeId && queryEmployeeId !== 'null')) {

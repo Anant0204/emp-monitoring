@@ -65,7 +65,6 @@ const register = async (req, res) => {
                 return errorResponse(res, 'No account found for this email. Ask your administrator for an invitation.', 401);
             }
 
-            console.log(`Creating user record for employee: ${existingEmployee.fullName}`);
             // Create User linked to the employee
             const hashedPassword = await bcrypt.hash(password, 10);
             user = await prisma.user.create({
@@ -151,7 +150,6 @@ const register = async (req, res) => {
             if (previousOwner && previousOwner.organizationId !== newOwner?.organizationId) {
                 return errorResponse(res, 'This device is already registered to another account.', 403);
             }
-            console.log(`Removing old agent record for device: ${effectiveDeviceId} (previously employee: ${existingDeviceAgent.employeeId})`);
             await prisma.agent.delete({ where: { deviceId: effectiveDeviceId } });
         }
 
@@ -464,7 +462,6 @@ const updateStatus = async (req, res) => {
         if (status === 'active') {
             const io = getIO();
             if (io) {
-                console.log(`Emitting agent:approved for employee: ${agent.employeeId}`);
                 io.to(`employee_${agent.employeeId}`).emit('agent:approved');
 
                 // Also notify dashboard
@@ -788,7 +785,6 @@ const handleIdleActivity = async (req, res) => {
                 }
             }
 
-            console.log(`[AgentController] IDLE event recorded for ${employee.fullName} (${parsedIdleDuration}s). Alert email sent: ${emailResult?.sent ? 'Yes' : 'Simulated'}`);
         } else if (status === 'RESUMED' || status === 'ACTIVE') {
             // Employee resumed activity: genuine mouse/keyboard input detected
             const openSession = await prisma.idleSession.findFirst({
@@ -850,9 +846,7 @@ const handleIdleActivity = async (req, res) => {
                 });
             }
 
-            console.log(`[AgentController] RESUMED activity event recorded for ${employee.fullName} after ${finalDuration}s idle. Status: ACTIVE.`);
         } else if (status === 'AUTO_CLOCKED_OUT') {
-            console.log(`[AgentController] AUTO_CLOCKED_OUT received for ${employee.fullName} (${employeeId}).`);
             try {
                 const attendanceService = require('../attendance/attendance.service');
                 await attendanceService.clockOut(employeeId);
