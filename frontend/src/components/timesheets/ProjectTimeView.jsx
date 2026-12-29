@@ -23,7 +23,6 @@ const selectCls = 'h-8 px-2.5 rounded-lg bg-[#FDFBF7] dark:bg-[#161C14] border b
 const iconBtn = 'h-7 w-7 inline-flex items-center justify-center rounded-md text-[#777367] dark:text-[#B8B3A7] hover:bg-[#EEE8DD] dark:hover:bg-[#30382B] cursor-pointer disabled:opacity-40';
 
 const weekBtn = 'h-8 w-8 rounded-xl border border-[#E5DED2] dark:border-[#384232] bg-[#FDFBF7] dark:bg-[#1E2419] flex items-center justify-center text-[#29291F] dark:text-[#F5F1E9] hover:border-[#B9955B] cursor-pointer';
-const softBtn = 'flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[#D6CDBC] dark:border-[#384232] text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#EEE8DD] dark:hover:bg-[#30382B] font-semibold text-[11px] cursor-pointer disabled:opacity-60';
 
 /** One week of project time: an employee sees their own, a manager their team's, an admin everyone's */
 export function ProjectTimeView({ employees = [] }) {

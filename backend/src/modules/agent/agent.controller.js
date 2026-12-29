@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const bcrypt = require('bcrypt');
 const prisma = require('../../config/db');
+const { ownProjects } = require('../project-time/projectTime.service');
 const { getIO, updateSessionStatus } = require('../../socket/server');
 const { getOrganizationId } = require('../../utils/orgId');
 
@@ -1170,17 +1171,20 @@ const getAgentProjects = async (req, res) => {
 
         const employee = await prisma.employee.findUnique({
             where: { id: employeeId },
-            select: { organizationId: true }
+            select: { organizationId: true, role: true }
         });
 
         if (!employee) return errorResponse(res, 'Employee not found', 404);
 
+        // Admin sees every project; others only the projects they may put time on (same rule as Project Time)
         const projects = await prisma.project.findMany({
-            where: { organizationId: employee.organizationId },
+            where: { organizationId: employee.organizationId, ...(employee.role === 'ADMIN' ? {} : ownProjects(employeeId)) },
+            orderBy: { name: 'asc' },
             select: {
                 id: true,
                 name: true,
                 description: true,
+                phases: { orderBy: { sortOrder: 'asc' }, select: { id: true, name: true } },
                 tasks: {
                     select: { id: true, name: true, status: true }
                 }
@@ -1191,6 +1195,7 @@ const getAgentProjects = async (req, res) => {
             id: p.id,
             name: p.name,
             regexPattern: `\\b${p.name.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&')}\\b`,
+            phases: p.phases,
             tasks: p.tasks
         }));
 

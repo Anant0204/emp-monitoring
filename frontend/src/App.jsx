@@ -17,6 +17,7 @@ import { WorkloadDistribution } from './pages/reports/WorkloadDistribution';
 import { AppsWebsites } from './pages/reports/AppsWebsites';
 import { LocationInsights } from './pages/reports/LocationInsights';
 import { Payroll } from './pages/Payroll';
+import { TimeCost } from './pages/TimeCost';
 import { MyPayslip } from './pages/MyPayslip';
 import { Alerts } from './pages/Alerts';
 import { Notifications } from './pages/Notifications';
@@ -166,6 +167,11 @@ function App() {
                                         <Route path="payroll" element={
                                             <RoleRoute allowedRoles={['ADMIN', 'MANAGER']}>
                                                 <Payroll />
+                                            </RoleRoute>
+                                        } />
+                                        <Route path="time-cost" element={
+                                            <RoleRoute allowedRoles={['ADMIN']}>
+                                                <TimeCost />
                                             </RoleRoute>
                                         } />
                                         <Route path="my-payslip" element={

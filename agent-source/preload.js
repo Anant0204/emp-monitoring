@@ -43,6 +43,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
         return () => ipcRenderer.removeListener('idle:prompt', handler);
     },
 
+    // ─── Project and phase chosen by the person ──────────────────────────
+    getProjectSelection: () => ipcRenderer.invoke('project:get-selection'),
+    setProjectSelection: (selection) => ipcRenderer.invoke('project:set-selection', selection),
+
     // ─── Auto Project Mapping ────────────────────────────────────────────
     getAutoProject: () => ipcRenderer.invoke('project:get-auto-detected'),
     onAutoProjectDetected: (callback) => {

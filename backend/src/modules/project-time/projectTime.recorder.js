@@ -68,8 +68,12 @@ const recordTimer = async (timer, endTime, client = prisma) => {
     }
 };
 
-/** One active minute reported by the agent. taskId = the job chosen in the agent; projectId = found from the window title. */
-const recordAgentMinute = async ({ organizationId, employeeId, at, taskId, projectId }) => {
+/**
+ * One active minute reported by the agent.
+ * Where it goes, first match wins: taskId (a task chosen) -> selectedProjectId and selectedPhaseId (chosen in the agent)
+ * -> projectId (guessed from the window title) -> nowhere.
+ */
+const recordAgentMinute = async ({ organizationId, employeeId, at, taskId, projectId, selectedProjectId, selectedPhaseId, isAdmin }) => {
     const reported = new Date(at || Date.now()).getTime();
     const now = Date.now();
     const end = reported > 0 && reported <= now ? reported : now;
@@ -79,10 +83,26 @@ const recordAgentMinute = async ({ organizationId, employeeId, at, taskId, proje
         const task = await prisma.task.findFirst({ where: { id: taskId, organizationId }, select: { projectId: true, phaseId: true } });
         if (task) place = { projectId: task.projectId, phaseId: task.phaseId || null, taskId };
     }
+    // A project and phase chosen in the agent: the project must be the person's own, the phase must belong to it
+    let chosen = false;
+    if (!place.taskId && selectedProjectId) {
+        const picked = await prisma.project.findFirst({
+            where: { id: selectedProjectId, organizationId, ...(isAdmin ? {} : ownProjects(employeeId)) }, select: { id: true },
+        });
+        if (picked) {
+            const phase = selectedPhaseId
+                ? await prisma.phase.findFirst({ where: { id: selectedPhaseId, projectId: picked.id, organizationId }, select: { id: true } })
+                : null;
+            place = { projectId: picked.id, phaseId: phase ? phase.id : null, taskId: null };
+            chosen = true;
+        }
+    }
     if (!place.projectId) return;
     // The name of a project in a window title is only a guess: it counts for the person's own projects
-    const project = await prisma.project.findFirst({ where: { id: place.projectId, organizationId, ...ownProjects(employeeId) }, select: { id: true } });
-    if (!project) return;
+    if (!chosen) {
+        const project = await prisma.project.findFirst({ where: { id: place.projectId, organizationId, ...ownProjects(employeeId) }, select: { id: true } });
+        if (!project) return;
+    }
 
     const timer = await prisma.taskTimeLog.findFirst({
         where: { employeeId, startTime: { lte: new Date(end) }, OR: [{ isRunning: true }, { endTime: { gt: new Date(end - MINUTE) } }] },
@@ -101,7 +121,7 @@ const recordAgentMinute = async ({ organizationId, employeeId, at, taskId, proje
     if (duration <= 0) return; // this minute is already saved
 
     const continues = last && last.status === 'DRAFT' && start - lastEnd <= MAX_GAP && last.projectId === place.projectId
-        && last.taskId === place.taskId && new Date(last.date).getTime() === day.date.getTime();
+        && (last.phaseId || null) === (place.phaseId || null) && last.taskId === place.taskId && new Date(last.date).getTime() === day.date.getTime();
     if (continues) {
         // endTime in the filter: when two reports arrive together only one of them adds the minute
         await prisma.projectTimeEntry.updateMany({
