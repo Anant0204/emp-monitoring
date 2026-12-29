@@ -118,7 +118,7 @@ class TasksService {
                 })
             },
             include: {
-                project: true,
+                project: { select: { id: true, name: true } },
                 employee: true,
                 phase: { select: { id: true, name: true } },
             }
@@ -285,7 +285,7 @@ class TasksService {
             where: { id },
             data: updateData,
             include: {
-                project: true,
+                project: { select: { id: true, name: true } },
                 employee: true,
                 phase: { select: { id: true, name: true } },
             }

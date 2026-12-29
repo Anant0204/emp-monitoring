@@ -226,6 +226,31 @@ const check = (name, ok, extra) => { ok ? pass++ : fail++; console.log(ok ? 'PAS
     check('33. Manager can change a task they created', r.code === 200, r);
     r = await call(admin, 'PATCH', `/tasks/${foreign}/status`, { status: 'IN_OPERATIONS' });
     check('34. Admin can change any task', r.code === 200, r);
+
+    // the bill rate is per hour, and only an admin sees or sets the rate and the budget
+    const MONEY = ['billRate', 'billableRate', 'budget', 'totalCosts'];
+    const noMoney = (o) => !!o && MONEY.every((k) => !(k in o));
+    r = await call(manager, 'GET', '/projects');
+    check('35. Manager gets no bill rate or budget', r.data.length > 0 && r.data.every(noMoney) && r.data[0].tasks > 0, r.data);
+    r = await call(manager, 'PUT', `/projects/${projectId}`, { name: 'Website v3', billRate: 0, budget: 0 });
+    check('36. Manager edit works and returns no money', r.code === 200 && r.data.projectName === 'Website v3' && noMoney(r.data), r);
+    r = (await call(admin, 'GET', '/projects')).data.find((p) => p.id === projectId);
+    check('37. Manager edit keeps the rate and budget of the admin', r.billRate === 10 && r.totalCosts === '500.00', r);
+    r = await call(manager, 'POST', '/projects', { name: 'By manager', billRate: 999, budget: 999 });
+    const byManager = rows('project').find((p) => p.name === 'By manager');
+    check('38. Manager can create a project but not set its money', r.code === 201 && noMoney(r.data) && byManager.billableRate === 0 && byManager.budget === 0, r);
+    r = await call(manager, 'POST', '/tasks', { name: 'Money check', projectId, employeeId: e1.id });
+    check('39. A new task does not carry the project money', r.code === 201 && r.data.project.name === 'Website v3' && noMoney(r.data.project), r.data);
+    r = await call(manager, 'PATCH', `/tasks/${r.data.id}`, { name: 'Money check 2' });
+    check('40. An edited task does not carry the project money', r.code === 200 && r.data.project.id === projectId && noMoney(r.data.project), r.data);
+
+    const villa = (await call(admin, 'POST', '/projects', { name: 'Villa', billRate: 1500 })).data;
+    insert('projectTimeLog', { projectId: villa.id, employeeId: e1.id, duration: 40 * 3600, type: 'CLOCKED' });
+    r = (await call(admin, 'GET', '/activity/timeline')).data.projectsSummary;
+    const villaRow = r.projectsList.find((p) => p.id === villa.id);
+    check('41. 40 hours at 1500 per hour = 60,000', villa.billRate === 1500 && /60,000/.test(villaRow.costFormatted), villaRow);
+    r = (await call(manager, 'GET', '/activity/timeline')).data.projectsSummary;
+    check('42. Manager timeline has hours but no amounts', r.totalBillableCost === null && r.projectsList.length > 0 && r.projectsList.every((p) => !('costFormatted' in p) && p.hoursFormatted), r);
     console.log(`${pass} passed, ${fail} failed`);
     server.close();
     process.exit(fail ? 1 : 0);

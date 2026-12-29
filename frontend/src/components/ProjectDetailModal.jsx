@@ -17,7 +17,8 @@ import { projectStatusLabel, formatProjectDate, isProjectOverdue } from '../util
 
 export function ProjectDetailModal({ isOpen, onClose, project: projectProp }) {
     const { role } = useAuthStore();
-    const showMoney = role !== 'EMPLOYEE';
+    // Bill rate and budget are for admins only
+    const showMoney = role === 'ADMIN';
     // The saved copy of the project, so phases and tasks refresh after a change
     const live = useProjectStore((s) => s.projects.find((p) => p.id === projectProp?.id));
     const project = live || projectProp;
@@ -95,7 +96,7 @@ export function ProjectDetailModal({ isOpen, onClose, project: projectProp }) {
                             <span className="text-[9px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider block mb-0.5">Bill Rate</span>
                             <div className="flex items-end gap-1">
                                 <span className="text-base font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">{formatMoney(project.billRate || 0)}</span>
-                                <span className="text-[10px] font-semibold text-emerald-600/70 dark:text-emerald-500/70 mb-0.5">/ day</span>
+                                <span className="text-[10px] font-semibold text-emerald-600/70 dark:text-emerald-500/70 mb-0.5">/ hour</span>
                             </div>
                         </div>
                         </>)}

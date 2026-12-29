@@ -197,6 +197,7 @@ model Project {
   id                 String               @id @default(uuid())
   name               String
   description        String?              @db.Text
+  // What the client pays for one hour
   billableRate       Float                @default(0)
   budget             Float                @default(0)
   organizationId     String
