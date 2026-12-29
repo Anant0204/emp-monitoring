@@ -54,6 +54,8 @@ model Organization {
   goals                   Goal[]
   integrations            Integration[]
   invoices                Invoice[]
+  phases                  Phase[]
+  phaseTemplates          PhaseTemplate[]
   liveActivities          LiveActivity[]
   locationLogs            LocationLog[]
   locations               Location[]
@@ -212,10 +214,68 @@ model Project {
   managerId          String?
   manager            Employee?            @relation("ProjectManager", fields: [managerId], references: [id], onDelete: SetNull)
   assignedTo         String?              @db.Text
+  phases             Phase[]
 
   @@index([organizationId], map: "projects_organizationId_fkey")
   @@index([managerId], map: "projects_managerId_fkey")
   @@map("projects")
+}
+
+enum PhaseStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+// One stage of a project, for example "Schematic Design". Tasks sit inside a phase.
+model Phase {
+  id             String       @id @default(uuid())
+  projectId      String
+  organizationId String
+  name           String
+  sortOrder      Int          @default(0)
+  plannedHours   Float?
+  startDate      DateTime?    @db.Date
+  dueDate        DateTime?    @db.Date
+  status         PhaseStatus  @default(NOT_STARTED)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  project        Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  tasks          Task[]
+
+  @@index([projectId, sortOrder])
+  @@index([organizationId])
+  @@map("phases")
+}
+
+// A ready list of phases (and their first tasks) that a new project can start from
+model PhaseTemplate {
+  id             String               @id @default(uuid())
+  organizationId String
+  name           String
+  description    String?              @db.Text
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  phases         PhaseTemplatePhase[]
+
+  @@index([organizationId])
+  @@map("phase_templates")
+}
+
+model PhaseTemplatePhase {
+  id           String        @id @default(uuid())
+  templateId   String
+  name         String
+  sortOrder    Int           @default(0)
+  plannedHours Float?
+  // Names of the tasks to create inside this phase, saved as a JSON list
+  taskNames    String?       @db.Text
+  template     PhaseTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([templateId, sortOrder])
+  @@map("phase_template_phases")
 }
 
 model ProjectAssignment {
@@ -280,7 +340,11 @@ model Task {
   createdBy          Employee?            @relation("TaskCreator", fields: [createdById], references: [id], onDelete: SetNull)
   subtasks           TaskSubtask[]
   comments           TaskComment[]
+  // The phase of the project this task belongs to (empty for tasks made before phases existed)
+  phaseId            String?
+  phase              Phase?               @relation(fields: [phaseId], references: [id], onDelete: SetNull)
 
+  @@index([phaseId], map: "tasks_phaseId_fkey")
   @@index([employeeId], map: "tasks_employeeId_fkey")
   @@index([organizationId], map: "tasks_organizationId_fkey")
   @@index([projectId], map: "tasks_projectId_fkey")

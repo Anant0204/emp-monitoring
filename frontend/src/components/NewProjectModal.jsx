@@ -1,11 +1,13 @@
 import { currencySymbol } from '../utils/currency';
 import React, { useState, useEffect, useMemo } from 'react';
-import { X, Check, Users, Search } from 'lucide-react';
+import { X, Check, Users, Search, Plus, Trash2, ChevronUp, ChevronDown } from 'lucide-react';
 import { useProjectStore } from '../store/projectStore';
 import { PROJECT_STATUS_LABELS, toDateInput } from '../utils/projectStatus';
 
 export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], initialData = null }) {
     const { createProject, updateProject, fetchProjects } = useProjectStore();
+    // Phases typed while making a new project: { name, plannedHours, tasksText (one task per line) }
+    const [phases, setPhases] = useState([]);
     const [clientName, setClientName] = useState('');
     const [status, setStatus] = useState('ACTIVE');
     const [startDate, setStartDate] = useState('');
@@ -39,9 +41,22 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
         setStartDate(toDateInput(initialData?.startDate));
         setDueDate(toDateInput(initialData?.dueDate));
         setManagerId(initialData?.managerId || '');
+        setPhases([]);
         setShowError(false);
         setEmployeeSearch('');
     }, [initialData, isOpen]);
+
+    const updatePhaseRow = (index, patch) => setPhases((list) => list.map((p, i) => (i === index ? { ...p, ...patch } : p)));
+    const updateTaskRow = (index, taskIndex, value) => setPhases((list) => list.map((p, i) => (i === index ? { ...p, tasks: p.tasks.map((t, j) => (j === taskIndex ? value : t)) } : p)));
+    const addTaskRow = (index) => setPhases((list) => list.map((p, i) => (i === index ? { ...p, tasks: [...p.tasks, ''] } : p)));
+    const removeTaskRow = (index, taskIndex) => setPhases((list) => list.map((p, i) => (i === index ? { ...p, tasks: p.tasks.filter((_, j) => j !== taskIndex) } : p)));
+    const movePhaseRow = (index, step) => setPhases((list) => {
+        const to = index + step;
+        if (to < 0 || to >= list.length) return list;
+        const copy = [...list];
+        [copy[index], copy[to]] = [copy[to], copy[index]];
+        return copy;
+    });
 
     const managerOptions = useMemo(() => {
         const list = (employees || [])
@@ -95,6 +110,13 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
             startDate,
             dueDate,
             managerId,
+            ...(!initialData ? { phases: phases
+                .map((p) => ({
+                    name: p.name.trim(),
+                    plannedHours: p.plannedHours === '' ? undefined : Number(p.plannedHours),
+                    tasks: p.tasks.map((t) => t.trim()).filter(Boolean)
+                }))
+                .filter((p) => p.name || p.tasks.length) } : {}),
         };
 
         try {
@@ -174,6 +196,44 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
                                 />
                                 {showError && <p className="text-[10px] text-[#A84B4B] font-bold">Project name is required</p>}
                             </div>
+
+                            {/* Phases and their tasks (new project only) */}
+                            {!initialData && (
+                                <div className="space-y-1.5">
+                                    <div className="flex items-center justify-between">
+                                        <label className="text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] block">Phases &amp; tasks <span className="font-semibold text-[#777367]">(optional)</span></label>
+                                        <button type="button" onClick={() => setPhases((list) => [...list, { name: '', plannedHours: '', tasks: [''] }])} className="flex items-center gap-1 text-[11px] font-bold text-[#B9955B] hover:underline">
+                                            <Plus size={12} /> Add phase
+                                        </button>
+                                    </div>
+                                    {phases.length === 0 && (
+                                        <p className="text-[10px] text-[#777367]">Add as many phases as you need (e.g. Schematic Design) and the tasks inside each. You can also add them later.</p>
+                                    )}
+                                    {phases.map((phase, index) => (
+                                        <div key={index} className="border border-[#E5DED2] dark:border-[#384232] rounded-lg p-2 space-y-1.5 bg-[#FBF9F4] dark:bg-[#252C20]">
+                                            <div className="flex items-center gap-1.5">
+                                                <span className="text-[10px] font-bold text-[#777367] w-5 shrink-0">{index + 1}.</span>
+                                                <input type="text" maxLength={150} value={phase.name} onChange={(e) => updatePhaseRow(index, { name: e.target.value })} placeholder="Phase name, e.g. Schematic Design" className="w-full h-8 bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-lg px-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none transition-all focus:border-[#B9955B]" />
+                                                <input type="number" min="0" step="any" value={phase.plannedHours} onChange={(e) => updatePhaseRow(index, { plannedHours: e.target.value })} placeholder="Hours" title="Planned hours (optional)" className="w-full h-8 bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-lg px-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none transition-all focus:border-[#B9955B] !w-16 shrink-0" />
+                                                <button type="button" onClick={() => movePhaseRow(index, -1)} disabled={index === 0} title="Move up" className="p-1 text-[#777367] hover:text-[#29291F] disabled:opacity-30"><ChevronUp size={14} /></button>
+                                                <button type="button" onClick={() => movePhaseRow(index, 1)} disabled={index === phases.length - 1} title="Move down" className="p-1 text-[#777367] hover:text-[#29291F] disabled:opacity-30"><ChevronDown size={14} /></button>
+                                                <button type="button" onClick={() => setPhases((list) => list.filter((_, i) => i !== index))} title="Remove phase" className="p-1 text-[#A84B4B] hover:opacity-70"><Trash2 size={13} /></button>
+                                            </div>
+                                            <div className="pl-6 space-y-1">
+                                                {phase.tasks.map((task, taskIndex) => (
+                                                    <div key={taskIndex} className="flex items-center gap-1.5">
+                                                        <input type="text" maxLength={150} value={task} onChange={(e) => updateTaskRow(index, taskIndex, e.target.value)}
+                                                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTaskRow(index); } }}
+                                                            placeholder={`Task ${taskIndex + 1}, e.g. Initial Floor Plan`} className="w-full h-8 bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-lg px-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none transition-all focus:border-[#B9955B]" />
+                                                        <button type="button" onClick={() => removeTaskRow(index, taskIndex)} title="Remove task" className="p-1 text-[#A84B4B] hover:opacity-70"><X size={12} /></button>
+                                                    </div>
+                                                ))}
+                                                <button type="button" onClick={() => addTaskRow(index)} className="flex items-center gap-1 text-[11px] font-bold text-[#B9955B] hover:underline"><Plus size={11} /> Add task</button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
 
                             {/* Client & Status */}
                             <div className="grid grid-cols-2 gap-2.5">

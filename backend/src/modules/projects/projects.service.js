@@ -1,5 +1,6 @@
 const prisma = require('../../config/db');
 const { getIO } = require('../../socket/server');
+const { applyTemplateWith, recordNewTasks, cleanProjectPhases, createPhasesWith } = require('../phases/phases.service');
 
 const PROJECT_STATUSES = ['PLANNED', 'ACTIVE', 'ON_HOLD', 'COMPLETED'];
 const badRequest = (message) => Object.assign(new Error(message), { statusCode: 400 });
@@ -64,8 +65,10 @@ class ProjectsService {
     async createProject(data, organizationId) {
         const { name, billRate, employeeIds } = data;
         const details = await projectDetails(data, organizationId);
+        let templateTasks = [];
+        const phaseRows = cleanProjectPhases(data.phases);
 
-        return await prisma.$transaction(async (tx) => {
+        const created = await prisma.$transaction(async (tx) => {
             let assignedNames = [];
             if (employeeIds && employeeIds.length > 0) {
                 const emps = await tx.employee.findMany({
@@ -97,6 +100,21 @@ class ProjectsService {
                 });
             }
 
+            // A template gives the project its phases (and their first tasks), saved together with the project
+            let templatePhases = [];
+            if (data.templateId) {
+                const applied = await applyTemplateWith(tx, organizationId, project.id, String(data.templateId));
+                templatePhases = applied.phases;
+                templateTasks = applied.tasks;
+            }
+
+            // Phases (and their tasks) typed in the New Project form are saved together with the project
+            if (phaseRows.length) {
+                const made = await createPhasesWith(tx, organizationId, project.id, phaseRows);
+                templatePhases = [...templatePhases, ...made.phases];
+                templateTasks = [...templateTasks, ...made.tasks];
+            }
+
             const result = {
                 id: project.id,
                 projectName: project.name,
@@ -104,7 +122,8 @@ class ProjectsService {
                 assignedEmployeeIds: employeeIds || [],
                 assignedEmployees: assignedNames,
                 assignedTo: project.assignedTo,
-                tasks: 0,
+                phases: templatePhases,
+                tasks: templateTasks.length,
                 totalTime: '00:00',
                 clockedTime: '00:00',
                 manualTime: '00:00',
@@ -121,6 +140,9 @@ class ProjectsService {
 
             return result;
         });
+
+        if (templateTasks.length) await recordNewTasks(organizationId, templateTasks);
+        return created;
     }
 
     async getProjects(organizationId, filter = {}) {
@@ -148,6 +170,7 @@ class ProjectsService {
             where,
             include: {
                 manager: { select: { fullName: true } },
+                phases: { orderBy: { sortOrder: 'asc' } },
                 assignments: {
                     include: {
                         employee: true,
@@ -223,6 +246,7 @@ class ProjectsService {
                 assignees: allAssigneeIds.size || (project.assignments.length > 0 ? project.assignments.length : 1),
                 assignedEmployeeIds: Array.from(allAssigneeIds),
                 assignedEmployees: uniqueAssigneeNames,
+                phases: project.phases || [],
                 assignedTo: project.assignedTo || (uniqueAssigneeNames.length > 0 ? uniqueAssigneeNames.join(', ') : null),
                 leadStakeholder: uniqueAssigneeNames[0] || 'Unassigned',
                 tasks: totalTasks,
@@ -352,6 +376,7 @@ class ProjectsService {
                 where: { id },
                 include: {
                     manager: { select: { fullName: true } },
+                    phases: { orderBy: { sortOrder: 'asc' } },
                     assignments: { include: { employee: true } },
                     tasks: {
                         include: {
@@ -386,6 +411,7 @@ class ProjectsService {
                 assignedEmployeeIds: fullProject.assignments.map(a => a.employeeId), // For frontend use
                 assignedEmployees: fullProject.assignments.map(a => a.employee?.fullName).filter(Boolean),
                 assignedTo: fullProject.assignedTo || null,
+                phases: fullProject.phases || [],
                 tasks: fullProject._count.tasks,
                 tasksData: fullProject.tasks,
                 totalTime: this.formatDuration(totalSeconds),

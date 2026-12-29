@@ -13,6 +13,7 @@ import {
     Eye,
     ChevronDown
 } from 'lucide-react';
+import { ProjectInsights } from '../components/projects/ProjectInsights';
 import { NewProjectModal } from '../components/NewProjectModal';
 import { ProjectDetailModal } from '../components/ProjectDetailModal';
 import { FilterDropdown } from '../components/FilterDropdown';
@@ -35,6 +36,7 @@ export function Projects() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [projectSearch, setProjectSearch] = useState('');
     const [openAssignId, setOpenAssignId] = useState(null);
+    const [view, setView] = useState('projects'); // projects | enterprise
 
     useEffect(() => {
         if (!openAssignId) return;
@@ -94,6 +96,23 @@ export function Projects() {
                 </div>
             </div>
 
+            {/* Tabs */}
+            <div className="inline-flex items-center gap-1 p-1 bg-[#EEE8DD] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] rounded-2xl">
+                {[['projects', 'Projects'], ['enterprise', 'Enterprise Projects']].map(([id, label]) => (
+                    <button
+                        key={id}
+                        onClick={() => setView(id)}
+                        className={cn(
+                            'px-3 py-1.5 text-[11px] font-semibold rounded-xl uppercase tracking-wider transition-all cursor-pointer',
+                            view === id ? 'bg-[#30382B] text-[#FDFBF7] shadow-warm-xs' : 'text-[#777367] hover:text-[#29291F] dark:hover:text-[#F5F1E9]'
+                        )}
+                    >
+                        {label}
+                    </button>
+                ))}
+            </div>
+
+            {view === 'projects' && (<>
             {/* Search & Actions Bar */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
                 <div className="relative group w-full md:max-w-md">
@@ -261,10 +280,10 @@ export function Projects() {
                                                         <button
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
-                                                                navigate(`${rolePath}/tasks?addTask=true&projectId=${project.id}`);
+                                                                setViewingProject(project);
                                                             }}
                                                             className="h-7 w-7 flex items-center justify-center rounded-lg bg-[#EEE8DD] dark:bg-[#1E2419] text-[#5E7D64] hover:text-[#30382B] dark:hover:text-[#F5F1E9] border border-[#D6CDBC] dark:border-[#384232] transition-all cursor-pointer"
-                                                            title="Add Task to this Project"
+                                                            title="Add phases and tasks to this project"
                                                         >
                                                             <Plus size={13} />
                                                         </button>
@@ -334,6 +353,10 @@ export function Projects() {
                 </div>
             </div>
 
+            </>)}
+
+            {view === 'enterprise' && <ProjectInsights />}
+
             <NewProjectModal
                 isOpen={isModalOpen}
                 onClose={() => {
@@ -344,6 +367,7 @@ export function Projects() {
                 employees={employees}
                 teams={teams}
             />
+
 
             <ProjectDetailModal
                 isOpen={!!viewingProject}

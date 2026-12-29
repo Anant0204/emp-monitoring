@@ -450,6 +450,8 @@ export function RealTimeProvider({ children }) {
                             title: task.name,
                             project: task.project?.name || 'No Project',
                             projectId: task.projectId,
+                            phaseId: task.phaseId || null,
+                            phaseName: task.phase?.name || '',
                             priority: task.priority || 'Medium',
                             assignee: task.employee ? task.employee.fullName : 'Unassigned',
                             assigneeId: task.employeeId,
@@ -1424,7 +1426,8 @@ export function RealTimeProvider({ children }) {
                 status: statusMap[task.status] || 'BACKLOG',
                 dueDate: task.dueDate,
                 description: task.description,
-                estimatedHours: task.estimatedHours
+                estimatedHours: task.estimatedHours,
+                phaseId: task.phaseId || undefined
             };
 
             // Optimistic Update
@@ -1433,6 +1436,8 @@ export function RealTimeProvider({ children }) {
                 title: task.title,
                 project: task.project || 'Internal',
                 projectId: task.projectId,
+                phaseId: task.phaseId || null,
+                phaseName: task.phaseName || '',
                 priority: task.priority || 'Medium',
                 assignee: task.assignee || 'Unassigned',
                 assigneeId: task.assigneeId,
@@ -1455,6 +1460,8 @@ export function RealTimeProvider({ children }) {
                     title: b.name,
                     project: b.project?.name || task.project || 'Internal',
                     projectId: b.projectId,
+                    phaseId: b.phaseId || null,
+                    phaseName: b.phase?.name || task.phaseName || '',
                     priority: b.priority,
                     assignee: b.employee ? b.employee.fullName : (task.assignee || 'Unassigned'),
                     assigneeId: b.employeeId,
@@ -1581,6 +1588,8 @@ export function RealTimeProvider({ children }) {
                 employeeId: taskData.assigneeId || undefined,
                 description: taskData.description,
                 estimatedHours: taskData.estimatedHours,
+                // An empty phase clears it; not sending it leaves it as it is
+                phaseId: taskData.phaseId,
             };
             const isFinalized = backendPayload.status === 'FINALIZED';
             if (isFinalized) {

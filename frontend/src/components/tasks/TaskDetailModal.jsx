@@ -79,6 +79,7 @@ export function TaskDetailModal({ taskId, onClose }) {
                             <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] mt-1">
                                 {[
                                     task.project,
+                                    task.phase,
                                     STATUS_LABELS[task.status],
                                     task.assignee ? `Assigned to ${task.assignee}` : 'Unassigned',
                                     task.createdBy ? `Created by ${task.createdBy}` : null,

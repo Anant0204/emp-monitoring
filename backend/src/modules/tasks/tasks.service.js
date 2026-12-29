@@ -66,6 +66,15 @@ class TasksService {
         }
     }
 
+    /** The phase a task is put in must be a phase of the task's own project */
+    async resolvePhase(phaseId, projectId, organizationId) {
+        if (!phaseId) return null;
+        const phase = await prisma.phase.findFirst({ where: { id: String(phaseId), organizationId }, select: { id: true, projectId: true } });
+        if (!phase) throw badRequest('Phase not found');
+        if (phase.projectId !== projectId) throw badRequest('This phase belongs to another project');
+        return phase.id;
+    }
+
     async createTask(data, organizationId, createdById) {
         const { name, projectId, employeeId, priority, dueDate, status } = data;
 
@@ -85,6 +94,7 @@ class TasksService {
         }
         const taskStatus = status || 'BACKLOG';
         const details = taskDetailFields(data);
+        const phaseId = await this.resolvePhase(data.phaseId, projectId, organizationId);
 
         const task = await prisma.task.create({
             data: {
@@ -97,6 +107,7 @@ class TasksService {
                 project: {
                     connect: { id: projectId }
                 },
+                ...(phaseId && { phase: { connect: { id: phaseId } } }),
                 organization: {
                     connect: { id: organizationId }
                 },
@@ -109,6 +120,7 @@ class TasksService {
             include: {
                 project: true,
                 employee: true,
+                phase: { select: { id: true, name: true } },
             }
         });
 
@@ -149,6 +161,7 @@ class TasksService {
                 project: {
                     select: { id: true, name: true }
                 },
+                phase: { select: { id: true, name: true } },
                 employee: {
                     select: {
                         id: true,
@@ -261,6 +274,12 @@ class TasksService {
         if (dueDate) updateData.dueDate = new Date(dueDate);
         if (status) updateData.status = status;
         if (employeeId !== undefined) updateData.employeeId = employeeId;
+        // A phase can be set, changed, or cleared (empty); not sending it leaves it as it is
+        if (data.phaseId !== undefined && existingTask) {
+            updateData.phaseId = data.phaseId
+                ? await this.resolvePhase(data.phaseId, existingTask.projectId, existingTask.organizationId)
+                : null;
+        }
 
         const task = await prisma.task.update({
             where: { id },
@@ -268,6 +287,7 @@ class TasksService {
             include: {
                 project: true,
                 employee: true,
+                phase: { select: { id: true, name: true } },
             }
         });
 
@@ -758,6 +778,8 @@ class TasksService {
                     title: task.name,
                     project: task.project?.name || 'General',
                     projectId: task.projectId,
+                    phaseId: task.phaseId || null,
+                    phaseName: task.phase?.name || null,
                     priority: task.priority,
                     assignee: task.employee ? task.employee.fullName : 'Unassigned',
                     assigneeId: task.employeeId,

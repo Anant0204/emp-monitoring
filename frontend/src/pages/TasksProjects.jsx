@@ -38,12 +38,13 @@ import {
 import { FilterDropdown } from '../components/FilterDropdown';
 import { GlobalCalendar } from '../components/GlobalCalendar';
 import { NewProjectModal } from '../components/NewProjectModal';
-import { CycleTimeAnalyticsView } from '../components/tasks/CycleTimeAnalyticsView';
+import { PhaseSelect } from '../components/phases/PhaseSelect';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { useRealTime } from '../hooks/RealTimeContext';
 import { formatDuration, formatFriendlyDuration, useTaskStore } from '../store/taskStore';
 import { TaskDetailModal } from '../components/tasks/TaskDetailModal';
+import { AssignTaskModal } from '../components/tasks/AssignTaskModal';
 import { useFilterStore } from '../store/filterStore';
 import { useAuthStore } from '../store/authStore';
 import {
@@ -87,6 +88,8 @@ const CreateTaskModal = ({ isOpen, onClose, onSave, defaultStatus = 'Backlog', d
     const [dueDate, setDueDate] = useState('');
     const [status, setStatus] = useState(() => normalizeTaskStatus(defaultStatus));
     const [selectedProjectId, setSelectedProjectId] = useState(defaultProjectId || '');
+    const [phaseId, setPhaseId] = useState('');
+    const [phaseName, setPhaseName] = useState('');
     const [assigneeId, setAssigneeId] = useState('');
     const [estimatedHours, setEstimatedHours] = useState('');
     const [description, setDescription] = useState('');
@@ -136,7 +139,9 @@ const CreateTaskModal = ({ isOpen, onClose, onSave, defaultStatus = 'Backlog', d
             estimatedHours: estNum,
             description,
             project: project ? project.name : 'Internal',
-            projectId: selectedProjectId
+            projectId: selectedProjectId,
+            phaseId,
+            phaseName
         });
         onClose();
         setTitle('');
@@ -145,6 +150,8 @@ const CreateTaskModal = ({ isOpen, onClose, onSave, defaultStatus = 'Backlog', d
         setAssigneeId('');
         setDueDate('');
         setEstimatedHours('');
+        setPhaseId('');
+        setPhaseName('');
     };
 
     return createPortal(
@@ -274,7 +281,7 @@ const CreateTaskModal = ({ isOpen, onClose, onSave, defaultStatus = 'Backlog', d
                         <label className="block text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-[0.14em] mb-1.5">Project</label>
                         <select
                             value={selectedProjectId}
-                            onChange={e => setSelectedProjectId(e.target.value)}
+                            onChange={e => { setSelectedProjectId(e.target.value); setPhaseId(''); setPhaseName(''); }}
                             className="w-full h-11 px-3 rounded-xl bg-[#EEE8DD]/70 dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none focus:border-[#B9955B] focus:ring-1 focus:ring-[#B9955B] transition-all cursor-pointer"
                             required
                         >
@@ -283,6 +290,15 @@ const CreateTaskModal = ({ isOpen, onClose, onSave, defaultStatus = 'Backlog', d
                                 <option key={p.id} value={p.id}>{p.name}</option>
                             ))}
                         </select>
+                    </div>
+                    <div>
+                        <label className="block text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-[0.14em] mb-1.5">Phase (Optional)</label>
+                        <PhaseSelect
+                            projectId={selectedProjectId}
+                            value={phaseId}
+                            onChange={(id, name) => { setPhaseId(id); setPhaseName(name); }}
+                            className="w-full h-11 px-3 rounded-xl bg-[#EEE8DD]/70 dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none focus:border-[#B9955B] focus:ring-1 focus:ring-[#B9955B] transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                        />
                     </div>
                     <div className="pt-3 flex gap-3">
                         <button type="button" onClick={onClose} className="flex-1 py-3 px-4 rounded-xl font-bold text-xs uppercase tracking-wider text-[#777367] dark:text-[#A8A295] hover:text-[#29291F] dark:hover:text-[#F5F1E9] hover:bg-[#EEE8DD] dark:hover:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] transition-all cursor-pointer">
@@ -431,6 +447,8 @@ const EditTaskModal = ({ isOpen, onClose, onSave, task, employees = [], projects
     const [dueDate, setDueDate] = useState(task?.dueDate && task?.dueDate !== 'No Date' ? task.dueDate : '');
     const [status, setStatus] = useState(() => normalizeTaskStatus(task?.status));
     const [estimatedHours, setEstimatedHours] = useState(task?.estimatedHours || '');
+    const [phaseId, setPhaseId] = useState(task?.phaseId || '');
+    const [phaseName, setPhaseName] = useState(task?.phaseName || '');
     const [description, setDescription] = useState(task?.description || '');
     const [showSuggestions, setShowSuggestions] = useState(false);
 
@@ -445,6 +463,8 @@ const EditTaskModal = ({ isOpen, onClose, onSave, task, employees = [], projects
             setStatus(normalizeTaskStatus(task.status));
             setEstimatedHours(task.estimatedHours || '');
             setDescription(task.description || '');
+            setPhaseId(task.phaseId || '');
+            setPhaseName(task.phaseName || '');
         }
     }, [task]);
 
@@ -482,7 +502,9 @@ const EditTaskModal = ({ isOpen, onClose, onSave, task, employees = [], projects
             dueDate, 
             status: normalizeTaskStatus(status),
             estimatedHours: estNum,
-            description
+            description,
+            phaseId,
+            phaseName
         });
         onClose();
     };
@@ -601,6 +623,15 @@ const EditTaskModal = ({ isOpen, onClose, onSave, task, employees = [], projects
                             onChange={e => setEstimatedHours(e.target.value)} 
                             className="w-full h-11 px-3.5 rounded-xl bg-[#EEE8DD]/70 dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] placeholder-[#777367] outline-none focus:border-[#B9955B] focus:ring-1 focus:ring-[#B9955B] transition-all" 
                             placeholder="e.g. 8" 
+                        />
+                    </div>
+                    <div>
+                        <label className="block text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-[0.14em] mb-1.5">Phase ({task?.project || 'project'})</label>
+                        <PhaseSelect
+                            projectId={task?.projectId}
+                            value={phaseId}
+                            onChange={(id, name) => { setPhaseId(id); setPhaseName(name); }}
+                            className="w-full h-11 px-3 rounded-xl bg-[#EEE8DD]/70 dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none focus:border-[#B9955B] focus:ring-1 focus:ring-[#B9955B] transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                         />
                     </div>
                     <div className="pt-3 flex gap-3">
@@ -886,15 +917,15 @@ const KanbanColumn = ({ title, tasks, status, color, onAdd, updateTaskStatus, on
                             <div className="flex items-center justify-between gap-1 mb-2">
                                 <span 
                                     className={cn(
-                                        "px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider border truncate max-w-[120px]",
+                                        "px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider border truncate max-w-[180px]",
                                         status === 'IN_OPERATIONS' ? "bg-blue-50 text-blue-600 border-blue-100 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900" :
                                         status === 'FINALIZED' ? "bg-emerald-50 text-emerald-600 border-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900" :
                                         status === 'QUALITY_ASSURANCE' ? "bg-amber-50 text-amber-600 border-amber-100 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900" :
                                         "bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700"
                                     )}
-                                    title={task.project}
+                                    title={task.phaseName ? `${task.project} › ${task.phaseName}` : task.project}
                                 >
-                                    {task.project || 'General'}
+                                    {task.project || 'General'}{task.phaseName ? ` › ${task.phaseName}` : ''}
                                 </span>
                                 
                                 <div className="flex items-center gap-1 shrink-0">
@@ -1164,6 +1195,8 @@ export function TasksProjects() {
     // Modals
     const [searchParams, setSearchParams] = useSearchParams();
     const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
+    // Admin / manager assign tasks that already exist in a project; an employee still requests a new one
+    const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
     const [taskModalDefaultStatus, setTaskModalDefaultStatus] = useState('To Do');
     const [taskModalDefaultProjectId, setTaskModalDefaultProjectId] = useState('');
 
@@ -1173,12 +1206,13 @@ export function TasksProjects() {
         if (addTask === 'true') {
             if (projectId) setTaskModalDefaultProjectId(projectId);
             setTaskModalDefaultStatus('Backlog');
-            setIsTaskModalOpen(true);
+            if (role === 'ADMIN' || role === 'MANAGER') setIsAssignModalOpen(true);
+            else setIsTaskModalOpen(true);
             searchParams.delete('addTask');
             searchParams.delete('projectId');
             setSearchParams(searchParams, { replace: true });
         }
-    }, [searchParams, setSearchParams]);
+    }, [searchParams, setSearchParams, role]);
     const [isGoalModalOpen, setIsGoalModalOpen] = useState(false);
     const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
     const [viewArchive, setViewArchive] = useState(false);
@@ -1300,7 +1334,8 @@ export function TasksProjects() {
 
     const openTaskModal = (status = 'Backlog') => {
         setTaskModalDefaultStatus(status);
-        setIsTaskModalOpen(true);
+        if (role === 'ADMIN' || role === 'MANAGER') setIsAssignModalOpen(true);
+        else setIsTaskModalOpen(true);
     };
 
     const handleSaveTask = (taskData) => {
@@ -1619,70 +1654,6 @@ export function TasksProjects() {
 
     const productivityChartData = stats?.productivityTrend || [];
 
-    // Dynamic Project Productivity & Resource Allocation based on real database projects & tasks
-    const dynamicProjectProductivity = useMemo(() => {
-        if (!projects || projects.length === 0) return [];
-        return projects.map((p, idx) => {
-            const pTasks = (tasks || []).filter(t => t.projectId === p.id || (t.project && t.project.toLowerCase() === p.name.toLowerCase()));
-            const totalTasks = pTasks.length || p.tasks || 0;
-            const completed = pTasks.filter(t => normalizeTaskStatus(t.status) === 'Finalized').length;
-            const inOps = pTasks.filter(t => normalizeTaskStatus(t.status) === 'In Operations').length;
-            const inQA = pTasks.filter(t => normalizeTaskStatus(t.status) === 'Quality Assurance').length;
-
-            // Tracked time in hours: both totals include task timer time, so take the larger, not the sum
-            const trackedSec = Math.max(p.totalSeconds || 0, pTasks.reduce((acc, t) => {
-                const duration = taskDurations?.[t.id] || 0;
-                const actual = t.actualSeconds || (t.actualHours ? t.actualHours * 3600 : 0);
-                return acc + Math.max(duration, actual);
-            }, 0));
-
-            const hours = Math.round((trackedSec / 3600) * 10) / 10;
-
-            // Dynamic Productivity / Progress Score for the project
-            let score = 0;
-            if (totalTasks > 0) {
-                score = Math.min(100, Math.max(0, Math.round(((completed * 100) + (inQA * 85) + (inOps * 60) + ((totalTasks - completed - inQA - inOps) * 30)) / totalTasks)));
-            } else if (p.progress) {
-                score = p.progress;
-            }
-
-            // Real Lead Stakeholder
-            const leadName = pTasks.find(t => t.assignee && t.assignee !== 'Unassigned')?.assignee || 
-                             p.leadStakeholder || 
-                             (p.assignedEmployees && p.assignedEmployees[0]) || 
-                             scopedEmployees.find(e => p.memberIds?.includes(e.id))?.name || 
-                             'Unassigned';
-
-            // Real Rate
-            const rate = p.billableRate || p.billRate || 0;
-
-            // Real Trend
-            const trend = Math.round((score * 0.05) * 10) / 10;
-
-            // Real Efficiency
-            const efficiency = totalTasks > 0 
-                ? Math.min(100, Math.round(((completed + inQA + inOps) / totalTasks) * 100)) 
-                : (p.efficiency || 0);
-
-            return {
-                id: p.id,
-                name: p.name,
-                client: p.client || 'Internal',
-                status: p.status || 'Active',
-                color: p.color || (['bg-indigo-600', 'bg-blue-600', 'bg-emerald-600', 'bg-amber-600', 'bg-purple-600'][idx % 5]),
-                progress: totalTasks > 0 ? Math.round((completed / totalTasks) * 100) : (p.progress || 0),
-                efficiency,
-                activeMilestones: `${String(completed).padStart(2, '0')} / ${String(Math.max(1, totalTasks)).padStart(2, '0')}`,
-                leadStakeholder: leadName,
-                billableRate: rate,
-                timeSpent: hours,
-                // Allocation weight ensures pie chart is never blank even before timer runs
-                allocationWeight: hours > 0 ? hours : Math.max(1, totalTasks),
-                productivityScore: score,
-                trend: `+${trend}`
-            };
-        });
-    }, [projects, tasks, taskDurations, scopedEmployees]);
 
     return (
         <div className="space-y-5 sm:space-y-6 pb-24 animate-fade-in px-3 sm:px-4 md:px-0 max-w-full overflow-x-hidden box-border">
@@ -1694,31 +1665,6 @@ export function TasksProjects() {
                         <span className="px-2.5 py-0.5 rounded-full bg-[#3C4536]/10 dark:bg-[#3C4536]/30 border border-[#3C4536]/20 text-[#30382B] dark:text-[#D3B98D] text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap">Live Status</span>
                     </div>
                     <p className="text-xs sm:text-sm text-[#777367] dark:text-[#A8A295] font-medium tracking-tight mt-1">Requirement-driven task management & business intelligence.</p>
-                </div>
-
-                {/* Right: Tabs (Single Line Segmented Bar) */}
-                <div className="flex items-center gap-1 p-1 bg-[#EEE8DD] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] rounded-2xl flex-nowrap shrink-0 overflow-x-auto max-w-full scrollbar-none">
-                    {[
-                        { id: 'board', name: 'Board', icon: Kanban },
-                        { id: 'cycle-time', name: 'Cycle Time', icon: Clock },
-                        { id: 'projects', name: 'Projects', icon: Layout },
-                        { id: 'performance', name: 'Performance', icon: Trophy },
-                        { id: 'goals', name: 'Goals', icon: Target }
-                    ].map(tab => (
-                        <button
-                            key={tab.id}
-                            onClick={() => setActiveTab(tab.id)}
-                            className={cn(
-                                "flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold rounded-xl transition-all duration-200 uppercase tracking-wider whitespace-nowrap shrink-0 cursor-pointer",
-                                activeTab === tab.id
-                                    ? "bg-[#30382B] text-[#FDFBF7] shadow-warm-xs"
-                                    : "text-[#777367] hover:text-[#29291F] dark:hover:text-[#F5F1E9] hover:bg-[#E5DDCF]/60 dark:hover:bg-[#1E2419]"
-                            )}
-                        >
-                            <tab.icon size={12} className={activeTab === tab.id ? "text-[#D3B98D]" : "text-[#777367]"} />
-                            <span>{tab.name}</span>
-                        </button>
-                    ))}
                 </div>
             </div>
 
@@ -1782,8 +1728,8 @@ export function TasksProjects() {
                                 <FilterDropdown />
                                 {(role === 'ADMIN' || role === 'MANAGER') && (
                                     <button onClick={() => openTaskModal('Backlog')} className="h-9 px-3.5 bg-[#30382B] hover:bg-[#3C4536] text-[#FDFBF7] rounded-xl font-semibold text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-warm-xs active:scale-95 whitespace-nowrap">
-                                        <Plus size={14} strokeWidth={2.5} />
-                                        <span>Create & Assign Task</span>
+                                        <Users size={14} strokeWidth={2.5} />
+                                        <span>Assign Task</span>
                                     </button>
                                 )}
                             </div>
@@ -1904,319 +1850,16 @@ export function TasksProjects() {
                         </div>
                     </div>
                 )}
-
-                {/* 3. PROJECTS & PRODUCTIVITY VIEW */}
-                {activeTab === 'projects' && (
-                    <div className="space-y-5 sm:space-y-6 animate-fade-in">
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                            <div>
-                                <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">Enterprise Projects</h3>
-                                <p className="text-xs text-slate-400 font-semibold tracking-tight">Requirement-driven resource allocation & project intelligence.</p>
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                            {/* Intelligence by Client/Project */}
-                            <div className="bg-[#FBF9F5] dark:bg-[#252B20] p-3.5 sm:p-4 rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs">
-                                <h3 className="text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] mb-2">Intelligence By Client</h3>
-                                <div className="h-[175px]">
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <BarChart data={dynamicProjectProductivity} margin={{ top: 8, right: 12, left: 6, bottom: 4 }}>
-                                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#D6CDBC" opacity={0.3} />
-                                            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', fill: '#777367' }} dy={6} />
-                                            <YAxis hide />
-                                            <Tooltip
-                                                cursor={{ fill: 'rgba(0,0,0,0.03)' }}
-                                                contentStyle={{ borderRadius: '12px', border: '1px solid #D6CDBC', background: '#FBF9F5', boxShadow: '0 10px 25px rgba(0,0,0,0.08)', padding: '8px' }}
-                                                formatter={(value) => [`${value}%`, 'Score Index']}
-                                            />
-                                            <Bar dataKey="productivityScore" name="Score Index" radius={[6, 6, 0, 0]} barSize={24}>
-                                                {dynamicProjectProductivity.map((entry, index) => (
-                                                    <Cell key={`cell-${index}`} fill={['#6366f1', '#8b5cf6', '#10b981', '#f59e0b', '#ec4899'][index % 5]} />
-                                                ))}
-                                            </Bar>
-                                        </BarChart>
-                                    </ResponsiveContainer>
-                                </div>
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 pt-2.5 border-t border-[#D6CDBC]/50 dark:border-[#384232]">
-                                    {dynamicProjectProductivity.map((p, idx) => (
-                                        <div key={p.name} className="flex flex-col">
-                                            <span className="text-[9px] font-bold text-[#777367] dark:text-[#A8A295] uppercase tracking-wider truncate">{p.name}</span>
-                                            <div className="flex items-end gap-1 text-sm font-bold text-[#29291F] dark:text-[#F5F1E9]">
-                                                {p.productivityScore}%
-                                                <span className="text-[9px] text-emerald-600 font-bold">{p.trend}</span>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-
-                            {/* Resource Exposure / Time Spent */}
-                            <div className="bg-[#FBF9F5] dark:bg-[#252B20] p-3.5 sm:p-4 rounded-xl border border-[#D6CDBC] dark:border-[#384232] shadow-warm-xs flex flex-col justify-between">
-                                <div>
-                                    <h3 className="text-sm font-bold text-[#29291F] dark:text-[#F5F1E9] mb-0.5">Resource Exposure</h3>
-                                    <p className="text-[11px] text-[#777367] dark:text-[#A8A295] font-medium mb-2">Allocated effort &amp; tracked duration per project</p>
-                                    <div className="h-[175px]">
-                                        <ResponsiveContainer width="100%" height="100%">
-                                            <PieChart>
-                                                <Pie
-                                                    data={dynamicProjectProductivity}
-                                                    cx="50%" cy="50%"
-                                                    innerRadius={42}
-                                                    outerRadius={68}
-                                                    paddingAngle={4}
-                                                    dataKey="allocationWeight"
-                                                    nameKey="name"
-                                                >
-                                                    {dynamicProjectProductivity.map((entry, index) => (
-                                                        <Cell key={`cell-${index}`} fill={['#6366f1', '#f59e0b', '#10b981', '#ec4899', '#8b5cf6'][index % 5]} className="outline-none" />
-                                                    ))}
-                                                </Pie>
-                                                <Tooltip 
-                                                    content={({ active, payload }) => {
-                                                        if (active && payload && payload.length) {
-                                                            const d = payload[0].payload;
-                                                            return (
-                                                                <div className="bg-[#29291F] dark:bg-[#1E2419] text-[#FDFBF7] p-2.5 rounded-xl text-xs font-semibold shadow-xl border border-[#384232]">
-                                                                    <p className="text-[#D3B98D] font-bold">{d.name}</p>
-                                                                    <p className="mt-1">{d.timeSpent}h logged</p>
-                                                                    <p className="text-[10px] text-[#A8A295]">{d.progress}% completed ({d.activeMilestones} tasks)</p>
-                                                                </div>
-                                                            );
-                                                        }
-                                                        return null;
-                                                    }}
-                                                />
-                                            </PieChart>
-                                        </ResponsiveContainer>
-                                    </div>
-                                </div>
-                                <div className="flex justify-center gap-4 mt-3 pt-3 border-t border-[#D6CDBC]/50 dark:border-[#384232] flex-wrap">
-                                    {dynamicProjectProductivity.map((item, idx) => (
-                                        <div key={item.name} className="flex items-center gap-1.5">
-                                            <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: ['#6366f1', '#f59e0b', '#10b981', '#ec4899', '#8b5cf6'][idx % 5] }} />
-                                            <span className="text-[11px] font-semibold text-[#777367] dark:text-[#A8A295] tracking-wider truncate max-w-[130px]" title={item.name}>
-                                                {item.name}: <strong className="text-[#29291F] dark:text-[#F5F1E9]">{item.timeSpent}h</strong>
-                                            </span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Detailed Project Cards (Compact & Realistic) */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                            {dynamicProjectProductivity.map(project => (
-                                <div key={project.id} className="group relative bg-[#FBF9F5] dark:bg-slate-900 rounded-xl p-3.5 border border-[#D6CDBC] dark:border-slate-800 border-l-[3px] border-l-[#B9955B] shadow-warm-xs overflow-hidden hover:border-[#B9955B] transition-all">
-                                    <div className="flex items-center justify-between mb-2">
-                                        <div className={cn("h-8 w-8 rounded-lg flex items-center justify-center text-white shadow-xs", project.color)}>
-                                            <Activity size={15} />
-                                        </div>
-                                        <div className="flex flex-col items-end">
-                                            <span className="text-[9px] font-bold text-[#777367] tracking-wider uppercase mb-1">{project.status}</span>
-                                            <div className="h-1.5 w-16 bg-[#EEE8DD] dark:bg-slate-800 rounded-full overflow-hidden">
-                                                <div className={cn("h-full rounded-full transition-all duration-1000", project.color)} style={{ width: `${project.progress}%` }} />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <h4 className="text-sm font-bold text-[#29291F] dark:text-white mb-0.5 uppercase tracking-tight truncate" title={project.name}>{project.name}</h4>
-                                    <p className="text-[11px] font-semibold text-[#777367] mb-0.5">Client: <span className="text-[#29291F] dark:text-slate-200 font-bold">{project.client}</span></p>
-                                    {role !== 'EMPLOYEE' && (
-                                        <p className="text-[10px] font-bold text-[#5E7D64] mb-2.5 uppercase tracking-wider">Rate: {formatMoney(project.billableRate || 0)}/day</p>
-                                    )}
-
-                                    <div className="space-y-1.5 pt-2.5 border-t border-[#D6CDBC]/60 dark:border-slate-800">
-                                        <div className="flex items-center justify-between text-[11px]">
-                                            <span className="font-bold text-[#777367] text-[10px] uppercase tracking-wider">Efficiency</span>
-                                            <span className="font-bold text-[#29291F] dark:text-white">{project.efficiency}%</span>
-                                        </div>
-                                        <div className="flex items-center justify-between text-[11px]">
-                                            <span className="font-bold text-[#777367] text-[10px] uppercase tracking-wider">Active Milestones</span>
-                                            <span className="font-bold text-[#29291F] dark:text-white">{project.activeMilestones}</span>
-                                        </div>
-                                        <div className="flex items-center justify-between text-[11px]">
-                                            <span className="font-bold text-[#777367] text-[10px] uppercase tracking-wider">Lead Stakeholder</span>
-                                            <div className="flex items-center gap-1.5">
-                                                <div className="h-5 w-5 rounded-full border border-white dark:border-slate-800 bg-slate-100 overflow-hidden">
-                                                    <img src={`https://ui-avatars.com/api/?background=30382B&color=D3B98D&name=${encodeURIComponent(project.leadStakeholder || 'Project')}`} className="h-full w-full object-cover" alt="" />
-                                                </div>
-                                                <span className="text-[11px] font-bold text-[#29291F] dark:text-slate-200">{project.leadStakeholder}</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
-
-                {/* 4. PERFORMANCE KPIs VIEW */}
-                {activeTab === 'performance' && (
-                    <div className="space-y-5 sm:space-y-6 animate-fade-in">
-                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
-                            {/* Detailed Performance Table with high-fidelity scores */}
-                            <div className="lg:col-span-2 bg-[#FBF9F5] dark:bg-[#252B20] border border-[#E5DED2] dark:border-[#384232] rounded-2xl shadow-warm-xs overflow-hidden">
-                                <div className="px-4 py-3 border-b border-[#E5DED2] dark:border-[#384232] flex items-center justify-between bg-[#F5F1E9]/40 dark:bg-[#1E2419]/40">
-                                    <h3 className="text-sm sm:text-base font-bold font-serif text-[#29291F] dark:text-[#F5F1E9]">Performance Audit Board</h3>
-                                    <div className="h-7 w-7 bg-[#EEE8DD] dark:bg-[#1E2419] flex items-center justify-center rounded-lg text-[#777367] dark:text-[#B8B3A7] border border-[#E5DED2] dark:border-[#384232]"><Filter size={13} /></div>
-                                </div>
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-left">
-                                        <thead className="bg-[#EEE8DD]/50 dark:bg-[#1E2419] border-b border-[#E5DED2] dark:border-[#384232]">
-                                            <tr>
-                                                <th className="px-4 py-2.5 text-[10px] font-bold uppercase text-[#777367] dark:text-[#B8B3A7] tracking-wider whitespace-nowrap">Employee</th>
-                                                <th className="px-3 py-2.5 text-[10px] font-bold uppercase text-[#777367] dark:text-[#B8B3A7] tracking-wider text-center whitespace-nowrap">Quality</th>
-                                                <th className="px-3 py-2.5 text-[10px] font-bold uppercase text-[#777367] dark:text-[#B8B3A7] tracking-wider text-center whitespace-nowrap">Punctuality</th>
-                                                <th className="px-3 py-2.5 text-[10px] font-bold uppercase text-[#777367] dark:text-[#B8B3A7] tracking-wider text-center whitespace-nowrap">Output</th>
-                                                <th className="px-4 py-2.5 text-[10px] font-bold uppercase text-[#777367] dark:text-[#B8B3A7] tracking-wider text-center whitespace-nowrap">Composite</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-[#E5DED2]/60 dark:divide-[#384232]/60">
-                                            {enhancedPerformanceKPIs.map(kpi => (
-                                                <tr key={kpi.id} className="group hover:bg-[#EEE8DD]/30 dark:hover:bg-[#1E2419] transition-all">
-                                                    <td className="px-4 py-2 whitespace-nowrap">
-                                                        <div className="flex items-center gap-2.5">
-                                                            <div className="h-7 w-7 rounded-lg bg-[#EEE8DD] dark:bg-[#384232] overflow-hidden border border-[#E5DED2] dark:border-[#4A5742] shrink-0 flex items-center justify-center font-bold text-[10px] text-[#29291F] dark:text-[#F5F1E9]">
-                                                                {kpi.avatar ? (
-                                                                    <img src={kpi.avatar} alt={kpi.employee} className="h-full w-full object-cover" />
-                                                                ) : (
-                                                                    (kpi.employee || 'User').split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
-                                                                )}
-                                                            </div>
-                                                            <div className="flex flex-col min-w-0 leading-tight">
-                                                                <span className="text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] truncate">{kpi.employee}</span>
-                                                                <span className="text-[9px] text-[#777367] dark:text-[#9E988A] uppercase tracking-wider">{kpi.role}</span>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-                                                    <td className="px-3 py-2 text-center whitespace-nowrap"><span className="px-2 py-0.5 rounded-md bg-[#EEE8DD]/70 dark:bg-[#1E2419] text-[11px] font-semibold text-[#29291F] dark:text-[#F5F1E9] border border-[#E5DED2] dark:border-[#384232]">{kpi.quality}%</span></td>
-                                                    <td className="px-3 py-2 text-center whitespace-nowrap"><span className="px-2 py-0.5 rounded-md bg-[#EEE8DD]/70 dark:bg-[#1E2419] text-[11px] font-semibold text-[#29291F] dark:text-[#F5F1E9] border border-[#E5DED2] dark:border-[#384232]">{kpi.punctuality}%</span></td>
-                                                    <td className="px-3 py-2 text-center whitespace-nowrap"><span className="px-2 py-0.5 rounded-md bg-[#EEE8DD]/70 dark:bg-[#1E2419] text-[11px] font-semibold text-[#29291F] dark:text-[#F5F1E9] border border-[#E5DED2] dark:border-[#384232]">{kpi.output}%</span></td>
-                                                    <td className="px-4 py-2 whitespace-nowrap">
-                                                        <div className="flex items-center justify-center gap-2.5">
-                                                            <div className="w-16 h-1.5 bg-[#E5DED2] dark:bg-[#384232] rounded-full overflow-hidden">
-                                                                <div className={cn("h-full rounded-full transition-all duration-1000", kpi.overall >= 80 ? "bg-[#5E7D64]" : (kpi.overall >= 50 ? "bg-[#B9955B]" : "bg-[#C98A3C]"))} style={{ width: `${kpi.overall}%` }} />
-                                                            </div>
-                                                            <span className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] leading-none">{kpi.overall}</span>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-
-                            {/* Radar Visualization */}
-                            <div className="bg-[#FBF9F5] dark:bg-[#252B20] p-3.5 sm:p-4 rounded-xl border border-[#E5DED2] dark:border-[#384232] shadow-warm-xs flex flex-col items-center">
-                                <h3 className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] mb-2 uppercase tracking-wider text-center">Global Competency Radar</h3>
-                                <div className="h-[210px] w-full">
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <RadarChart cx="50%" cy="50%" outerRadius="75%" data={radarData}>
-                                            <PolarGrid stroke="#D6CDBC" strokeDasharray="3 3" className="dark:opacity-20" />
-                                            <PolarAngleAxis dataKey="subject" tick={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', fill: '#777367' }} />
-                                            <Radar name="Team Avg" dataKey="A" stroke="#B9955B" strokeWidth={2.5} fill="#B9955B" fillOpacity={0.25} />
-                                            <Tooltip contentStyle={{ borderRadius: '12px', border: '1px solid #D6CDBC', backgroundColor: '#FBF9F5', padding: '10px' }} />
-                                        </RadarChart>
-                                    </ResponsiveContainer>
-                                </div>
-                                <div className="mt-4 space-y-2 w-full pt-3 border-t border-[#E5DED2] dark:border-[#384232]">
-                                    <div className="flex items-center justify-between p-2.5 bg-[#EEE8DD]/50 dark:bg-[#1E2419] rounded-xl border border-[#E5DED2] dark:border-[#384232]">
-                                        <div className="flex items-center gap-2">
-                                            <div className="h-6 w-6 rounded-lg bg-[#5E7D64]/15 flex items-center justify-center text-[#5E7D64]"><Star size={13} fill="currentColor" /></div>
-                                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Top Skill</span>
-                                        </div>
-                                        <span className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">{radarSummary.topSkill}</span>
-                                    </div>
-                                    <div className="flex items-center justify-between p-2.5 bg-[#EEE8DD]/50 dark:bg-[#1E2419] rounded-xl border border-[#E5DED2] dark:border-[#384232]">
-                                        <div className="flex items-center gap-2">
-                                            <div className="h-6 w-6 rounded-lg bg-[#C98A3C]/15 flex items-center justify-center text-[#C98A3C]"><Shield size={13} /></div>
-                                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Stability</span>
-                                        </div>
-                                        <span className="text-xs font-bold text-[#5E7D64]">{radarSummary.stability}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                {/* 5. GOAL & MILESTONE TRACKING VIEW */}
-                {activeTab === 'goals' && (
-                    <div className="space-y-5 sm:space-y-6 animate-fade-in">
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                            <div>
-                                <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">Active Strategic Goals</h3>
-                                <p className="text-xs text-slate-400 font-semibold tracking-tight">Requirement-based milestone tracking across the organization.</p>
-                            </div>
-                            {role !== 'EMPLOYEE' && (
-                                <button onClick={() => setIsGoalModalOpen(true)} className="w-full sm:w-auto h-10 px-4 bg-[#30382B] hover:bg-[#3D4736] text-[#FDFBF7] dark:bg-[#F5F1E9] dark:text-[#29291F] rounded-xl font-bold text-xs uppercase tracking-wider shadow-warm-xs active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer">
-                                    <Plus size={15} strokeWidth={2.5} /> <span>Define Objective</span>
-                                </button>
-                            )}
-                        </div>
-
-                        {/* Milestones Cards Grid (Compact) */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                            {goals.map(goal => (
-                                <div key={goal.id} className="bg-[#FBF9F5] dark:bg-[#252B20] rounded-xl p-3.5 border border-[#D6CDBC] dark:border-[#384232] border-l-[3px] border-l-[#B9955B] shadow-warm-xs relative overflow-hidden group hover:shadow-md transition-all">
-                                    <div className="flex items-center justify-between mb-2">
-                                        <div className={cn("h-8 w-8 rounded-lg flex items-center justify-center shadow-xs", goal.color || "text-[#B9955B] bg-[#EEE8DD] dark:bg-[#30382B]")}>
-                                            <Target size={16} />
-                                        </div>
-                                        {role !== 'EMPLOYEE' && (
-                                            <div className="absolute top-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                <button
-                                                    onClick={(e) => { e.stopPropagation(); handleEditGoal(goal); }}
-                                                    className="p-1 bg-indigo-600 text-white rounded-md shadow-sm hover:scale-105 active:scale-95 transition-all cursor-pointer"
-                                                >
-                                                    <Edit2 size={11} strokeWidth={2.5} />
-                                                </button>
-                                                <button
-                                                    onClick={(e) => { e.stopPropagation(); handleDeleteGoal(goal.id); }}
-                                                    className="p-1 bg-rose-500 text-white rounded-md shadow-sm hover:scale-105 active:scale-95 transition-all cursor-pointer"
-                                                >
-                                                    <Trash2 size={11} strokeWidth={2.5} />
-                                                </button>
-                                            </div>
-                                        )}
-                                        <div className="flex flex-col items-end">
-                                            <span className="text-[9px] font-bold uppercase text-slate-400 tracking-wider leading-none mb-0.5">{goal.targetDate || "No Date"}</span>
-                                            <span className="text-sm font-bold text-[#29291F] dark:text-white leading-none">{goal.progress}%</span>
-                                        </div>
-                                    </div>
-                                    <h4 className="text-sm font-bold text-[#29291F] dark:text-white mb-0.5 leading-tight tracking-tight">{goal.title}</h4>
-                                    <p className="text-[10px] font-bold uppercase text-[#B9955B] tracking-wider mb-2.5">{goal.sub}</p>
-
-                                    <div className="h-1.5 w-full bg-[#EEE8DD] dark:bg-slate-800 rounded-full overflow-hidden">
-                                        <div className={cn("h-full rounded-full transition-all duration-1000", goal.color ? goal.color.split(' ')[0] : "bg-[#B9955B]")} style={{ width: `${goal.progress}%` }} />
-                                    </div>
-
-                                    <div className="mt-2.5 pt-2.5 border-t border-[#D6CDBC]/50 dark:border-slate-800 flex items-center justify-between">
-                                        <div className="flex -space-x-2">
-                                            {goal.stakeholders?.map((s, i) => (
-                                                <div key={s.id} className="h-7 w-7 rounded-lg border-2 border-white dark:border-slate-900 bg-slate-100 overflow-hidden shadow-xs">
-                                                    <img src={s.employee?.avatar || `https://ui-avatars.com/api/?background=6366f1&color=fff&name=${encodeURIComponent(s.employee?.fullName || 'User')}`} className="h-full w-full object-cover" alt="" />
-                                                </div>
-                                            ))}
-                                        </div>
-                                        <button onClick={() => openGoalStream(goal)} className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400 hover:text-indigo-600 transition-all group/btn cursor-pointer">
-                                            <span>Explore Stream</span> <ArrowRight size={13} className="group-hover/btn:translate-x-0.5 transition-transform" />
-                                        </button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
-
-                {/* 5. CYCLE TIME & BOTTLENECK ANALYTICS VIEW */}
-                {activeTab === 'cycle-time' && (
-                    <CycleTimeAnalyticsView employees={scopedEmployees} projects={projects} role={role} />
-                )}
             </div>
 
             <TaskDetailModal taskId={detailTaskId} onClose={() => setDetailTaskId(null)} />
+
+            <AssignTaskModal
+                isOpen={isAssignModalOpen}
+                onClose={() => { setIsAssignModalOpen(false); setTaskModalDefaultProjectId(''); }}
+                employees={scopedEmployees}
+                defaultProjectId={taskModalDefaultProjectId}
+            />
 
             <CreateTaskModal
                 isOpen={isTaskModalOpen}
@@ -2229,28 +1872,6 @@ export function TasksProjects() {
                 defaultProjectId={taskModalDefaultProjectId}
                 employees={scopedEmployees}
                 projects={projects}
-            />
-
-            <CreateGoalModal
-                isOpen={isGoalModalOpen}
-                onClose={() => setIsGoalModalOpen(false)}
-                onSave={handleSaveGoal}
-                employees={scopedEmployees}
-            />
-
-            {editingGoal && (
-                <CreateGoalModal
-                    isOpen={isEditGoalModalOpen}
-                    onClose={() => { setIsEditGoalModalOpen(false); setEditingGoal(null); }}
-                    onSave={(data) => handleUpdateGoal(editingGoal.id, data)}
-                    employees={scopedEmployees}
-                    initialData={editingGoal}
-                />
-            )}
-
-            <GoalStreamModal
-                goal={selectedGoalStream}
-                onClose={() => setSelectedGoalStream(null)}
             />
 
             <NewProjectModal

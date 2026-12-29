@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
     X, 
     Briefcase, 
@@ -11,12 +11,21 @@ import {
 import { cn } from '../utils/cn';
 import { formatMoney } from '../utils/currency';
 import { useAuthStore } from '../store/authStore';
+import { useProjectStore } from '../store/projectStore';
+import { ProjectPhases } from './phases/ProjectPhases';
 import { projectStatusLabel, formatProjectDate, isProjectOverdue } from '../utils/projectStatus';
 
-export function ProjectDetailModal({ isOpen, onClose, project }) {
+export function ProjectDetailModal({ isOpen, onClose, project: projectProp }) {
     const { role } = useAuthStore();
     const showMoney = role !== 'EMPLOYEE';
+    // The saved copy of the project, so phases and tasks refresh after a change
+    const live = useProjectStore((s) => s.projects.find((p) => p.id === projectProp?.id));
+    const project = live || projectProp;
+    const [tab, setTab] = useState(null);
+    useEffect(() => { setTab(null); }, [projectProp?.id, isOpen]);
     if (!isOpen || !project) return null;
+    const activeTab = tab || ((project.phases || []).length > 0 ? 'phases' : 'tasks');
+    const phaseNames = Object.fromEntries((project.phases || []).map((p) => [p.id, p.name]));
 
     const taskStatusColors = {
         'BACKLOG': 'text-[#8C8270] dark:text-[#9E9789] bg-[#EEE8DD]/70 dark:bg-[#1E2419] border-[#D6CDBC] dark:border-[#384232]',
@@ -116,20 +125,32 @@ export function ProjectDetailModal({ isOpen, onClose, project }) {
 
                     {/* Content Tabs Header */}
                     <div className="flex items-center gap-6 border-b border-[#D6CDBC] dark:border-[#384232]">
-                        <button className="pb-2 text-[10px] font-bold text-[#B9955B] dark:text-[#D3B98D] uppercase tracking-wider relative">
-                            Project Tasks
-                            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#B9955B] dark:bg-[#D3B98D]" />
-                        </button>
+                        {[['phases', `Phases (${(project.phases || []).length})`], ['tasks', 'Project Tasks']].map(([key, text]) => (
+                            <button
+                                key={key}
+                                onClick={() => setTab(key)}
+                                className={cn(
+                                    'pb-2 text-[10px] font-bold uppercase tracking-wider relative cursor-pointer',
+                                    activeTab === key ? 'text-[#B9955B] dark:text-[#D3B98D]' : 'text-[#8C8270] dark:text-[#9E9789] hover:text-[#29291F] dark:hover:text-[#F5F1E9]'
+                                )}
+                            >
+                                {text}
+                                {activeTab === key && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#B9955B] dark:bg-[#D3B98D]" />}
+                            </button>
+                        ))}
                     </div>
 
+                    {activeTab === 'phases' && <ProjectPhases project={project} canManage={role === 'ADMIN' || role === 'MANAGER'} />}
+
                     {/* Tasks Table */}
-                    <div className="space-y-2">
+                    <div className={cn('space-y-2', activeTab === 'phases' && 'hidden')}>
                         {(project.tasksData || []).length > 0 ? (
                             <div className="border border-[#D6CDBC] dark:border-[#384232] rounded-xl overflow-hidden bg-white/40 dark:bg-[#1E2419]/40">
                                 <table className="w-full text-left">
                                     <thead className="bg-[#EEE8DD]/60 dark:bg-[#1E2419] border-b border-[#D6CDBC] dark:border-[#384232]">
                                         <tr>
                                             <th className="px-3.5 py-2 text-[10px] font-bold text-[#8C8270] dark:text-[#9E9789] uppercase tracking-wider">Task Name</th>
+                                            <th className="px-3.5 py-2 text-[10px] font-bold text-[#8C8270] dark:text-[#9E9789] uppercase tracking-wider">Phase</th>
                                             <th className="px-3.5 py-2 text-[10px] font-bold text-[#8C8270] dark:text-[#9E9789] uppercase tracking-wider">Assignee</th>
                                             <th className="px-3.5 py-2 text-[10px] font-bold text-[#8C8270] dark:text-[#9E9789] uppercase tracking-wider">Status</th>
                                             <th className="px-3.5 py-2 text-[10px] font-bold text-[#8C8270] dark:text-[#9E9789] uppercase tracking-wider">Priority</th>
@@ -142,6 +163,9 @@ export function ProjectDetailModal({ isOpen, onClose, project }) {
                                             <tr key={idx} className="hover:bg-[#EEE8DD]/30 dark:hover:bg-[#30382B]/30 transition-colors">
                                                 <td className="px-3.5 py-2">
                                                     <span className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">{task.name}</span>
+                                                </td>
+                                                <td className="px-3.5 py-2 whitespace-nowrap">
+                                                    <span className="text-xs font-semibold text-[#575043] dark:text-[#C5BEB0]">{phaseNames[task.phaseId] || '-'}</span>
                                                 </td>
                                                 <td className="px-3.5 py-2">
                                                     <div className="flex items-center gap-2">
