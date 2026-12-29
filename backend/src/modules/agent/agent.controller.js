@@ -930,6 +930,12 @@ const handleIdleResponse = async (req, res) => {
                 where: { id: employeeId },
                 data: { status: 'BREAK' }
             });
+            // Break time is not work: stop the task timer, as the Break button does
+            try {
+                await require('../tasks/tasks.service').stopActiveTimerForEmployee(employeeId, now);
+            } catch (e) {
+                console.error('[AgentController] Stopping the task timer on break failed:', e.message);
+            }
             if (typeof updateSessionStatus === 'function') {
                 updateSessionStatus(employeeId, 'BREAK');
             }

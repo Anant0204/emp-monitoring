@@ -12,51 +12,8 @@ const stub = (rel, exports) => {
 const dotenv = require.resolve('dotenv');
 require.cache[dotenv] = { id: dotenv, filename: dotenv, loaded: true, exports: { config: () => ({}) } };
 
-// DB-START
-const rows = {};
-const table = (m) => (rows[m] ||= []);
-const REL = {
-    project: { assignments: ['projectAssignment', 'projectId'], tasks: ['task', 'projectId'], phases: ['phase', 'projectId'] },
-    projectTimeEntry: { employee: 'employee', project: 'project', phase: 'phase', task: 'task' },
-};
-const cmp = (v) => (v instanceof Date ? v.getTime() : v ?? null);
-const match = (model, row, where = {}) => Object.entries(where).every(([k, v]) => {
-    if (v === undefined) return true; // like Prisma
-    if (k === 'OR') return v.some((w) => match(model, row, w));
-    const rel = REL[model]?.[k];
-    if (Array.isArray(rel)) return table(rel[0]).some((r) => r[rel[1]] === row.id && match(rel[0], r, v.some));
-    if (rel) { const r = table(rel).find((x) => x.id === row[k + 'Id']); return !!r && match(rel, r, v); }
-    if (v && typeof v === 'object' && !(v instanceof Date)) {
-        return Object.entries(v).every(([op, x]) => ({ not: cmp(row[k]) !== cmp(x), gte: cmp(row[k]) >= cmp(x), lte: cmp(row[k]) <= cmp(x) })[op]);
-    }
-    return cmp(row[k]) === cmp(v);
-});
-const shape = (model, row, { include, select } = {}) => {
-    if (!row) return null;
-    const out = { ...row };
-    for (const [k, v] of Object.entries({ ...include, ...select })) {
-        const rel = REL[model]?.[k];
-        if (Array.isArray(rel)) out[k] = table(rel[0]).filter((r) => r[rel[1]] === row.id && match(rel[0], r, v.where));
-        else if (rel) out[k] = table(rel).find((x) => x.id === row[k + 'Id']) || null;
-    }
-    return select ? Object.fromEntries(Object.keys(select).map((k) => [k, out[k]])) : out;
-};
-let seq = 0;
-const model = (m) => ({
-    findMany: async (a = {}) => table(m).filter((r) => match(m, r, a.where)).map((r) => shape(m, r, a)),
-    findFirst: async (a = {}) => shape(m, table(m).find((r) => match(m, r, a.where)), a),
-    findUnique: async (a) => shape(m, table(m).find((r) => match(m, r, a.where)), a),
-    count: async (a = {}) => table(m).filter((r) => match(m, r, a.where)).length,
-    aggregate: async (a) => ({ _sum: { duration: table(m).filter((r) => match(m, r, a.where)).reduce((s, r) => s + r.duration, 0) || null } }),
-    create: async (a) => { const r = { id: `${m}-${++seq}`, createdAt: new Date(), ...a.data }; table(m).push(r); return shape(m, r, a); },
-    update: async (a) => { const r = table(m).find((x) => x.id === a.where.id); Object.assign(r, a.data); return shape(m, r, a); },
-    updateMany: async (a) => { table(m).filter((r) => match(m, r, a.where)).forEach((r) => Object.assign(r, a.data)); return {}; },
-    delete: async (a) => { const i = table(m).findIndex((r) => r.id === a.where.id); return table(m).splice(i, 1)[0]; },
-    deleteMany: async (a) => { rows[m] = table(m).filter((r) => !match(m, r, a.where)); return {}; },
-});
-const db = new Proxy({ $transaction: async (fn) => fn(db), $executeRawUnsafe: async () => 1 }, { get: (t, k) => (k in t || typeof k !== 'string' ? t[k] : model(k)) });
+const db = require('./helpers/memoryDb');
 stub('config/db.js', db);
-// DB-END
 stub('socket/server.js', { getIO: () => null });
 
 const { generateToken } = require(root + 'utils/jwt');

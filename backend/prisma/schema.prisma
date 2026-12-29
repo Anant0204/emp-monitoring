@@ -260,6 +260,13 @@ enum ProjectTimeSource {
   MANUAL
 }
 
+enum ProjectTimeStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
 // Time spent on a project. Timer, agent and hand-typed time are all saved here.
 model ProjectTimeEntry {
   id             String            @id @default(uuid())
@@ -279,6 +286,14 @@ model ProjectTimeEntry {
   description    String?           @db.Text
   billable       Boolean           @default(true)
   source         ProjectTimeSource
+  // DRAFT -> SUBMITTED -> APPROVED (locked) or REJECTED -> SUBMITTED again. Only an admin approves.
+  status         ProjectTimeStatus @default(DRAFT)
+  reviewedById   String?
+  reviewedAt     DateTime?
+  // Why it was rejected or opened again
+  reviewNote     String?           @db.Text
+  // The invoice that already bills this time (empty = not billed yet)
+  invoiceId      String?
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
   organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -286,12 +301,15 @@ model ProjectTimeEntry {
   project        Project?          @relation(fields: [projectId], references: [id], onDelete: Restrict)
   phase          Phase?            @relation(fields: [phaseId], references: [id], onDelete: Restrict)
   task           Task?             @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  invoice        Invoice?          @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, date])
   @@index([employeeId, date])
   @@index([projectId, date])
   @@index([phaseId])
   @@index([taskId])
+  @@index([invoiceId])
+  @@index([organizationId, status])
   @@map("project_time_entries")
 }
 
@@ -871,6 +889,7 @@ model Invoice {
   paymentRef     String?
   items          InvoiceItem[]
   timeLogs       ProjectTimeLog[]
+  timeEntries    ProjectTimeEntry[]
 
   @@index([organizationId], map: "invoices_organizationId_fkey")
   @@map("invoices")

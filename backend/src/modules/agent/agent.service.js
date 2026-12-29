@@ -4,6 +4,7 @@ const { uploadImageBuffer } = require('../../utils/imageStorage');
 const { HEARTBEAT_SECONDS } = require('../../utils/resolveAppActivity');
 const { resolveAppActivityForOrg } = require('../../utils/resolveAppActivityForOrg');
 const { onAgentPulse, processStaleAttendanceForEmployee } = require('../../utils/attendanceSession');
+const { recordAgentMinute } = require('../project-time/projectTime.recorder');
 const { upsertAppUsageLog } = require('../../utils/upsertAppUsageLog');
 
 /**
@@ -239,6 +240,8 @@ const logActivity = async (employeeId, data) => {
             }
         }
 
+        const chosenTaskId = validTaskIdForDb; // the job selected in the agent; below a task may only be guessed
+
         // Auto Project Mapping from Window Title & Agent Metadata (Regex Matching)
         let autoMappedProjectId = data.autoMappedProjectId || null;
         let autoMappedProjectName = data.autoMappedProjectName || null;
@@ -283,6 +286,13 @@ const logActivity = async (employeeId, data) => {
             } catch (projErr) {
                 console.error(`[AgentService:${employeeId}] Auto project mapping error:`, projErr.message);
             }
+        }
+
+        // Project time (used for approval and invoices): no idle, break or blocked-site time
+        if (finalActivityType === 'ACTIVE' && !isViolation && employee.status !== 'BREAK') {
+            await recordAgentMinute({
+                organizationId: employee.organizationId, employeeId, at: timestamp, taskId: chosenTaskId, projectId: autoMappedProjectId
+            }).catch((err) => console.error(`[AgentService:${employeeId}] Project time failed:`, err.message));
         }
 
         await prisma.activityLog.create({

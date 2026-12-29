@@ -29,4 +29,18 @@ const listSchema = z.object({
     projectId: optionalId,
 });
 
-module.exports = { entrySchema, machineEntrySchema, listSchema };
+const reason = z.string().trim().max(500, 'The reason is too long').optional().nullable().transform((v) => v || '');
+const hasReason = [(v) => v.length >= 3, 'Please write the reason (at least 3 characters)'];
+const employeeId = z.string({ required_error: 'Choose an employee' }).trim().min(1, 'Choose an employee');
+
+const submitSchema = z.object({ employeeId: optionalId, weekStart: dateKey });
+const reviewSchema = z.object({
+    employeeId,
+    weekStart: dateKey,
+    decision: z.enum(['APPROVED', 'REJECTED']),
+    minutes: z.number(),
+    reason,
+}).refine((v) => v.decision === 'APPROVED' || hasReason[0](v.reason), hasReason[1]);
+const reopenSchema = z.object({ employeeId, weekStart: dateKey, reason: reason.refine(...hasReason) });
+
+module.exports = { entrySchema, machineEntrySchema, listSchema, submitSchema, reviewSchema, reopenSchema };

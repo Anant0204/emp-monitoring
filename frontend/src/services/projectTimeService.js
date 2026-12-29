@@ -10,6 +10,14 @@ const projectTimeService = {
     create: (data) => apiClient.post('/project-time', data, { skipToast: true }).then(res => res.data),
     // Timer and agent time: only { phaseId, description, billable }
     update: (id, data) => apiClient.put(`/project-time/${id}`, data, { skipToast: true }).then(res => res.data),
+    // Weekly approval. weekStart = the Monday
+    submit: (data) => apiClient.post('/project-time/submit', data).then(res => res.data),
+    // Admin only: [{ key, weekStart, employee, entries, totalMinutes, billableMinutes }]
+    approvals: () => apiClient.get('/project-time/approvals').then(res => res.data),
+    // Admin only: { employeeId, weekStart, decision: 'APPROVED' | 'REJECTED', reason?, minutes }
+    review: (data) => apiClient.post('/project-time/review', data).then(res => res.data),
+    // Admin only: { employeeId, weekStart, reason }
+    reopen: (data) => apiClient.post('/project-time/reopen', data).then(res => res.data),
     remove: (id) => apiClient.delete(`/project-time/${id}`).then(res => res.data),
 };
 
