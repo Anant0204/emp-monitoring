@@ -23,6 +23,7 @@ const prisma = {
         findUnique: async ({ select }) => (select ? existing : full())
     },
     projectAssignment: { createMany: async () => {}, deleteMany: async () => {} },
+    $queryRaw: async () => [],
     $transaction: async (fn) => fn(prisma)
 };
 stub('config/db', prisma);

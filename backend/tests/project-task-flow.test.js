@@ -245,7 +245,8 @@ const check = (name, ok, extra) => { ok ? pass++ : fail++; console.log(ok ? 'PAS
     check('40. An edited task does not carry the project money', r.code === 200 && r.data.project.id === projectId && noMoney(r.data.project), r.data);
 
     const villa = (await call(admin, 'POST', '/projects', { name: 'Villa', billRate: 1500 })).data;
-    insert('projectTimeLog', { projectId: villa.id, employeeId: e1.id, duration: 40 * 3600, type: 'CLOCKED' });
+    const villaTask = insert('task', { name: 'Plan', projectId: villa.id, employeeId: e1.id, organizationId: 'org1' });
+    insert('taskTimeLog', { taskId: villaTask.id, employeeId: e1.id, isRunning: false, duration: 40 * 3600 });
     r = (await call(admin, 'GET', '/activity/timeline')).data.projectsSummary;
     const villaRow = r.projectsList.find((p) => p.id === villa.id);
     check('41. 40 hours at 1500 per hour = 60,000', villa.billRate === 1500 && /60,000/.test(villaRow.costFormatted), villaRow);

@@ -83,6 +83,7 @@ const db = {
         },
         delete: async ({ where }) => { templates = templates.filter((x) => x.id !== where.id); templatePhases = templatePhases.filter((p) => p.templateId !== where.id); return {}; },
     },
+    projectTimeEntry: { count: async () => 0 },
     phaseTemplatePhase: { deleteMany: async ({ where }) => { templatePhases = templatePhases.filter((p) => p.templateId !== where.templateId); return {}; } },
 };
 stub('config/db', db);

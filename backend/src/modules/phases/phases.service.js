@@ -136,6 +136,7 @@ const updatePhase = async (organizationId, id, data) => {
 /** The tasks of a deleted phase are kept: they go back to "No phase" */
 const deletePhase = async (organizationId, id) => {
     const existing = await loadPhase(organizationId, id);
+    if (await prisma.projectTimeEntry.count({ where: { phaseId: id } })) throw fail('Cannot delete a phase that has recorded time');
     await prisma.task.updateMany({ where: { phaseId: id }, data: { phaseId: null } });
     await prisma.phase.delete({ where: { id } });
     emit(organizationId, existing.projectId);

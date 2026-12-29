@@ -23,6 +23,7 @@ const prisma = {
     },
     employee: { findUnique: async () => ({ id: 'e1', status: 'ACTIVE', organizationId: 'o1' }) },
     attendance: { findFirst: async () => (db.attendance ? { id: 'a' } : null) },
+    projectTimeEntry: { count: async () => 0 },
     taskTimeLog: {
         findMany: async ({ where }) => db.logs.filter(l => match(l, where)),
         create: async ({ data }) => { const l = { id: 'l' + db.logs.length, duration: 0, ...data }; db.logs.push(l); return l; },
@@ -39,6 +40,7 @@ const prisma = {
         update: async ({ data }) => { db.updated = data; return {}; },
         findUnique: async () => ({ id: 'p1', name: 'P', organizationId: 'o1', assignments: [], tasks: [], timeLogs: [], _count: { tasks: 0 }, budget: 5 })
     },
+    $queryRaw: async () => (db.activity ? [{ ownerId: 't1', isManual: 0, seconds: db.activity }] : []),
     $transaction: async (fn) => fn(prisma),
     $executeRawUnsafe: async () => {}
 };
