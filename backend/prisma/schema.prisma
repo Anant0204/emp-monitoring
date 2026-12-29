@@ -15,12 +15,25 @@ model User {
   name       String?
   avatar     String?   @db.Text
   employeeId String?   @unique
+  // A password change stops every token made before this moment
+  tokensValidAfter DateTime?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
   employee   Employee? @relation(fields: [employeeId], references: [id])
   taskComments TaskComment[]
 
   @@map("users")
+}
+
+// A token that was logged out (one device). Rows can be deleted after expiresAt.
+model RevokedToken {
+  jti       String   @id @db.VarChar(64)
+  userId    String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+  @@map("revoked_tokens")
 }
 
 model Organization {

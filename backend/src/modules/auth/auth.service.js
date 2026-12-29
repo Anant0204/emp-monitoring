@@ -1,6 +1,7 @@
 const bcrypt = require('bcrypt');
 const prisma = require('../../config/db');
 const { generateToken } = require('../../utils/jwt');
+const tokenRevocation = require('../../utils/tokenRevocation');
 
 /**
  * Register a new user and employee
@@ -58,21 +59,14 @@ const register = async (userData) => {
 const login = async (email, password) => {
     const normalizedEmail = (email || '').trim().toLowerCase();
 
+    // Only the exact email signs in: no other address opens someone else's account
     const user = await prisma.user.findFirst({
-        where: {
-            OR: [
-                { email: normalizedEmail },
-                ...(normalizedEmail === 'demo@gmail.com' ? [{ email: 'demo1@gmail.com' }] : []),
-                ...(normalizedEmail === 'demo1@gmail.com' ? [{ email: 'demo@gmail.com' }] : []),
-                ...(normalizedEmail === 'employee@example.com' || normalizedEmail === 'employee@gmail.com' ? [{ email: 'demo1@gmail.com' }] : []),
-                ...(normalizedEmail === 'manager@gmail.com' ? [{ email: 'manager@example.com' }] : [])
-            ]
-        },
+        where: { email: normalizedEmail },
         include: { employee: true },
     });
 
     if (!user) {
-        console.warn(`[Auth] User not found for email: ${normalizedEmail}`);
+        console.warn('[Auth] Sign-in refused: unknown email');
         const err = new Error('Invalid email or password');
         err.statusCode = 401;
         throw err;
@@ -104,7 +98,7 @@ const login = async (email, password) => {
             status: 'Denied',
             metadata: { reason: 'Invalid password' }
         });
-        console.warn(`[Auth] Password mismatch for: ${normalizedEmail}`);
+        console.warn('[Auth] Sign-in refused: wrong password');
         const err = new Error('Invalid email or password');
         err.statusCode = 401;
         throw err;
@@ -378,7 +372,7 @@ const updateProfile = async (userId, data) => {
  * Change user password
  */
 const changePassword = async (userId, currentPassword, newPassword) => {
-    const user = await prisma.user.findUnique({ where: { id: userId } });
+    const user = await prisma.user.findUnique({ where: { id: userId }, include: { employee: true } });
     if (!user) throw new Error('User not found');
 
     const isMatch = await bcrypt.compare(currentPassword, user.password);
@@ -388,6 +382,16 @@ const changePassword = async (userId, currentPassword, newPassword) => {
     await prisma.user.update({
         where: { id: userId },
         data: { password: hashedPassword }
+    });
+
+    // Every token made before now stops working, on all devices. The person gets a new one for this device.
+    const moment = new Date();
+    await tokenRevocation.revokeAllBefore(userId, moment);
+    return generateToken({
+        userId: user.id,
+        role: user.role,
+        employeeId: user.employeeId,
+        organizationId: user.employee?.organizationId
     });
 };
 
