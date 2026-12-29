@@ -48,7 +48,7 @@ function Card({ label, value, tone }) {
 }
 
 /** Admin only: approved project time, what it bills, what it costs. */
-export function TimeCost() {
+export function TimeCost({ embedded = false }) {
     const [range, setRange] = useState({ from: '', to: '' }); // empty = this month so far (the server decides)
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -114,8 +114,10 @@ export function TimeCost() {
         <div className="space-y-5 pb-16">
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <h1 className="font-serif text-3xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight">Time & Cost</h1>
-                    <p className="text-xs font-medium text-[#777367] dark:text-[#B8B3A7] mt-1">Approved project time, what it bills and what it costs. Only approved time is counted.</p>
+                    {embedded
+                        ? <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">Time & Cost</h3>
+                        : <h1 className="font-serif text-3xl font-normal text-[#29291F] dark:text-[#F5F1E9] tracking-tight">Time & Cost</h1>}
+                    <p className={embedded ? 'text-xs text-slate-400 font-semibold tracking-tight' : 'text-xs font-medium text-[#777367] dark:text-[#B8B3A7] mt-1'}>Approved project time, what it bills and what it costs. Only approved time is counted.</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     <button className={btnCls} onClick={() => choose(monthRange(0))}>This month</button>

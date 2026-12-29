@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
     Bell,
     Calendar,
@@ -14,6 +14,7 @@ import {
     ChevronDown
 } from 'lucide-react';
 import { ProjectInsights } from '../components/projects/ProjectInsights';
+import { TimeCost } from './TimeCost';
 import { NewProjectModal } from '../components/NewProjectModal';
 import { ProjectDetailModal } from '../components/ProjectDetailModal';
 import { hours, usedTone } from '../components/projects/projectTimeStats';
@@ -42,7 +43,9 @@ export function Projects() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [projectSearch, setProjectSearch] = useState('');
     const [openAssignId, setOpenAssignId] = useState(null);
-    const [view, setView] = useState('projects'); // projects | enterprise
+    // Time & Cost tab is for admins only; the old /time-cost link opens it through ?view=time-cost
+    const [searchParams] = useSearchParams();
+    const [view, setView] = useState(() => (searchParams.get('view') === 'time-cost' && role === 'ADMIN' ? 'timecost' : 'projects')); // projects | enterprise | timecost
 
     useEffect(() => {
         if (!openAssignId) return;
@@ -104,7 +107,7 @@ export function Projects() {
 
             {/* Tabs */}
             <div className="inline-flex items-center gap-1 p-1 bg-[#EEE8DD] dark:bg-[#252B20] border border-[#D6CDBC] dark:border-[#384232] rounded-2xl">
-                {[['projects', 'Projects'], ['enterprise', 'Enterprise Projects']].map(([id, label]) => (
+                {[['projects', 'Projects'], ['enterprise', 'Enterprise Projects'], ...(role === 'ADMIN' ? [['timecost', 'Time & Cost']] : [])].map(([id, label]) => (
                     <button
                         key={id}
                         onClick={() => setView(id)}
@@ -401,6 +404,7 @@ export function Projects() {
             </>)}
 
             {view === 'enterprise' && <ProjectInsights />}
+            {view === 'timecost' && role === 'ADMIN' && <TimeCost embedded />}
 
             <NewProjectModal
                 isOpen={isModalOpen}

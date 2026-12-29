@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { DashboardLayout } from './layouts/DashboardLayout';
 import { Dashboard } from './pages/Dashboard';
 import { TimeAndAttendance } from './pages/TimeAndAttendance';
@@ -17,7 +17,6 @@ import { WorkloadDistribution } from './pages/reports/WorkloadDistribution';
 import { AppsWebsites } from './pages/reports/AppsWebsites';
 import { LocationInsights } from './pages/reports/LocationInsights';
 import { Payroll } from './pages/Payroll';
-import { TimeCost } from './pages/TimeCost';
 import { MyPayslip } from './pages/MyPayslip';
 import { Alerts } from './pages/Alerts';
 import { Notifications } from './pages/Notifications';
@@ -67,6 +66,12 @@ import { useAuthStore } from './store/authStore';
 
 import authService from './services/authService';
 import { ToastProvider } from './context/ToastContext';
+
+// Old /time-cost links open the Time & Cost tab inside Projects
+function TimeCostRedirect() {
+    const { rolePath } = useParams();
+    return <Navigate to={`/${rolePath}/projects?view=time-cost`} replace />;
+}
 
 function App() {
     const { isAuthenticated, role, setSession } = useAuthStore();
@@ -169,9 +174,10 @@ function App() {
                                                 <Payroll />
                                             </RoleRoute>
                                         } />
+                                        {/* Time & Cost now lives in the Projects page; old links land there */}
                                         <Route path="time-cost" element={
                                             <RoleRoute allowedRoles={['ADMIN']}>
-                                                <TimeCost />
+                                                <TimeCostRedirect />
                                             </RoleRoute>
                                         } />
                                         <Route path="my-payslip" element={
