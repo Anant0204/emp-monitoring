@@ -158,8 +158,6 @@ let agentState = {
     autoMappedProjectId: null,
     autoMappedProjectName: null,
     cachedProjects: [],
-    selectedProjectId: null, // project chosen by the person in the agent
-    selectedPhaseId: null,   // phase chosen by the person in the agent
     isTracking: false,
 };
 
@@ -266,8 +264,6 @@ try {
         if (savedConfig.agentToken) agentState.agentToken = savedConfig.agentToken;
         if (savedConfig.deviceId) agentState.deviceId = savedConfig.deviceId;
         if (savedConfig.status) agentState.status = savedConfig.status;
-        if (savedConfig.selectedProjectId) agentState.selectedProjectId = savedConfig.selectedProjectId;
-        if (savedConfig.selectedPhaseId) agentState.selectedPhaseId = savedConfig.selectedPhaseId;
         if (savedConfig.permissionsCompleted !== undefined) agentState.permissionsCompleted = savedConfig.permissionsCompleted;
         console.log(`[Desktop Agent] Restored session from AppData: Employee=${agentState.employeeId || 'None'}, Device=${agentState.deviceId || 'None'}, Status=${agentState.status}`);
     }
@@ -440,16 +436,6 @@ async function syncProjectsFromBackend() {
         if (res.data?.success && Array.isArray(res.data?.data)) {
             agentState.cachedProjects = res.data.data;
             console.log(`[AutoProject] Synchronized ${agentState.cachedProjects.length} active projects for regex auto-mapping.`);
-            // The project or phase chosen earlier may be gone, or no longer the person's own
-            const chosen = agentState.cachedProjects.find(p => p.id === agentState.selectedProjectId);
-            if (agentState.selectedProjectId && !chosen) {
-                agentState.selectedProjectId = null;
-                agentState.selectedPhaseId = null;
-                saveLocalConfig({ selectedProjectId: null, selectedPhaseId: null });
-            } else if (chosen && agentState.selectedPhaseId && !(chosen.phases || []).some(ph => ph.id === agentState.selectedPhaseId)) {
-                agentState.selectedPhaseId = null;
-                saveLocalConfig({ selectedPhaseId: null });
-            }
         }
     } catch (e) {
         // Fallback silently
@@ -574,9 +560,7 @@ async function sendHeartbeat() {
             deviceId: agentState.deviceId,
             taskId: agentState.activeTaskId || null, // Requirement 2 & 5
             autoMappedProjectId: agentState.autoMappedProjectId || null,
-            autoMappedProjectName: agentState.autoMappedProjectName || null,
-            selectedProjectId: agentState.selectedProjectId || null,
-            selectedPhaseId: agentState.selectedPhaseId || null
+            autoMappedProjectName: agentState.autoMappedProjectName || null
         };
 
         const headers = { 'Content-Type': 'application/json' };
@@ -604,9 +588,7 @@ async function sendActivityLog(dataPayload) {
                 ...dataPayload,
                 taskId: agentState.activeTaskId || null, // Attached to inner activity data
                 autoMappedProjectId: agentState.autoMappedProjectId || null,
-                autoMappedProjectName: agentState.autoMappedProjectName || null,
-                selectedProjectId: agentState.selectedProjectId || null,
-                selectedPhaseId: agentState.selectedPhaseId || null
+                autoMappedProjectName: agentState.autoMappedProjectName || null
             }
         };
 
@@ -1510,25 +1492,6 @@ ipcMain.handle('tray:toggle-visibility', () => {
         return mainWindow.isVisible();
     }
     return false;
-});
-
-// Project and phase chosen by the person (sent with every heartbeat and activity)
-ipcMain.handle('project:get-selection', () => ({
-    projects: (agentState.cachedProjects || []).map(p => ({ id: p.id, name: p.name, phases: Array.isArray(p.phases) ? p.phases : [] })),
-    selectedProjectId: agentState.selectedProjectId,
-    selectedPhaseId: agentState.selectedPhaseId
-}));
-
-ipcMain.handle('project:set-selection', (_event, selection) => {
-    const projectId = selection && typeof selection.projectId === 'string' ? selection.projectId : null;
-    const phaseId = selection && typeof selection.phaseId === 'string' ? selection.phaseId : null;
-    const project = (agentState.cachedProjects || []).find(p => p.id === projectId);
-    // Only a project from the synced list, and a phase that belongs to it
-    agentState.selectedProjectId = project ? project.id : null;
-    agentState.selectedPhaseId = project && (project.phases || []).some(ph => ph.id === phaseId) ? phaseId : null;
-    saveLocalConfig({ selectedProjectId: agentState.selectedProjectId, selectedPhaseId: agentState.selectedPhaseId });
-    console.log(`[Desktop Agent] Work selection: project=${agentState.selectedProjectId || 'None'}, phase=${agentState.selectedPhaseId || 'None'}`);
-    return { selectedProjectId: agentState.selectedProjectId, selectedPhaseId: agentState.selectedPhaseId };
 });
 
 // Auto Project & Windows Auto-Run IPC Handlers

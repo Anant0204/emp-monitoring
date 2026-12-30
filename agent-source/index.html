@@ -226,7 +226,7 @@
 
     <div class="container" id="success-view" style="display: none;">
         <h1 style="color: #10b981;">Agent Active</h1>
-        <p>Monitoring is active in the background. Minimizes to System Tray.</p>
+        <p>Your device is approved and monitoring is active in the background. Log in to the web dashboard with your email and password and start the task assigned to you. This window minimizes to the System Tray.</p>
         <div style="margin: 1.5rem 0; color: #10b981;">
             <svg style="width: 56px; height: 56px; margin: 0 auto;" fill="currentColor" viewBox="0 0 20 20">
                 <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
@@ -237,10 +237,6 @@
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
                 <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">ACTIVE PROJECT</span>
                 <span id="detected-project-badge" style="font-size: 0.75rem; color: #818cf8; font-weight: 600;">Auto-detecting...</span>
-            </div>
-            <div style="display: grid; gap: 0.4rem; margin-bottom: 0.75rem;">
-                <select id="sel-project" style="width: 100%; margin: 0; background: rgba(255,255,255,0.06); color: inherit; border: 1px solid rgba(255,255,255,0.12); border-radius: 0.5rem; padding: 0.4rem 0.5rem; font-size: 0.8rem;"><option value="" style="color:#000">Project: choose automatically</option></select>
-                <select id="sel-phase" style="width: 100%; margin: 0; background: rgba(255,255,255,0.06); color: inherit; border: 1px solid rgba(255,255,255,0.12); border-radius: 0.5rem; padding: 0.4rem 0.5rem; font-size: 0.8rem;" disabled><option value="">Phase</option></select>
             </div>
             <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: var(--text-muted); cursor: pointer; margin: 0; text-transform: none; letter-spacing: normal;">
                 <input type="checkbox" id="chk-autorun" style="width: auto; margin: 0;">
@@ -677,33 +673,6 @@
                 autorunChk.onchange = (e) => {
                     window.electronAPI.setStartupAutoRun(e.target.checked);
                 };
-            }
-            // Project and phase choice: the time of this person goes to the chosen phase
-            const projectSelect = document.getElementById('sel-project');
-            const phaseSelect = document.getElementById('sel-phase');
-            if (projectSelect && phaseSelect && window.electronAPI.getProjectSelection) {
-                let projects = [];
-                const option = (value, text) => { const o = document.createElement('option'); o.value = value; o.textContent = text; return o; };
-                const fillPhases = (phaseId) => {
-                    const project = projects.find(p => p.id === projectSelect.value);
-                    phaseSelect.replaceChildren(option('', project && project.phases.length ? 'Choose a phase' : 'No phases'));
-                    (project ? project.phases : []).forEach(ph => phaseSelect.appendChild(option(ph.id, ph.name)));
-                    phaseSelect.disabled = !project || !project.phases.length;
-                    phaseSelect.value = phaseId || '';
-                };
-                const fillProjects = (selection) => {
-                    projects = selection.projects || [];
-                    projectSelect.replaceChildren(option('', 'Project: choose automatically'));
-                    projects.forEach(p => projectSelect.appendChild(option(p.id, p.name)));
-                    projectSelect.value = selection.selectedProjectId || '';
-                    fillPhases(selection.selectedPhaseId);
-                };
-                const save = () => window.electronAPI.setProjectSelection({ projectId: projectSelect.value || null, phaseId: phaseSelect.value || null });
-                projectSelect.onchange = () => { fillPhases(''); save(); };
-                phaseSelect.onchange = save;
-                const load = () => window.electronAPI.getProjectSelection().then(fillProjects).catch(() => {});
-                load();
-                setInterval(() => { if (document.activeElement !== projectSelect && document.activeElement !== phaseSelect) load(); }, 60 * 1000); // the list is synced every 5 minutes
             }
             if (window.electronAPI.getAutoProject) {
                 window.electronAPI.getAutoProject().then(proj => {
