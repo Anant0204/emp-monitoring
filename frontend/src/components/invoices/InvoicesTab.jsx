@@ -151,7 +151,7 @@ const CreateFromTimeModal = ({ onClose, onDone }) => {
                     <div><label className={label}>To</label><input type="date" className={input} value={form.periodEnd} onChange={(e) => set({ periodEnd: e.target.value })} /></div>
                 </div>
 
-                {!form.projectId && <p className="text-xs text-[#777367]">Choose a project and a period. Only <b>approved</b> and <b>billable</b> project time is billed (Time &amp; Attendance, Project Time).</p>}
+                {!form.projectId && <p className="text-xs text-[#777367]">Choose a project and a period. Only <b>approved</b> and <b>billable</b> project time is billed (Projects, Project Time).</p>}
                 {error && <p className="text-xs font-semibold text-rose-600">{error}</p>}
                 {loading && <p className="text-xs text-[#777367] flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> Loading approved time...</p>}
 

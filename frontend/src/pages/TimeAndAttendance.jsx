@@ -36,7 +36,6 @@ import { createPortal } from 'react-dom';
 import { useAuthStore } from '../store/authStore';
 import { toast } from '../utils/toastManager';
 import { WeeklyTimesheetsView } from '../components/timesheets/WeeklyTimesheetsView';
-import { ProjectTimeView } from '../components/timesheets/ProjectTimeView';
 import { ApprovalsQueueView } from '../components/timesheets/ApprovalsQueueView';
 import { MonthlyAttendanceView } from '../components/attendance/MonthlyAttendanceView';
 import { HolidayCalendarView } from '../components/attendance/HolidayCalendarView';
@@ -269,7 +268,6 @@ export function TimeAndAttendance() {
                         'Monthly Attendance',
                         ...(role === 'ADMIN' || role === 'MANAGER' ? ['Timesheets'] : []),
                         ...(role === 'EMPLOYEE' ? ['My Timesheet'] : []),
-                        'Project Time',
                         'Leave Management',
                         'Holiday Calendar'
                     ].map(tab => (
@@ -334,11 +332,6 @@ export function TimeAndAttendance() {
                         ? <ApprovalsQueueView />
                         : <WeeklyTimesheetsView employees={employees} />}
                 </div>
-            )}
-
-            {/* Project Time: which project and phase the time was spent on */}
-            {activeTab === 'Project Time' && (
-                <ProjectTimeView employees={employees} />
             )}
 
             {/* Leave Management: apply, approve or reject */}
