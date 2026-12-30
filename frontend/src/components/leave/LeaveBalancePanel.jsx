@@ -360,11 +360,18 @@ function LeavePolicyModal({ employees, onClose, onChanged }) {
         if (e.daysPerYear === '' || Number.isNaN(days) || days < 0) { toast.error('Enter the days per year'); return; }
         run(() => leaveBalanceService.saveQuota({ employeeId: q.employeeId, leaveType: q.leaveType, daysPerYear: days, carryForward: e.carryForward }), 'Quota saved');
     };
-    const addSeparate = (employeeId) => {
+    // The type shown in the dropdown is the one saved (the list only holds types that are not set yet)
+    const pickType = (available) => (available.includes(newSeparate.leaveType) ? newSeparate.leaveType : available[0]);
+    const addSeparate = (employeeId, available) => {
+        const leaveType = pickType(available);
         const days = Number(newSeparate.daysPerYear);
+        if (!leaveType) return;
         if (newSeparate.daysPerYear === '' || Number.isNaN(days) || days < 0) { toast.error('Enter the days per year'); return; }
         if (employeeId === '') { toast.error('Choose an employee'); return; }
-        run(() => leaveBalanceService.saveQuota({ employeeId: employeeId || null, leaveType: newSeparate.leaveType, daysPerYear: days, carryForward: true }), 'Quota saved');
+        run(async () => {
+            await leaveBalanceService.saveQuota({ employeeId: employeeId || null, leaveType, daysPerYear: days, carryForward: true });
+            setNewSeparate((p) => ({ ...p, daysPerYear: '' }));
+        }, `${leaveType} saved`);
     };
 
     const separateRow = (q, label) => {
@@ -389,6 +396,8 @@ function LeavePolicyModal({ employees, onClose, onChanged }) {
     };
 
     const defaultSeparate = defaults.filter((q) => SEPARATE_TYPES.includes(q.leaveType));
+    const defaultFree = SEPARATE_TYPES.filter((t) => !defaultSeparate.some((q) => q.leaveType === t));
+    const ownFree = SEPARATE_TYPES.filter((t) => !ownRows.some((q) => q.leaveType === t));
     const section = 'text-[11px] font-bold uppercase tracking-wider text-[#29291F] dark:text-[#F5F1E9]';
 
     return createPortal(
@@ -421,17 +430,20 @@ function LeavePolicyModal({ employees, onClose, onChanged }) {
                             <div className={section}>Maternity &amp; Paternity (separate, given in full)</div>
                             {defaultSeparate.length === 0 && <div className="text-[11px] text-[#777367]">Not set yet.</div>}
                             {defaultSeparate.map((q) => separateRow(q, q.leaveType))}
-                            <div className="flex items-center gap-2 flex-wrap pt-1">
-                                <select
-                                    value={newSeparate.employeeId === '' && newSeparate.leaveType ? newSeparate.leaveType : newSeparate.leaveType}
-                                    onChange={(e) => setNewSeparate((p) => ({ ...p, leaveType: e.target.value }))}
-                                    className={cn(inputCls, 'w-40')}
-                                >
-                                    {SEPARATE_TYPES.filter((t) => !defaultSeparate.some((q) => q.leaveType === t)).map((t) => <option key={t} value={t}>{t}</option>)}
-                                </select>
-                                <input type="number" min="0" step="1" placeholder="Days" value={newSeparate.daysPerYear} onChange={(e) => setNewSeparate((p) => ({ ...p, daysPerYear: e.target.value }))} className={cn(inputCls, 'w-20')} />
-                                <button type="button" disabled={busy} onClick={() => addSeparate(null)} className="h-8 px-3 rounded-xl border border-[#B9955B] text-[#B9955B] text-[11px] font-bold cursor-pointer disabled:opacity-60">Add</button>
-                            </div>
+                            {defaultFree.length > 0 && (
+                                <div className="flex items-center gap-2 flex-wrap pt-1">
+                                    <select
+                                        value={pickType(defaultFree)}
+                                        onChange={(e) => setNewSeparate((p) => ({ ...p, leaveType: e.target.value }))}
+                                        className={cn(inputCls, 'w-40')}
+                                    >
+                                        {defaultFree.map((t) => <option key={t} value={t}>{t}</option>)}
+                                    </select>
+                                    <input type="number" min="0" step="1" placeholder="Days" value={newSeparate.daysPerYear} onChange={(e) => setNewSeparate((p) => ({ ...p, daysPerYear: e.target.value }))} className={cn(inputCls, 'w-20')} />
+                                    <button type="button" disabled={busy} onClick={() => addSeparate(null, defaultFree)} className="h-8 px-3 rounded-xl border border-[#B9955B] text-[#B9955B] text-[11px] font-bold cursor-pointer disabled:opacity-60">Add</button>
+                                </div>
+                            )}
+                            <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7]">Maternity goes to female employees and Paternity to male employees. Set the gender on the Employees page.</p>
                         </div>
 
                         <div className="space-y-3 border-t border-[#E5DED2] dark:border-[#384232] pt-4">
@@ -468,13 +480,13 @@ function LeavePolicyModal({ employees, onClose, onChanged }) {
                                     {ownSeparate.map((q) => separateRow(q, `${q.employeeName || 'Employee'} · ${q.leaveType}`))}
                                 </div>
                             )}
-                            {ownEmployee && (
+                            {ownEmployee && ownFree.length > 0 && (
                                 <div className="flex items-center gap-2 flex-wrap pt-1">
-                                    <select value={newSeparate.leaveType} onChange={(e) => setNewSeparate((p) => ({ ...p, leaveType: e.target.value }))} className={cn(inputCls, 'w-40')}>
-                                        {SEPARATE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                                    <select value={pickType(ownFree)} onChange={(e) => setNewSeparate((p) => ({ ...p, leaveType: e.target.value }))} className={cn(inputCls, 'w-40')}>
+                                        {ownFree.map((t) => <option key={t} value={t}>{t}</option>)}
                                     </select>
                                     <input type="number" min="0" step="1" placeholder="Days" value={newSeparate.daysPerYear} onChange={(e) => setNewSeparate((p) => ({ ...p, daysPerYear: e.target.value }))} className={cn(inputCls, 'w-20')} />
-                                    <button type="button" disabled={busy} onClick={() => addSeparate(ownEmployee)} className="h-8 px-3 rounded-xl border border-[#B9955B] text-[#B9955B] text-[11px] font-bold cursor-pointer disabled:opacity-60">Add own Maternity / Paternity</button>
+                                    <button type="button" disabled={busy} onClick={() => addSeparate(ownEmployee, ownFree)} className="h-8 px-3 rounded-xl border border-[#B9955B] text-[#B9955B] text-[11px] font-bold cursor-pointer disabled:opacity-60">Add own Maternity / Paternity</button>
                                 </div>
                             )}
                         </div>

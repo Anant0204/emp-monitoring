@@ -1063,6 +1063,68 @@ function stopMonitoringLoops() {
     console.log('[Desktop Agent] Monitoring loops stopped.');
 }
 
+/**
+ * Waiting for the admin: ask the server every 10 seconds whether this device was approved.
+ * As soon as it is, start tracking and tell the window, so nobody has to sign in again.
+ */
+let approvalPollTimer = null;
+
+function tellWindow(status) {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('status-updated', status);
+}
+
+async function checkApprovalOnce() {
+    if (!axios || !agentState.agentToken || !agentState.deviceId || agentState.status === 'active') {
+        if (agentState.status === 'active') stopApprovalPolling();
+        return;
+    }
+    try {
+        const res = await axios.get(`${API_URL}/api/agent/check-device/${encodeURIComponent(agentState.deviceId)}`, {
+            headers: { 'Authorization': `Bearer ${agentState.agentToken}` },
+            timeout: 8000
+        });
+        const status = res.data?.data?.status;
+        if (res.data?.data?.token) agentState.agentToken = res.data.data.token;
+
+        if (status === 'active') {
+            agentState.status = 'active';
+            saveLocalConfig({ status: 'active', agentToken: agentState.agentToken });
+            stopApprovalPolling();
+            console.log('[Desktop Agent] Approved by the administrator.');
+            if (agentState.permissionsCompleted) {
+                setStartupAutoRun(true);
+                startMonitoringLoops();
+            }
+            tellWindow('approved');
+        } else if (status === 'rejected') {
+            agentState.status = 'rejected';
+            saveLocalConfig({ status: 'rejected' });
+            stopApprovalPolling();
+            tellWindow('rejected');
+        }
+    } catch (err) {
+        // A refused token means the admin rejected this device; anything else (offline, server busy) is tried again in 10 seconds
+        if (err.response?.status === 401) {
+            agentState.status = 'rejected';
+            saveLocalConfig({ status: 'rejected' });
+            stopApprovalPolling();
+            tellWindow('rejected');
+        }
+    }
+}
+
+function stopApprovalPolling() {
+    if (approvalPollTimer) clearInterval(approvalPollTimer);
+    approvalPollTimer = null;
+}
+
+function startApprovalPolling() {
+    if (approvalPollTimer || agentState.status === 'active') return;
+    if (!agentState.agentToken || !agentState.employeeId) return;
+    approvalPollTimer = setInterval(checkApprovalOnce, 10 * 1000);
+    checkApprovalOnce();
+}
+
 // ─── Agent Registration & IPC System Info Handlers ────────────────────────────
 ipcMain.handle('agent:get-system-info', () => {
     return {
@@ -1101,6 +1163,8 @@ ipcMain.handle('agent:register', async (_event, credentials) => {
 
             if (agentState.status === 'active') {
                 startMonitoringLoops();
+            } else {
+                startApprovalPolling();
             }
             return { success: true, agent: res.data.data.agent };
         }
@@ -1353,6 +1417,7 @@ app.whenReady().then(() => {
     renewAgentToken();
     setInterval(renewAgentToken, 12 * 60 * 60 * 1000);
     syncProjectsFromBackend();
+    startApprovalPolling(); // only does something while the device is waiting for approval
 
     app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) {
@@ -1553,6 +1618,8 @@ ipcMain.handle('complete-setup', async (_event, data) => {
             console.log(`[AgentSetup] Registration succeeded for: ${agentState.employeeId}. Status: ${agentState.status}`);
             if (agentState.status === 'active') {
                 setStartupAutoRun(true);
+            } else {
+                startApprovalPolling();
             }
             return { success: true, agent: res.data.data.agent };
         }
