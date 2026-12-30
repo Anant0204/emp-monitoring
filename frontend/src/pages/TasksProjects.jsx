@@ -27,6 +27,7 @@ import { useRealTime } from '../hooks/RealTimeContext';
 import { formatDuration, formatFriendlyDuration, useTaskStore } from '../store/taskStore';
 import { TaskDetailModal } from '../components/tasks/TaskDetailModal';
 import { AssignTaskModal } from '../components/tasks/AssignTaskModal';
+import { MarkDoneModal } from '../components/tasks/MarkDoneModal';
 import { useFilterStore } from '../store/filterStore';
 import { useAuthStore } from '../store/authStore';
 
@@ -524,6 +525,8 @@ const KPICard = ({ title, value, subValue, trend, icon: Icon, color, delay }) =>
 );
 
 const KanbanColumn = ({ title, tasks, status, color, onAdd, updateTaskStatus, onEdit, onDelete, startTask, stopTask, timer, role, taskDurations = {}, draggedTask, dragOverColumn, onDragStartTask, onDragEndTask, onDragOverColumn, onDragLeaveColumn, onDropTask, onOpenDetails }) => {
+    const { markTaskDone } = useRealTime();
+    const [doneTask, setDoneTask] = useState(null);
     const isAdmin = role?.toUpperCase() === 'ADMIN';
     const isDropTarget = isAdmin && dragOverColumn === status && draggedTask && draggedTask.sourceStatus !== status;
 
@@ -629,6 +632,14 @@ const KanbanColumn = ({ title, tasks, status, color, onAdd, updateTaskStatus, on
                     const canDelete = canManageTasks;
                     // Employees move their own task forward, up to Quality Assurance
                     const canMove = canManageTasks || (role?.toUpperCase() === 'EMPLOYEE' && (status === 'BACKLOG' || status === 'IN_OPERATIONS'));
+
+                    // Employee confirms the work is finished (only in Quality Assurance, only once)
+                    const isDone = status === 'QUALITY_ASSURANCE' && !!task.doneAt;
+                    const canMarkDone = role?.toUpperCase() === 'EMPLOYEE' && status === 'QUALITY_ASSURANCE' && !task.doneAt;
+                    const handleMarkDone = (e) => {
+                        e.stopPropagation();
+                        setDoneTask(task);
+                    };
 
                     const handleAdvanceStage = async (e) => {
                         e.stopPropagation();
@@ -853,8 +864,27 @@ const KanbanColumn = ({ title, tasks, status, color, onAdd, updateTaskStatus, on
                                             <CheckSquare size={11} strokeWidth={2.5} />
                                             <span className="text-[9px] font-bold uppercase tracking-wider">Done</span>
                                         </div>
+                                    ) : isDone ? (
+                                        <div
+                                            className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900"
+                                            title="Marked done. Waiting for admin review."
+                                        >
+                                            <CheckSquare size={11} strokeWidth={2.5} />
+                                            <span className="text-[9px] font-bold uppercase tracking-wider">Done · In review</span>
+                                        </div>
                                     ) : role === 'EMPLOYEE' && (
-                                        timer.isRunning && timer.currentTask === task.id ? (
+                                        <>
+                                        {canMarkDone && (
+                                            <button
+                                                onClick={handleMarkDone}
+                                                title="Mark this task as done"
+                                                className="h-6 px-2 rounded bg-emerald-600 text-white text-[9px] font-black uppercase tracking-wider flex items-center gap-1 hover:bg-emerald-700 transition-all cursor-pointer shrink-0"
+                                            >
+                                                <CheckSquare size={10} strokeWidth={2.5} />
+                                                <span>Mark Done</span>
+                                            </button>
+                                        )}
+                                        {timer.isRunning && timer.currentTask === task.id ? (
                                             <button 
                                                 onClick={async (e) => { 
                                                     e.stopPropagation(); 
@@ -880,7 +910,8 @@ const KanbanColumn = ({ title, tasks, status, color, onAdd, updateTaskStatus, on
                                             >
                                                 <Play size={9} fill="currentColor" className="ml-0.5" />
                                             </button>
-                                        )
+                                        )}
+                                        </>
                                     )}
                                 </div>
                             </div>
@@ -897,6 +928,12 @@ const KanbanColumn = ({ title, tasks, status, color, onAdd, updateTaskStatus, on
                     </div>
                 )}
             </div>
+            <MarkDoneModal
+                task={doneTask}
+                timeSpent={doneTask ? (taskDurations?.[doneTask.id] ? formatFriendlyDuration(taskDurations[doneTask.id]) : doneTask.timeSpent) : ''}
+                onClose={() => setDoneTask(null)}
+                onConfirm={(t) => markTaskDone(t.id)}
+            />
         </div >
     );
 };

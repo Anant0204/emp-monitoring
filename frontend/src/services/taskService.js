@@ -14,6 +14,7 @@ const taskService = {
     setSubtaskDone: (id, subtaskId, isDone) => apiClient.patch(`/tasks/${id}/subtasks/${subtaskId}`, { isDone }).then(res => res.data),
     deleteSubtask: (id, subtaskId) => apiClient.delete(`/tasks/${id}/subtasks/${subtaskId}`).then(res => res.data),
     addComment: (id, message) => apiClient.post(`/tasks/${id}/comments`, { message }).then(res => res.data),
+    markDone: (id) => apiClient.post(`/tasks/${id}/mark-done`, {}).then(res => res.data),
     review: (id, decision, message) => apiClient.post(`/tasks/${id}/review`, { decision, message }).then(res => res.data),
     deleteTask: (id) => apiClient.delete(`/tasks/${id}`).then(res => res.data),
     getCycleTimeAnalytics: (params = {}) => apiClient.get('/tasks/analytics/cycle-time', { params }).then(res => res.data),

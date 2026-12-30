@@ -452,6 +452,7 @@ export function RealTimeProvider({ children }) {
                             projectId: task.projectId,
                             phaseId: task.phaseId || null,
                             phaseName: task.phase?.name || '',
+                            doneAt: task.completedAt || null,
                             priority: task.priority || 'Medium',
                             assignee: task.employee ? task.employee.fullName : 'Unassigned',
                             assigneeId: task.employeeId,
@@ -1521,6 +1522,8 @@ export function RealTimeProvider({ children }) {
                 employees: updatedEmployees,
                 tasks: prev.tasks.map(t => t.id === taskId ? {
                     ...t,
+                    // Sent back to work: an earlier "Mark Done" no longer counts
+                    doneAt: displayStatus === 'Backlog' || displayStatus === 'In Operations' ? null : t.doneAt,
                     status: displayStatus,
                     progress: progress ?? (displayStatus === 'Finalized' ? 100 : (displayStatus === 'Quality Assurance' ? 80 : (displayStatus === 'In Operations' ? 40 : 0)))
                 } : t)
@@ -1561,6 +1564,27 @@ export function RealTimeProvider({ children }) {
                 }));
             }
             addNotification('Failed to update task status. Reverted change.', 'error');
+        }
+    }, [addNotification]);
+
+    // Employee confirms the work in Quality Assurance is finished; the admin gets a notification from the server
+    const markTaskDone = useCallback(async (taskId) => {
+        try {
+            const timerState = useTaskStore.getState();
+            const res = await taskService.markDone(taskId);
+            if (res.success) {
+                if (timerState.isRunning && timerState.activeTask?.id === taskId) {
+                    await timerState.stopTask();
+                }
+                setState(prev => ({
+                    ...prev,
+                    tasks: prev.tasks.map(t => t.id === taskId ? { ...t, doneAt: new Date().toISOString() } : t)
+                }));
+                addNotification('Task marked done. Your admin has been notified.', 'success');
+            }
+        } catch (error) {
+            console.error('Failed to mark task done:', error);
+            // Error is handled by apiClient global toast
         }
     }, [addNotification]);
 
@@ -2190,7 +2214,7 @@ export function RealTimeProvider({ children }) {
             startTime: taskTimer.startTime
         },
         addTimeEntry, updateTimeEntry, deleteTimeEntry,
-        addTask, updateTaskStatus, deleteTask, updateTask,
+        addTask, updateTaskStatus, markTaskDone, deleteTask, updateTask,
         addProject,
         addGoal, deleteGoal, updateGoal,
         deleteScreenshot,
@@ -2223,7 +2247,7 @@ export function RealTimeProvider({ children }) {
         toggleTimer, startTimer, stopTimer, pauseTimer,
         startTask, stopTask, taskTimer,
         addTimeEntry, updateTimeEntry, deleteTimeEntry,
-        addTask, updateTaskStatus, deleteTask, updateTask,
+        addTask, updateTaskStatus, markTaskDone, deleteTask, updateTask,
         addProject, addGoal, deleteGoal, updateGoal, deleteScreenshot, addGeofence, toggleGeofence,
         addLeaveRequest, updateLeaveStatus, deleteLeaveRequest,
         dismissAlert, dismissAllAlerts, updateComplianceSetting,

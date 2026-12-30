@@ -32,6 +32,7 @@ const { notifyAgentPending, notifyAgentDecision, notifyIdleAlert } = require(roo
     const n = await notifyAgentPending({ organizationId: 'o1', agentId: 'a1', employeeId: 'e1', employeeName: 'Emily' });
     check('pending creates a row', rows.length === 1 && n.title === 'New agent waiting for approval');
     check('pending is not targeted at the employee', n.targetUserId === undefined || n.targetUserId === null);
+    check('pending is marked staff-only', JSON.parse(n.metadata).audience === 'staff');
     check('pending metadata has employeeId for manager scope', JSON.parse(n.metadata).employeeId === 'e1');
     check('pending pushed to managers live', emitted.length === 1 && emitted[0].ev === 'notification:new' && emitted[0].org === 'o1');
     check('pending links to agents page', n.link === '/admin/agents');
@@ -49,10 +50,10 @@ const { notifyAgentPending, notifyAgentDecision, notifyIdleAlert } = require(roo
     const none = await notifyAgentDecision({ organizationId: 'o1', employeeId: 'e1', status: 'pending' });
     check('pending status makes no decision row', none === null);
 
-    const idle = await notifyIdleAlert({ organizationId: 'o1', employeeId: 'e1', message: 'Employee Emily has been inactive for 5 minutes.', alertId: 'al1' });
-    check('idle row saved with message', idle.description.includes('inactive for 5') && idle.type === 'warning' && idle.link === '/alerts');
-    check('idle row carries alertId', JSON.parse(idle.metadata).alertId === 'al1');
-    check('idle pushed to managers', emitted.filter(e => e.data.id === idle.id).length === 1);
+    const idle = await notifyIdleAlert({ organizationId: 'o1', employeeId: 'e1', message: 'You have been inactive for 5 minutes.', alertId: 'al1' });
+    check('idle row is addressed to the idle employee', idle.targetUserId === 'e1' && idle.description.includes('inactive for 5') && idle.type === 'warning');
+    check('idle row is marked idle (hidden from admin/manager)', JSON.parse(idle.metadata).event === 'idle' && JSON.parse(idle.metadata).alertId === 'al1');
+    check('idle pushed to that employee only', roomEmits.some(r => r.room === 'employee_e1' && r.data.id === idle.id) && !emitted.some(e => e.data.id === idle.id));
 
     failCreate = true;
     const before = rows.length;
