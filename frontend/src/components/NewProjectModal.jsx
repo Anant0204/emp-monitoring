@@ -312,6 +312,7 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
                                             className="w-full h-8 bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-lg pl-6 pr-2.5 text-xs font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none transition-all focus:border-[#B9955B]"
                                         />
                                     </div>
+                                    <p className="text-[10px] text-[#777367]">What the client pays for one hour. Billed value = billable hours x this rate (not per day).</p>
                                 </div>
                                 <div className="space-y-1">
                                     <label className="text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] block">

@@ -245,7 +245,7 @@ const day = (key) => new Date(`${key}T00:00:00Z`);
     check('override FULL: a short day counts as a full day', resolveDay({ minutes: 100, override: 'FULL' }).status === 'FULL');
     check('override HALF: a long day counts as a half day', resolveDay({ minutes: 600, override: 'HALF' }).status === 'HALF');
     check('override ABSENT: a worked day counts as absent', resolveDay({ minutes: 600, override: 'ABSENT' }).value === 0);
-    check('no override: the hours decide', resolveDay({ minutes: 600 }).status === 'FULL' && resolveDay({ minutes: 30 }).status === 'ABSENT');
+    check('no override: the hours decide', resolveDay({ minutes: 600 }).status === 'FULL' && resolveDay({ minutes: 0 }).status === 'ABSENT');
     check('a holiday still wins over an override', resolveDay({ minutes: 0, override: 'ABSENT', holiday: 'PAID' }).status === 'HOLIDAY');
     const week = buildDailyBreakdown([{ id: 'x', clockIn: new Date(`${MON}T09:00:00Z`), clockOut: new Date(`${MON}T10:00:00Z`), date: day(MON), statusOverride: 'FULL' }], [], [], MON, Date.now(), 0);
     check('the week breakdown carries the override of its day', week[0].override === 'FULL' && week[1].override === undefined, week[0]);

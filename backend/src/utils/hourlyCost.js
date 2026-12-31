@@ -1,5 +1,5 @@
 const prisma = require('../config/db');
-const { cleanRules } = require('./dayPay');
+const { cleanRules, dayRateOf } = require('./dayPay');
 const { effectiveStructure } = require('./monthlyPay');
 const { monthlyGrossOf, workingDaysInMonth } = require('./salaryCalc');
 
@@ -10,10 +10,10 @@ const { monthlyGrossOf, workingDaysInMonth } = require('./salaryCalc');
  */
 const hourlyCostOf = async (organizationId, employeeId, dayKey) => {
     const [employee, org] = await Promise.all([
-        prisma.employee.findUnique({ where: { id: employeeId }, select: { dailyRate: true, payRateType: true } }),
+        prisma.employee.findUnique({ where: { id: employeeId }, select: { dailyRate: true, hourlyRate: true, payRateType: true } }),
         prisma.organization.findUnique({ where: { id: organizationId }, select: { workDays: true, payrollSetting: { select: { fullDayMinutes: true } } } }),
     ]);
-    let dayPay = employee?.dailyRate || 0;
+    let dayPay = dayRateOf(employee, org?.payrollSetting);
     if (employee?.payRateType === 'MONTHLY') {
         const structures = await prisma.salaryStructure.findMany({
             where: { organizationId, employeeId, effectiveFrom: { lte: new Date(`${dayKey}T00:00:00Z`) } },

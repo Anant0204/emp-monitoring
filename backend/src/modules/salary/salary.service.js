@@ -63,7 +63,7 @@ const shapeStructure = (row) => ({
 const findPerson = async (organizationId, employeeId) => {
     const person = await prisma.employee.findFirst({
         where: { id: employeeId, organizationId },
-        select: { id: true, fullName: true, role: true, payRateType: true, dailyRate: true, status: true }
+        select: { id: true, fullName: true, role: true, payRateType: true, dailyRate: true, hourlyRate: true, status: true }
     });
     if (!person) throw fail('Employee not found', 404);
     if (person.role === 'ADMIN') throw fail('Salary is set for employees and managers only', 400);
@@ -110,6 +110,7 @@ const salaryService = {
             employee: { id: person.id, fullName: person.fullName, role: person.role },
             payRateType: person.payRateType || 'DAILY',
             dailyRate: person.dailyRate,
+            hourlyRate: person.hourlyRate,
             currency: await getOrgCurrency(organizationId),
             current,
             upcoming: history.filter(h => h.effectiveFrom > today),

@@ -41,6 +41,7 @@ import { AddEmployeeModal } from '../components/AddEmployeeModal';
 import { QuickAddDepartment } from '../components/QuickAddDepartment';
 import { ClockTimePicker, addMinutes24 } from '../components/attendance/ClockTimePicker';
 import { useToast } from '../context/ToastContext';
+import salaryService from '../services/salaryService';
 import { subscribeStaffStatus } from '../utils/staffSync';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -301,8 +302,16 @@ const PrivacyControlsPanel = ({ isExpanded, toggleExpand }) => {
 
 {/* MergeEmployeesModal removed */}
 
+// The hourly rate shown for a person: the saved hourly rate, or an old daily rate / the hours of a full day
+const hourlyOf = (employee, fullDayHours) => {
+    const day = Number(employee?.dailyRate) || 0;
+    if (day > 0) return Math.round((day / fullDayHours) * 100) / 100;
+    return Number(employee?.hourlyRate) || 0;
+};
+
 const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
     const toast = useToast();
+    const initialHourly = useRef(0);
     const { teams, fetchTeams } = useTeamStore();
     const { role, user } = useAuthStore();
     const isAdmin = (role || user?.role || '').toUpperCase() === 'ADMIN'; // pay and team are changed by an admin only
@@ -319,7 +328,7 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
         workMode: 'Remote',
         workZoneId: '',
         location: '',
-        dailyRate: 0,
+        hourlyRate: 0,
         status: '',
         password: '',
         shiftStartTime: '',
@@ -363,14 +372,26 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
                 workMode: resolvedWorkMode,
                 workZoneId: employee.workZoneId || '',
                 location: initialLocation,
-                dailyRate: employee.dailyRate || 0,
+                hourlyRate: hourlyOf(employee, 8),
                 status: normalizedStatus,
                 password: '',
                 shiftStartTime: employee.shiftStartTime || '',
                 shiftEndTime: employee.shiftEndTime || ''
             });
+            // Hourly rate: an old daily rate is divided by the hours of a full day (Payroll Rules, 8 until they are loaded)
+            initialHourly.current = hourlyOf(employee, 8);
+            if (isAdmin) {
+                let alive = true;
+                salaryService.getRules().then((rules) => {
+                    if (!alive) return;
+                    const hourly = hourlyOf(employee, (Number(rules?.fullDayMinutes) || 480) / 60);
+                    initialHourly.current = hourly;
+                    setFormData((current) => ({ ...current, hourlyRate: hourly }));
+                }).catch(() => {});
+                return () => { alive = false; };
+            }
         }
-    }, [employee, isOpen]);
+    }, [employee, isOpen, isAdmin]);
 
     const generatePassword = () => {
         const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
@@ -409,8 +430,14 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
             delete submitData.password;
         }
 
-        // Ensure dailyRate is a valid number
-        submitData.dailyRate = isNaN(submitData.dailyRate) ? 0 : submitData.dailyRate;
+        // Pay is per hour. The rate is sent only when it was changed (an old daily rate stays as it is otherwise)
+        const newHourly = Number(submitData.hourlyRate);
+        delete submitData.hourlyRate;
+        delete submitData.dailyRate;
+        if (isAdmin && Number.isFinite(newHourly) && newHourly >= 0 && newHourly !== initialHourly.current) {
+            submitData.hourlyRate = newHourly;
+            submitData.dailyRate = 0;
+        }
 
         try {
             await onUpdate(employee.id, submitData);
@@ -532,14 +559,14 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
                 </div>}
                 <div className="grid grid-cols-2 gap-4">
                     {isAdmin && <div className="space-y-1.5">
-                        <label className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider px-1">Daily Rate ({currencySymbol()}/day)</label>
+                        <label className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider px-1">Hourly Rate ({currencySymbol()}/hour){employee?.payRateType === 'MONTHLY' ? ' - monthly salary is used' : ''}</label>
                         <input
                             type="number"
                             step="0.01"
-                            value={formData.dailyRate || 0}
+                            value={formData.hourlyRate || 0}
                             onChange={(e) => {
                                 const val = e.target.value === '' ? 0 : parseFloat(e.target.value);
-                                setFormData({ ...formData, dailyRate: val });
+                                setFormData({ ...formData, hourlyRate: val });
                             }}
                             className="w-full h-11 px-4 rounded-xl border border-[#E5DED2] dark:border-[#384232] bg-[#F5F1E9] dark:bg-[#1E2419] text-xs font-bold text-[#29291F] dark:text-[#F5F1E9] outline-none focus:border-[#B9955B] transition-all"
                         />

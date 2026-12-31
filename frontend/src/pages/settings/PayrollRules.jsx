@@ -19,7 +19,7 @@ const FIELDS = [
 ];
 
 // The screen edits hours; the rules are saved in minutes
-const withHours = (rules) => ({ ...rules, fullDayHours: (rules.fullDayMinutes || 480) / 60, halfDayHours: (rules.halfDayMinutes || 240) / 60 });
+const withHours = (rules) => ({ ...rules, fullDayHours: (rules.fullDayMinutes || 480) / 60 });
 
 /** Admin only: the PF and ESIC rules used in every monthly payslip, and the overtime and day-length rules. */
 export function PayrollRules() {
@@ -42,17 +42,16 @@ export function PayrollRules() {
                 return;
             }
             const fullDayMinutes = Math.round(Number(form.fullDayHours) * 60);
-            const halfDayMinutes = Math.round(Number(form.halfDayHours) * 60);
             const multiplier = Number(form.overtimeMultiplier);
-            if (!(fullDayMinutes >= 60 && fullDayMinutes <= 960) || !(halfDayMinutes >= 30 && halfDayMinutes <= fullDayMinutes)) {
-                toast.error('Full day must be 1 to 16 hours, and the half day cannot be longer than the full day');
+            if (!(fullDayMinutes >= 60 && fullDayMinutes <= 960)) {
+                toast.error('Full day must be 1 to 16 hours');
                 return;
             }
             if (!(multiplier >= 1 && multiplier <= 5)) {
                 toast.error('Overtime rate must be between 1 and 5 times');
                 return;
             }
-            Object.assign(body, { overtimeEnabled: !!form.overtimeEnabled, overtimeMultiplier: multiplier, fullDayMinutes, halfDayMinutes });
+            Object.assign(body, { overtimeEnabled: !!form.overtimeEnabled, overtimeMultiplier: multiplier, fullDayMinutes });
             setForm(withHours(await salaryService.saveRules(body)));
             toast.success('Payroll rules saved. They apply to payslips calculated from now on; finalized payslips do not change.');
         } catch (err) {
@@ -91,14 +90,11 @@ export function PayrollRules() {
                     </label>
                     <div className="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-3">
                         <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">Overtime and day length</p>
-                        <div className="grid sm:grid-cols-3 gap-4">
+                        <p className="text-[11px] text-slate-500">Pay follows the hours worked: hours worked x the hourly rate. The full day sets the hourly rate (day pay / full day hours) and where overtime starts. A shorter day is paid for the hours worked only.</p>
+                        <div className="grid sm:grid-cols-2 gap-4">
                             <div>
                                 <label className={labelCls}>Full day (hours)</label>
                                 <input type="number" min="1" max="16" step="0.25" value={form.fullDayHours} onChange={(e) => setForm({ ...form, fullDayHours: e.target.value })} className={inputCls} />
-                            </div>
-                            <div>
-                                <label className={labelCls}>Half day (hours)</label>
-                                <input type="number" min="0.5" max="16" step="0.25" value={form.halfDayHours} onChange={(e) => setForm({ ...form, halfDayHours: e.target.value })} className={inputCls} />
                             </div>
                             <div>
                                 <label className={labelCls}>Overtime rate (times)</label>

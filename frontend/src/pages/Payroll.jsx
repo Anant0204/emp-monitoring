@@ -386,9 +386,9 @@ export function Payroll() {
             head: [[{ content: 'Employee Details', colSpan: 4, styles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold', fontSize: 9 } }]],
             body: [
                 ['Employee Name', `: ${payslip.employee || '—'}`, 'Pay Period', `: ${payslip.period || 'Current Month'}`],
-                ['Employee ID', `: ${empCode}`, 'Daily Rate', `: ${formatMoneyPlain(payslip.dailyRate || 0)}/day`],
+                ['Employee ID', `: ${empCode}`, 'Rate', `: ${formatMoneyPlain(payslip.dailyRate || 0)}/day, ${formatMoneyPlain(payslip.hourlyRate || 0)}/hour`],
                 ['Designation', `: ${payslip.role || 'Employee'}`, 'Paid Days', `: ${payslip.payableDays ?? 0} (${payslip.totalHours || 0}h)`],
-                ['Department', `: ${payslip.team || 'General'}`, 'Full / Half / Leave', `: ${payslip.fullDays ?? 0} / ${payslip.halfDays ?? 0} / ${payslip.leaveDays ?? 0}`]
+                ['Department', `: ${payslip.team || 'General'}`, 'Full / Part-day / Leave', `: ${payslip.fullDays ?? 0} / ${payslip.halfDays ?? 0} / ${payslip.leaveDays ?? 0}`]
             ],
             theme: 'plain',
             styles: { fontSize: 8.5, cellPadding: 2, textColor: [30, 41, 59] },
@@ -447,7 +447,7 @@ export function Payroll() {
             head: [['Attendance Summary', '', 'Pay Summary', '']],
             body: [
                 ['Hours Tracked', `: ${payslip.totalHours || 0}h`, 'Total Earnings', `: ${formatMoneyPlain(payslip.grossPay || 0)}`],
-                ['Full / Half / Leave', `: ${payslip.fullDays ?? 0} / ${payslip.halfDays ?? 0} / ${payslip.leaveDays ?? 0}`, 'Total Deductions', `: ${formatMoneyPlain(payslip.deductions || 0)}`],
+                ['Full / Part-day / Leave', `: ${payslip.fullDays ?? 0} / ${payslip.halfDays ?? 0} / ${payslip.leaveDays ?? 0}`, 'Total Deductions', `: ${formatMoneyPlain(payslip.deductions || 0)}`],
                 ['Paid Days', `: ${payslip.payableDays ?? 0}`, 'Net Pay', `: ${formatMoneyPlain(payslip.netPay ?? payslip.grossPay ?? 0)}`]
             ],
             theme: 'plain',
@@ -471,15 +471,14 @@ export function Payroll() {
         if (summary) {
             return {
                 totalPayroll: formatMoney(summary.totalPayroll),
-                avgHourly: formatMoney(summary.avgDailyRate || 0),
+                avgHourly: formatMoney(summary.avgHourlyRate || 0),
                 outstanding: formatMoney(storeInvoices.filter(isOutstanding).reduce((acc, i) => acc + (Number(i.amount) || 0), 0)),
                 profit: formatMoney(summary.totalPayroll * 0.6)
             };
         }
 
         const totalGross = payrollTimesheets.reduce((acc, p) => acc + (parseFloat(p.grossPayValue || p.grossPay) || 0), 0);
-        const totalDays = payrollTimesheets.reduce((acc, p) => acc + (parseFloat(p.payableDays) || 0), 0);
-        const avgRate = totalDays > 0 ? totalGross / totalDays : 0;
+        const avgRate = payrollTimesheets.length > 0 ? payrollTimesheets.reduce((acc, p) => acc + (parseFloat(p.hourlyRate) || 0), 0) / payrollTimesheets.length : 0;
         const totalOutstanding = storeInvoices.filter(isOutstanding).reduce((acc, i) => acc + (parseFloat(i.amount) || 0), 0);
         const totalProfit = totalGross * 0.6; // Simple 60% markup simulation
 
@@ -543,7 +542,7 @@ export function Payroll() {
             {activeTab === 'overview' && (
                 <div className="grid gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 animate-slide-up">
                     <StatCard title="Total Payroll" value={stats.totalPayroll} subValue="Next run: Feb 28" trend={summary?.trend || 5.2} icon={Banknote} color="bg-emerald-600 shadow-sm" accentClass="border-l-[#5E7D64]" />
-                    <StatCard title="Avg Daily Rate" value={stats.avgHourly} subValue={`Across ${employees.length} Staff`} trend={summary?.avgRateTrend || 1.2} icon={Clock} color="bg-blue-600 shadow-sm" accentClass="border-l-blue-500" />
+                    <StatCard title="Avg Hourly Rate" value={stats.avgHourly} subValue={`Across ${employees.length} Staff`} trend={summary?.avgRateTrend || 1.2} icon={Clock} color="bg-blue-600 shadow-sm" accentClass="border-l-blue-500" />
                     <StatCard title="Outstanding Invoices" value={stats.outstanding} subValue={`${storeInvoices.filter(isOutstanding).length} Invoices Pending`} trend={-8} icon={Receipt} color="bg-amber-500 shadow-sm" accentClass="border-l-[#B9955B]" />
                     <StatCard title="Net Profit est." value={stats.profit} subValue="Based on 60% Margin" trend={12} icon={TrendingUp} color="bg-purple-600 shadow-sm" accentClass="border-l-purple-500" />
                 </div>
@@ -945,9 +944,9 @@ export function Payroll() {
                                         <span className="font-semibold text-slate-800 dark:text-[#F5F1E9]">{selectedPayslip.period || 'Current Month'}</span>
                                     </div>
                                     <div className="grid grid-cols-[110px_12px_1fr] items-center">
-                                        <span className="text-slate-500 dark:text-[#B8B3A7] font-medium">Daily Rate</span>
+                                        <span className="text-slate-500 dark:text-[#B8B3A7] font-medium">Rate</span>
                                         <span className="text-slate-400">:</span>
-                                        <span className="font-semibold text-slate-800 dark:text-[#F5F1E9]">{formatMoney(selectedPayslip.dailyRate || 0)}/day</span>
+                                        <span className="font-semibold text-slate-800 dark:text-[#F5F1E9]">{formatMoney(selectedPayslip.dailyRate || 0)}/day · {formatMoney(selectedPayslip.hourlyRate || 0)}/hr</span>
                                     </div>
                                     <div className="grid grid-cols-[110px_12px_1fr] items-center">
                                         <span className="text-slate-500 dark:text-[#B8B3A7] font-medium">Paid Days</span>
@@ -955,7 +954,7 @@ export function Payroll() {
                                         <span className="font-semibold text-slate-800 dark:text-[#F5F1E9]">{selectedPayslip.payableDays ?? 0} ({selectedPayslip.totalHours || 0}h)</span>
                                     </div>
                                     <div className="grid grid-cols-[110px_12px_1fr] items-center">
-                                        <span className="text-slate-500 dark:text-[#B8B3A7] font-medium">Full / Half / Leave</span>
+                                        <span className="text-slate-500 dark:text-[#B8B3A7] font-medium">Full / Part-day / Leave</span>
                                         <span className="text-slate-400">:</span>
                                         <span className="font-semibold text-slate-800 dark:text-[#F5F1E9]">{selectedPayslip.fullDays ?? 0} / {selectedPayslip.halfDays ?? 0} / {selectedPayslip.leaveDays ?? 0}</span>
                                     </div>
@@ -1019,7 +1018,7 @@ export function Payroll() {
                                         <span className="font-semibold text-slate-800 dark:text-[#F5F1E9]">{selectedPayslip.fullDays ?? 0}</span>
                                     </div>
                                     <div className="grid grid-cols-[110px_12px_1fr]">
-                                        <span className="text-slate-500 dark:text-[#B8B3A7]">Half Days</span><span className="text-slate-400">:</span>
+                                        <span className="text-slate-500 dark:text-[#B8B3A7]">Part Days</span><span className="text-slate-400">:</span>
                                         <span className="font-semibold text-slate-800 dark:text-[#F5F1E9]">{selectedPayslip.halfDays ?? 0}</span>
                                     </div>
                                     <div className="grid grid-cols-[110px_12px_1fr]">

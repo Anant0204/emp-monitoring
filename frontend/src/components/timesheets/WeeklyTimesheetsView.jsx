@@ -386,7 +386,7 @@ export function WeeklyTimesheetsView({ employees = [] }) {
 
                                 <div className="text-[11px] text-[#777367] dark:text-[#B8B3A7] min-w-0">
                                     {showPay && <>
-                                        <span>Rate: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{fmtMoney(data.dailyRate)}/day</span></span>
+                                        <span>Rate: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{fmtMoney(data.dailyRate)}/day · {fmtMoney((data.dailyRate || 0) / ((data.otThresholdMinutes || 480) / 60))}/hour</span></span>
                                         <span className="mx-1">·</span>
                                     </>}
                                     <span>Days: <span className="font-semibold text-[#29291F] dark:text-[#F5F1E9]">{data.payableDays ?? 0}</span></span>
@@ -519,7 +519,7 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                     <div>
                         <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#777367] dark:text-[#B8B3A7] mb-1.5 flex items-center justify-between">
                             <span>Daily Breakdown (Monday to Sunday)</span>
-                            <span className="text-[10px] text-[#777367] dark:text-[#B8B3A7] font-semibold">Full day 8h+ · Half day 4h+ · Paid days: {data.payableDays ?? 0}</span>
+                            <span className="text-[10px] text-[#777367] dark:text-[#B8B3A7] font-semibold">Paid by hours worked (full day {Math.round(((data.otThresholdMinutes || 480) / 60) * 100) / 100}h) · Paid days: {data.payableDays ?? 0}</span>
                         </div>
                         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
                             {data.days.map((day) => {
@@ -551,7 +551,7 @@ export function WeeklyTimesheetsView({ employees = [] }) {
                                             </div>
                                             {(day.minutes > 0 || day.leave || DAY_NOTE[day.status]) && (
                                                 <span className="text-[8px] font-bold text-[#5E7D64] dark:text-[#8BB394] mt-0.5 block leading-tight">
-                                                    {DAY_NOTE[day.status] || (day.leave ? 'Paid leave' : day.dayValue === 1 ? 'Full day' : day.dayValue === 0.5 ? 'Half day' : 'Not paid (<4h)')}
+                                                    {DAY_NOTE[day.status] || (day.leave ? 'Paid leave' : day.dayValue >= 1 ? 'Full day' : day.dayValue > 0 ? `${Math.round(day.dayValue * 100) / 100} day (by hours)` : 'Not paid')}
                                                 </span>
                                             )}
                                         </div>

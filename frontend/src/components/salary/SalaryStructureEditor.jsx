@@ -1,6 +1,8 @@
 import React from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { formatMoney, currencySymbol } from '../../utils/currency';
+import { ratesFromMonthly } from '../../utils/payRates';
+import { useOrganizationStore } from '../../store/organizationStore';
 
 // An empty salary structure (what the form starts with)
 export const emptyStructure = () => ({
@@ -118,12 +120,15 @@ export default function SalaryStructureEditor({ value, onChange, rules, showDate
     const set = (patch) => onChange({ ...value, ...patch });
     const est = estimate(value, rules);
     const sym = currencySymbol();
+    const workDays = useOrganizationStore((s) => s.organization?.workDays);
+    // Per day and per hour of the month the salary starts in (a preview; the payslip uses each month's own working days)
+    const rate = ratesFromMonthly(est.gross, { month: String(value.effectiveFrom || '').slice(0, 7) || undefined, workDays, fullDayMinutes: rules?.fullDayMinutes });
 
     return (
         <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2 bg-[#EDE6D8]/70 dark:bg-[#22291E] px-2.5 py-1.5 rounded-lg border border-[#D6CDBC] dark:border-[#384232]">
                 <p className="text-[11px] font-semibold text-[#3A372E] dark:text-[#D5D0C5]">
-                    Enter <strong>full-month ({sym}/mo)</strong> amounts. Payslip auto-prorates by paid days.
+                    Enter <strong>full-month ({sym}/mo)</strong> amounts. Pay = hours worked x per-hour rate (shown below).
                 </p>
                 {showDate && (
                     <div className="flex items-center gap-2">
@@ -176,6 +181,16 @@ export default function SalaryStructureEditor({ value, onChange, rules, showDate
                 <div><p className="text-[10px] font-bold uppercase text-[#5C584D] dark:text-[#B8B3A7]">Gross / Month</p><p className="text-sm font-extrabold text-[#1F1F17] dark:text-[#F5F1E9] tabular-nums">{formatMoney(est.gross)}</p></div>
                 <div><p className="text-[10px] font-bold uppercase text-[#5C584D] dark:text-[#B8B3A7]">Deductions</p><p className="text-sm font-extrabold text-rose-600 dark:text-rose-400 tabular-nums">{formatMoney(est.deductions)}</p></div>
                 <div><p className="text-[10px] font-bold uppercase text-[#5C584D] dark:text-[#B8B3A7]">Net / Month</p><p className="text-sm font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">{formatMoney(est.net)}</p></div>
+            </div>
+
+            <div className="rounded-xl border border-[#B9955B]/50 bg-[#B9955B]/10 p-2.5">
+                <div className="grid grid-cols-2 gap-2 text-center">
+                    <div><p className="text-[10px] font-bold uppercase text-[#5C584D] dark:text-[#B8B3A7]">Per Day</p><p className="text-sm font-extrabold text-[#1F1F17] dark:text-[#F5F1E9] tabular-nums">{formatMoney(rate.perDay)}</p></div>
+                    <div><p className="text-[10px] font-bold uppercase text-[#5C584D] dark:text-[#B8B3A7]">Per Hour</p><p className="text-sm font-extrabold text-[#1F1F17] dark:text-[#F5F1E9] tabular-nums">{formatMoney(rate.perHour)}</p></div>
+                </div>
+                <p className="text-[10px] text-[#5C584D] dark:text-[#B8B3A7] mt-1.5 text-center">
+                    {rate.days} working days in the month (weekly offs removed) &middot; {rate.hours}h full day. Per day = gross / working days. Per hour = per day / {rate.hours}. The payslip uses each month&apos;s own working days.
+                </p>
             </div>
         </div>
     );

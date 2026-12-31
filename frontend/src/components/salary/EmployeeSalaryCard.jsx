@@ -4,6 +4,8 @@ import salaryService from '../../services/salaryService';
 import { useAuthStore } from '../../store/authStore';
 import { useToast } from '../../context/ToastContext';
 import { formatMoney } from '../../utils/currency';
+import { ratesFromMonthly } from '../../utils/payRates';
+import { useOrganizationStore } from '../../store/organizationStore';
 import SalaryStructureEditor, { emptyStructure, fromStructure, toPayload, hasSalary, estimate } from './SalaryStructureEditor';
 
 const errorText = (err) => err?.response?.data?.message || err?.message || 'Something went wrong';
@@ -13,6 +15,7 @@ export default function EmployeeSalaryCard({ employeeId, role }) {
     const { role: myRole, user } = useAuthStore();
     const isAdmin = String(myRole || user?.role || '').toUpperCase() === 'ADMIN';
     const toast = useToast();
+    const workDaysOfOrg = useOrganizationStore((s) => s.organization?.workDays);
     const [data, setData] = useState(null);
     const [rules, setRules] = useState(null);
     const [form, setForm] = useState(null);
@@ -53,6 +56,7 @@ export default function EmployeeSalaryCard({ employeeId, role }) {
 
     const current = data?.current;
     const est = current ? estimate(fromStructure(current), rules) : null;
+    const rate = ratesFromMonthly(current?.monthlyGross, { workDays: workDaysOfOrg, fullDayMinutes: rules?.fullDayMinutes });
 
     return (
         <div className="bg-[#F5F1E9]/60 dark:bg-[#1E2419] rounded-xl p-3.5 shadow-warm-xs border border-[#D6CDBC] dark:border-[#384232]">
@@ -79,6 +83,11 @@ export default function EmployeeSalaryCard({ employeeId, role }) {
                             <div><p className="text-[10px] font-black uppercase text-slate-400">Est. deductions</p><p className="text-sm font-black text-red-600 tabular-nums">{formatMoney(est.deductions)}</p></div>
                             <div><p className="text-[10px] font-black uppercase text-slate-400">Est. net</p><p className="text-sm font-black text-emerald-600 tabular-nums">{formatMoney(est.net)}</p></div>
                         </div>
+                        <div className="grid grid-cols-2 gap-2 text-center">
+                            <div><p className="text-[10px] font-black uppercase text-slate-400">Per day (this month)</p><p className="text-sm font-black tabular-nums">{formatMoney(rate.perDay)}</p></div>
+                            <div><p className="text-[10px] font-black uppercase text-slate-400">Per hour</p><p className="text-sm font-black tabular-nums">{formatMoney(rate.perHour)}</p></div>
+                        </div>
+                        <p className="text-[10px] text-slate-500">{rate.days} working days this month (weekly offs removed), {rate.hours}h full day. Pay = hours worked x per hour.</p>
                         <p className="text-[10px] text-slate-500">
                             Paid {data.payRateType === 'MONTHLY' ? 'by monthly salary' : 'by daily rate (the monthly salary is saved but not used)'} · effective from {current.effectiveFrom}
                         </p>
@@ -104,7 +113,7 @@ export default function EmployeeSalaryCard({ employeeId, role }) {
                         )}
                     </div>
                 ) : (
-                    <p className="text-[11px] text-slate-500">No monthly salary set. {data.dailyRate > 0 ? `Currently paid ${formatMoney(data.dailyRate)} per day.` : ''}</p>
+                    <p className="text-[11px] text-slate-500">No monthly salary set. {data.dailyRate > 0 ? `Currently paid ${formatMoney(data.dailyRate)} per day (old daily rate).` : data.hourlyRate > 0 ? `Currently paid ${formatMoney(data.hourlyRate)} per hour.` : ''} Add the monthly salary to pay by the hour from it.</p>
                 )
             )}
 

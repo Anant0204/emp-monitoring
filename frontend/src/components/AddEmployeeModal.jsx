@@ -35,7 +35,8 @@ import { useToast } from '../context/ToastContext';
 import { QuickAddDepartment } from './QuickAddDepartment';
 import API_BASE_URL from '../config/api';
 import salaryService from '../services/salaryService';
-import SalaryStructureEditor, { emptyStructure, toPayload, hasSalary } from './salary/SalaryStructureEditor';
+import SalaryStructureEditor, { emptyStructure, toPayload, hasSalary, estimate } from './salary/SalaryStructureEditor';
+import { ratesFromMonthly } from '../utils/payRates';
 
 const TIME_SLOTS = Array.from({ length: 96 }, (_, i) => {
     const totalMins = i * 15;
@@ -132,8 +133,9 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
     // Monthly salary (admin only): filled here when the person is created
     const [salaryForm, setSalaryForm] = useState(emptyStructure());
     const [salaryRules, setSalaryRules] = useState(null);
-    const [showSalary, setShowSalary] = useState(false);
+    const [showSalary, setShowSalary] = useState(true);
     const isAdmin = String(role || user?.role || '').toUpperCase() === 'ADMIN';
+    const autoHourly = ratesFromMonthly(estimate(salaryForm, salaryRules).gross, { month: String(salaryForm.effectiveFrom || '').slice(0, 7) || undefined, workDays: organization?.workDays, fullDayMinutes: salaryRules?.fullDayMinutes }).perHour;
     useEffect(() => {
         if (isAdmin && showSalary && !salaryRules) salaryService.getRules().then(setSalaryRules).catch(() => {});
     }, [isAdmin, showSalary, salaryRules]);
@@ -150,7 +152,7 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
         speciality: '',
         gender: '',
         password: '',
-        dailyRate: '',
+        hourlyRate: '',
         status: 'INVITED',
         shiftStartTime: '',
         shiftEndTime: ''
@@ -275,8 +277,10 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                 organizationId: resolvedOrgId
             };
 
-            if (singleForm.dailyRate !== '' && !isNaN(Number(singleForm.dailyRate))) {
-                payload.dailyRate = Number(singleForm.dailyRate);
+            // Pay is per hour: the hourly rate is saved only when there is no monthly salary (the salary decides it otherwise)
+            if (!(isAdmin && showSalary && hasSalary(salaryForm)) && singleForm.hourlyRate !== '' && !isNaN(Number(singleForm.hourlyRate))) {
+                payload.hourlyRate = Number(singleForm.hourlyRate);
+                payload.dailyRate = 0;
             }
 
             if (hasPassword) {
@@ -301,7 +305,7 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                 }
             }
             setSalaryForm(emptyStructure());
-            setShowSalary(false);
+            setShowSalary(true);
             logAction(user?.name || 'Admin', user?.role || 'Admin', 'Create', 'Employee', `Created employee: "${singleForm.fullName}"`);
 
             await fetchEmployees();
@@ -325,7 +329,7 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                     computerType: 'PERSONAL',
                     role: 'EMPLOYEE',
                     password: '',
-                    dailyRate: '',
+                    hourlyRate: '',
                     status: 'INVITED'
                 });
                 onClose();
@@ -524,7 +528,7 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                             speciality: '',
                                             gender: '',
                                             password: '',
-                                            dailyRate: '',
+                                            hourlyRate: '',
                                             status: 'INVITED'
                                         });
                                         onClose();
@@ -736,20 +740,27 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
 
                                             {isAdmin && <div className="space-y-1">
                                                 <label className={labelCls}>
-                                                    Daily Rate ({currencySymbol()}/day)
+                                                    Hourly Rate ({currencySymbol()}/hour)
                                                 </label>
+                                                {showSalary && hasSalary(salaryForm) && singleForm.role !== 'ADMIN' ? (
+                                                    <div className="h-9 px-3 rounded-xl border border-[#E5DED2] dark:border-[#384232] bg-[#EEE8DD] dark:bg-[#252B20] flex items-center text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">
+                                                        {currencySymbol()}{autoHourly.toFixed(2)} / hour <span className="ml-2 font-medium text-[#777367]">(auto, from the monthly salary)</span>
+                                                    </div>
+                                                ) : (<>
                                                 <div className="relative">
                                                     <input
                                                         type="number"
                                                         step="0.01"
                                                         min="0"
                                                         placeholder="0.00"
-                                                        value={singleForm.dailyRate}
-                                                        onChange={(e) => setSingleForm({ ...singleForm, dailyRate: e.target.value })}
+                                                        value={singleForm.hourlyRate}
+                                                        onChange={(e) => setSingleForm({ ...singleForm, hourlyRate: e.target.value })}
                                                         className={`${inputCls} pl-8`}
                                                     />
                                                     <Banknote size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#777367]" />
                                                 </div>
+                                                <p className="text-[10px] text-[#777367]">Enter the monthly salary below and this fills in by itself. Without a salary, enter the hourly rate here.</p>
+                                                </>)}
                                             </div>}
                                         </div>
 
@@ -790,7 +801,7 @@ export function AddEmployeeModal({ isOpen, onClose, initialTab = 'single' }) {
                                         <div className={cardCls}>
                                             <button type="button" onClick={() => setShowSalary(v => !v)}
                                                 className="w-full flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#29291F] dark:text-[#F5F1E9] hover:text-[#B9955B] cursor-pointer">
-                                                <span className="flex items-center gap-2"><Banknote size={14} className="text-[#B9955B]" /> Monthly Salary Details (Optional)</span>
+                                                <span className="flex items-center gap-2"><Banknote size={14} className="text-[#B9955B]" /> Monthly Salary (enter monthly amounts)</span>
                                                 <span className="text-[#B9955B] text-xs">{showSalary ? '− Hide' : '+ Add Salary'}</span>
                                             </button>
                                             {showSalary && <div className="pt-2 border-t border-[#E5DED2] dark:border-[#384232]"><SalaryStructureEditor value={salaryForm} onChange={setSalaryForm} rules={salaryRules} /></div>}

@@ -162,7 +162,7 @@ export function CurrencySwitchButton() {
                                         </div>
                                     </div>
                                     <div className="text-[#777367] dark:text-[#B8B3A7]">
-                                        Will be converted: employee daily rates, project bill rates and budgets, invoices ({preview.counts.invoices}),
+                                        Will be converted: employee hourly and daily rates, project bill rates (per hour) and budgets, invoices ({preview.counts.invoices}),
                                         and timesheet pay ({preview.counts.timesheets} timesheets). Projects: {preview.counts.projects}, employees: {preview.counts.employees}.
                                     </div>
                                     <div className="flex gap-2 rounded-lg bg-[#FAF0E1] p-3 text-[#8C6A2F] dark:bg-[#2C2415] dark:text-[#E5B56D]">

@@ -31,11 +31,11 @@ check('9h full day: overtime is 1h', nine.overtimeMinutes === 60, nine.overtimeM
 check('9h full day: hour rate is 800/9', nine.overtimePay === Math.round((800 / 9) * 1.5 * 100) / 100, nine.overtimePay);
 
 const shortDay = calculateDayPay([{ date: '2026-03-02', minutes: 300 }], 800, { fullDayMinutes: 480, halfDayMinutes: 300 });
-check('half day from the setting: 5h is a half day', shortDay.halfDays === 1 && shortDay.payableDays === 0.5);
+check('5h of an 8h day pays 0.625 of a day', shortDay.halfDays === 1 && shortDay.payableDays === 0.625);
 const notHalf = calculateDayPay([{ date: '2026-03-02', minutes: 300 }], 800);
 check('default: 5h is a half day too (4h limit)', notHalf.halfDays === 1);
 const below = calculateDayPay([{ date: '2026-03-02', minutes: 250 }], 800, { halfDayMinutes: 300 });
-check('half day limit 5h: 4h10m is not paid', below.payableDays === 0);
+check('the half day setting no longer changes the pay: 4h10m pays its part', Math.abs(below.payableDays - 250 / 480) < 1e-9);
 
 check('bad multiplier falls back to 1.5', cleanDayRules({ overtimeMultiplier: 0.5 }).overtimeMultiplier === 1.5);
 check('missing overtimeEnabled means on', cleanDayRules({}).overtimeEnabled === true && cleanDayRules(null).overtimeEnabled === true);

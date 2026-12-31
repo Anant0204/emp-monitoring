@@ -13,6 +13,7 @@ const { createAuditLog } = require('../../utils/audit.util');
 const { hourlyCostOf } = require('../../utils/hourlyCost');
 const { getIO } = require('../../socket/server');
 const { mondayOf, addDays } = require('../../utils/timesheetCalc');
+const { daysOverLogin } = require('../../utils/projectTimeCheck');
 
 const DAY_SECONDS = 24 * 3600;
 const MAX_LIST_DAYS = 93;
@@ -192,8 +193,12 @@ const list = async (organizationId, user, { from, to, employeeId, projectId }) =
 
     const rows = await prisma.projectTimeEntry.findMany({ where, include, orderBy: [{ date: 'desc' }, { createdAt: 'desc' }] });
     const entries = rows.map((row) => present(row, user));
+    // Days with more project time than login time (a warning only; it never blocks anything)
+    let loginWarnings = [];
+    try { loginWarnings = await daysOverLogin(organizationId, rows); } catch { loginWarnings = []; }
     return {
         entries,
+        loginWarnings,
         totalMinutes: sumMinutes(rows),
         billableMinutes: sumMinutes(rows.filter((r) => r.billable)),
         approvedMinutes: sumMinutes(rows.filter((r) => r.status === 'APPROVED')),
