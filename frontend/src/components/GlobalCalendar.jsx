@@ -7,6 +7,7 @@ import { useFilterStore } from '../store/filterStore';
 const PRESETS = [
     { label: 'Today', value: 'today' },
     { label: 'Yesterday', value: 'yesterday' },
+    { label: 'This Week', value: 'this_week' },
     { label: 'Last 7 Days', value: 'last_7' },
     { label: 'Last 30 Days', value: 'last_30' },
     { label: 'This Month', value: 'this_month' },
@@ -180,6 +181,7 @@ export function GlobalCalendar({ label, className }) {
         (() => {
             if (quickFilter === 'today') return 'Today';
             if (quickFilter === 'yesterday') return 'Yesterday';
+            if (quickFilter === 'this_week') return 'This Week';
             if (quickFilter === 'last_7') return 'Last 7 Days';
             if (quickFilter === 'last_30') return 'Last 30 Days';
             if (quickFilter === 'this_month') return 'This Month';

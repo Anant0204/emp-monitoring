@@ -250,6 +250,37 @@ export function MonthlyAttendanceView({ onMarkCell, refreshKey = 0, onGoLeave })
             setLockBusy(false);
         }
     };
+    // People who are not frozen yet (the month is open, or they were left out of the lock)
+    const notLocked = (data?.employees || []).filter((p) => !(data?.locked && p.inLock));
+    // Lock one person alone, so a person who is still waiting does not hold the others back
+    const handleLockPerson = async (p) => {
+        if (!window.confirm(`Lock ${p.fullName}'s attendance for ${monthTitle(month)}?\nTheir numbers are frozen and their payslip can be finalized. The others are not changed.`)) return;
+        setLockBusy(true);
+        try {
+            await attendanceService.relockPerson(month, p.id);
+            toast.success(`${p.fullName} is locked`);
+            await load();
+        } catch (err) {
+            toast.error(lockError(err));
+        } finally {
+            setLockBusy(false);
+        }
+    };
+    // The month is locked for some people: lock everybody who is left
+    const handleLockRest = async () => {
+        if (!notLocked.length) return;
+        if (!window.confirm(`Lock the remaining ${notLocked.length} person(s) for ${monthTitle(month)}?\n${notLocked.map((p) => p.fullName).join(', ')}`)) return;
+        setLockBusy(true);
+        try {
+            await attendanceService.lockMonth(month, notLocked.map((p) => p.id));
+            toast.success(`${notLocked.length} more person(s) locked`);
+            await load();
+        } catch (err) {
+            toast.error(lockError(err));
+        } finally {
+            setLockBusy(false);
+        }
+    };
     const handleUnlock = async () => {
         const reason = window.prompt(`Unlock ${monthTitle(month)}? Changes become possible again. Enter the reason:`, '');
         if (reason === null) return;
@@ -332,6 +363,13 @@ export function MonthlyAttendanceView({ onMarkCell, refreshKey = 0, onGoLeave })
                 >
                     <Download size={13} className="text-[#B9955B]" /> Export Excel
                 </button>
+                {role === 'ADMIN' && data && data.locked && notLocked.length > 0 && (
+                    <button onClick={handleLockRest} disabled={lockBusy}
+                        title="The month is locked for some people only. Lock everybody who is left."
+                        className="flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#30382B] text-[#FDFBF7] text-[11px] font-bold hover:bg-[#3C4536] cursor-pointer disabled:opacity-50">
+                        <Lock size={13} className="text-[#C9A96E]" /> Lock remaining ({notLocked.length})
+                    </button>
+                )}
                 {role === 'ADMIN' && data && (data.locked ? (
                     <button onClick={handleUnlock} disabled={lockBusy} title="Open this month again (admin, reason needed)"
                         className="flex items-center gap-1.5 h-8 px-3 rounded-lg border border-amber-300 text-amber-700 dark:text-amber-400 text-[11px] font-bold hover:bg-amber-50 dark:hover:bg-amber-900/20 cursor-pointer disabled:opacity-50">
@@ -471,10 +509,10 @@ export function MonthlyAttendanceView({ onMarkCell, refreshKey = 0, onGoLeave })
                                 <td className={cn('px-3 text-center text-xs font-extrabold text-[#D97706] dark:text-[#FBBF24] bg-[#FEF3C7]/60 dark:bg-[#3A3014]/50 tabular-nums', rowBorder)}>{p.summary.attendancePct == null ? '-' : `${p.summary.attendancePct}%`}</td>
                                 {showAction && (
                                     <td className={cn('px-2 text-center whitespace-nowrap border-l border-[#E5DED2]/70 dark:border-[#323B2D]/70', rowBorder)}>
-                                        {!data?.locked ? (
-                                            <button disabled title="This month is open. Lock the whole month first (after the month ends), then you can unlock one person." className="h-7 w-7 inline-flex items-center justify-center rounded-lg text-[#A39E90] opacity-60 cursor-not-allowed"><Unlock size={14} /></button>
-                                        ) : !p.inLock ? (
-                                            <span title="This person was not part of the month lock (joined later), so there is nothing to unlock" className="text-[#A39E90]">-</span>
+                                        {!data?.locked || !p.inLock ? (
+                                            <button onClick={() => handleLockPerson(p)} disabled={lockBusy || !monthOver}
+                                                title={monthOver ? 'Not locked. Click to lock only this person (then their payslip can be finalized)' : 'You can lock after the last day of the month'}
+                                                className="h-7 px-2 inline-flex items-center justify-center gap-1 rounded-lg border border-[#B9955B]/60 text-[10px] font-bold text-[#8A6A33] dark:text-[#D3B98D] hover:bg-[#B9955B]/15 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"><Lock size={11} /> Lock</button>
                                         ) : p.reopened ? (
                                             <button onClick={() => handleRelockPerson(p)} disabled={lockBusy} title="Open for correction. Click to lock this person again" className="h-7 w-7 inline-flex items-center justify-center rounded-lg bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 hover:bg-amber-200 cursor-pointer disabled:opacity-50"><Unlock size={14} /></button>
                                         ) : (
@@ -524,11 +562,11 @@ export function MonthlyAttendanceView({ onMarkCell, refreshKey = 0, onGoLeave })
                                     <button onClick={() => onGoLeave && onGoLeave()} className={`${btn} bg-[#FDFBF7] dark:bg-[#161C14] border border-[#B9955B] text-[#8A6A33] dark:text-[#D3B98D] hover:bg-[#F5F1E9]`}>Review leave requests</button>)}
                                 {step(3, sheets === 0, 'Timesheets approved', sheets === 0 ? 'No open timesheet in this month.' : `${sheets} weekly timesheet(s) are not approved yet.`,
                                     <button onClick={() => navigate(`/${role.toLowerCase()}/payroll?tab=timesheets&month=${month}`)} className={`${btn} bg-[#FDFBF7] dark:bg-[#161C14] border border-[#B9955B] text-[#8A6A33] dark:text-[#D3B98D] hover:bg-[#F5F1E9]`}>Review timesheets</button>)}
-                                {step(4, !!data.locked, 'Lock the attendance', data.locked ? `Locked${data.lock?.lockedByName ? ` by ${data.lock.lockedByName}` : ''}. The numbers are frozen.${(data.reopenedIds || []).length ? ` ${data.reopenedIds.length} person(s) are open for a correction: lock them again.` : ''}` : 'Freezes every person\'s attendance for this month. Payslips use it.',
+                                {step(4, !!data.locked && notLocked.length === 0, 'Lock the attendance', data.locked ? `Locked${data.lock?.lockedByName ? ` by ${data.lock.lockedByName}` : ''}. The numbers are frozen.${notLocked.length ? ` ${notLocked.length} person(s) are not locked yet: use Lock in their row, or Lock remaining.` : ''}${(data.reopenedIds || []).length ? ` ${data.reopenedIds.length} person(s) are open for a correction: lock them again.` : ''}` : 'Freezes every person\'s attendance for this month. Payslips use it. You can also lock one person from their row.',
                                     data.locked
                                         ? <button onClick={handleUnlock} disabled={lockBusy} className={`${btn} border border-amber-300 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20`}>Unlock</button>
                                         : <button onClick={handleLock} disabled={lockBusy || !monthOver} className={`${btn} bg-[#30382B] text-[#FDFBF7] hover:bg-[#3C4536]`}>Lock {monthTitle(month)}</button>)}
-                                {step(5, (closing?.finalizedPayslips ?? 0) > 0, 'Finalize payslips in Payroll', data.locked ? 'Open Payroll for this month and finalize each payslip.' : 'Lock the attendance first.',
+                                {step(5, (closing?.finalizedPayslips ?? 0) > 0, 'Finalize payslips in Payroll', data.locked ? 'Open Payroll for this month and finalize each payslip (only for people whose attendance is locked).' : 'Lock the attendance first.',
                                     <button onClick={() => navigate(`/${role.toLowerCase()}/payroll?tab=payslips&month=${month}`)} disabled={!data.locked} className={`${btn} bg-[#30382B] text-[#FDFBF7] hover:bg-[#3C4536]`}>Go to Payroll</button>)}
                             </div>
                         );

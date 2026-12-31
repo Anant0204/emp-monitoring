@@ -194,6 +194,11 @@ const body = { effectiveFrom: '2026-01-01', basic: 20000, hra: 8000, conveyance:
     err = null;
     try { await service.finalizePayslip('o1', 'e1', '2026-01', admin); } catch (e) { err = e; }
     check('finalize needs the attendance of the month to be locked first', err && err.statusCode === 409 && /Lock the attendance/.test(err.message) && db.payslips.length === 0);
+    // A month locked for other people only: this person is still live, so the payslip waits for their own lock
+    db.locks.push({ month: '2025-11', meta: JSON.stringify({ peopleIds: ['someone-else'] }) });
+    err = null;
+    try { await service.finalizePayslip('o1', 'e1', '2025-11', admin); } catch (e) { err = e; }
+    check('finalize is refused for a person who is not locked yet, even when others are', err && err.statusCode === 409 && /Lock the attendance of this person/.test(err.message) && !db.payslips.some(p => p.period === '2025-11'));
     check('preview tells whether the attendance is locked', (await service.previewPayslip('o1', 'e1', '2026-01')).attendanceLocked === false);
     db.locks.push({ month: '2026-01' });
     const slip = await service.finalizePayslip('o1', 'e1', '2026-01', admin);

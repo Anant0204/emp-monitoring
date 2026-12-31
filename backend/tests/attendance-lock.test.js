@@ -41,6 +41,7 @@ stub('config/db', {
     attendanceLock: {
         findMany: async ({ where }) => db.locks.filter(l => l.organizationId === where.organizationId && (!where.month || (where.month.in ? where.month.in.includes(l.month) : l.month === where.month))),
         create: async ({ data }) => { const row = { id: 'l' + (++seq), createdAt: new Date(), ...data }; db.locks.push(row); return row; },
+        update: async ({ where, data }) => Object.assign(db.locks.find(l => l.id === where.id), data),
         deleteMany: async ({ where }) => { db.locks = db.locks.filter(l => !(l.organizationId === where.organizationId && l.month === where.month)); return {}; }
     },
     attendanceSnapshot: {
@@ -217,6 +218,40 @@ const admin = { id: 'a1', name: 'Boss' };
         codes.push(passed ? 'pass' : code);
     }
     check('an employee and a manager get 403 on lock, the admin passes', codes.join() === '403,403,pass');
+
+    // ---- lock only some people (the others keep waiting and stay live) ----
+    reset();
+    const mon = require(root + 'modules/attendance/monthlyAttendance.service');
+    let one = await lockService.lock('o1', '2026-01', admin, ['e1']);
+    check('locking one person saves one snapshot and a lock that lists only that person', one.partial === true && one.people === 1 && db.snapshots.length === 1 && db.locks.length === 1 && JSON.parse(db.locks[0].meta).peopleIds.join() === 'e1');
+    check('the log names the person', audits.at(-1).action === 'Attendance people locked' && audits.at(-1).metadata.employees.join() === 'Asha');
+    check('the locked person is frozen, the others are not in the lock', (await lockService.personState('o1', '2026-01', 'e1')) === 'LOCKED' && (await lockService.personState('o1', '2026-01', 'e2')) === 'NOT_IN_LOCK');
+    err = null;
+    try { await lockService.assertDatesOpen('o1', ['2026-01-15'], 'e2'); } catch (e) { err = e; }
+    check('a person who is not locked can still be changed', !err);
+    err = null;
+    try { await lockService.assertDatesOpen('o1', ['2026-01-15'], 'e1'); } catch (e) { err = e; }
+    check('the locked person can not be changed', err && err.statusCode === 409);
+    err = null;
+    try { await lockService.lock('o1', '2026-01', admin, ['e1']); } catch (e) { err = e; }
+    check('the same person cannot be locked twice', err && err.statusCode === 409 && db.snapshots.length === 1);
+    err = null;
+    try { await lockService.lock('o1', '2026-01', admin); } catch (e) { err = e; }
+    check('locking everyone again while a lock exists is still refused', err && err.statusCode === 409);
+    err = null;
+    try { await lockService.lock('o1', '2026-01', admin, ['nobody']); } catch (e) { err = e; }
+    check('an unknown person is refused', err && err.statusCode === 404);
+    const more = await lockService.relockPerson('o1', '2026-01', 'e2', admin);
+    check('a person who is not in the lock is locked from their own row', more.state === 'LOCKED' && db.snapshots.length === 2 && JSON.parse(db.locks[0].meta).peopleIds.join() === 'e1,e2' && db.locks.length === 1);
+    const rest = await lockService.lock('o1', '2026-01', admin, ['m1']);
+    check('the rest can be added later', rest.people === 1 && db.snapshots.length === 3 && (await lockService.personState('o1', '2026-01', 'm1')) === 'LOCKED');
+
+    reset();
+    const solo = await lockService.relockPerson('o1', '2026-01', 'e2', admin);
+    check('a person can be locked alone while the whole month is open', solo.state === 'LOCKED' && db.locks.length === 1 && db.snapshots.length === 1 && (await lockService.personState('o1', '2026-01', 'e1')) === 'NOT_IN_LOCK');
+    err = null;
+    try { await lockService.relockPerson('o1', '2026-01', 'e2', admin); } catch (e) { err = e; }
+    check('the person is already locked', err && err.statusCode === 409);
 
     console.log(`${pass} passed, ${fail} failed`);
     process.exit(fail ? 1 : 0);

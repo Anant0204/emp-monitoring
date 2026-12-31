@@ -12,6 +12,13 @@ const today = () => toYMD(new Date());
 const yesterday  = () => { const d = new Date(); d.setDate(d.getDate()-1); return toYMD(d); };
 const last7Start = () => { const d = new Date(); d.setDate(d.getDate()-6); return toYMD(d); };
 const last30Start= () => { const d = new Date(); d.setDate(d.getDate()-29); return toYMD(d); };
+// Monday to Sunday of this week (timesheet weeks start on Monday)
+const weekRange = () => {
+    const d = new Date();
+    const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+    const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+    return { start: toYMD(monday), end: toYMD(sunday) };
+};
 const thisMonthStart = () => { const d = new Date(new Date().getFullYear(), new Date().getMonth(), 1); return toYMD(d); };
 
 export function getDateRangeForPreset(preset) {
@@ -21,6 +28,7 @@ export function getDateRangeForPreset(preset) {
         case 'yesterday':     return { start: yesterday(), end: yesterday() };
         case 'last_7':        return { start: last7Start(), end: t };
         case 'last_30':       return { start: last30Start(), end: t };
+        case 'this_week':     return weekRange();
         case 'this_month':    return { start: thisMonthStart(), end: t };
         case 'all':           return { start: null, end: null };
         case 'custom':        return null; // caller sets manually

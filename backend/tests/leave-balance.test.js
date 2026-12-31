@@ -175,12 +175,12 @@ const check = (name, ok, extra) => { ok ? pass++ : fail++; console.log(ok ? 'PAS
     await setQuota({ leaveType: 'Maternity Leave', daysPerYear: 12 }); quotas[0].startYear = 2025;
     await leave('A', { employeeId: 'E1', startDate: '2025-03-03', endDate: '2025-03-05' });
     c = await casual('E1', { year: '2026' });
-    check('unused leave carries to the next year (12 - 3 = 9 carried)', c.carried === 9 && c.balance === 21 && c.used === 0, c);
+    check('unused leave is NOT carried to the next year (the new year starts at its quota of 12)', c.carried === 0 && c.balance === 12 && c.used === 0, c);
     c = await casual('E1', { year: '2025' });
     check('earlier year shows its own balance', c.carried === 0 && c.balance === 9, c);
-    quotas[0].carryForward = false;
+    quotas[0].carryForward = true; // an old quota that still says carry forward changes nothing
     c = await casual('E1', { year: '2026' });
-    check('carry forward off: new year starts at the quota', c.carried === 0 && c.balance === 12, c);
+    check('an old carry forward flag is ignored: the new year starts at the quota', c.carried === 0 && c.balance === 12 && c.carryForward === false, c);
 
     defType = 'Casual Leave';
     // --- Annual total divided into Paid / Casual / Sick, credited month by month ---

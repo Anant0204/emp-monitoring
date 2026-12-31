@@ -207,10 +207,6 @@ function AnnualEditor({ value, onChange, onSave, saving, saveLabel, extra }) {
                 <div className="w-40 text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">Annual total</div>
                 {numInput('total', 'Days')}
                 <span className="text-[10px] text-[#777367] dark:text-[#B8B3A7]">days / year</span>
-                <label className="flex items-center gap-1 text-[10px] font-semibold text-[#29291F] dark:text-[#F5F1E9] cursor-pointer">
-                    <input type="checkbox" checked={value.carry} onChange={(e) => onChange({ ...value, carry: e.target.checked })} className="accent-[#B9955B]" />
-                    Carry forward
-                </label>
             </div>
 
             <div className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7]">Divide the total into</div>
@@ -385,10 +381,6 @@ function LeavePolicyModal({ employees, onClose, onChanged }) {
                     className={cn(inputCls, 'w-20')}
                 />
                 <span className="text-[10px] text-[#777367] dark:text-[#B8B3A7]">days / year</span>
-                <label className="flex items-center gap-1 text-[10px] font-semibold text-[#29291F] dark:text-[#F5F1E9] cursor-pointer">
-                    <input type="checkbox" checked={e.carryForward} onChange={(ev) => setEdits((p) => ({ ...p, [q.id]: { ...editOf(q), carryForward: ev.target.checked } }))} className="accent-[#B9955B]" />
-                    Carry forward
-                </label>
                 <button type="button" disabled={busy} onClick={() => saveSeparate(q)} className="h-7 px-3 rounded-lg bg-[#30382B] text-[#FDFBF7] text-[10px] font-bold cursor-pointer disabled:opacity-60">Save</button>
                 <button type="button" disabled={busy} onClick={() => run(() => leaveBalanceService.deleteQuota(q.id), 'Quota removed')} className="h-7 w-7 rounded-lg border border-[#E5DED2] dark:border-[#384232] flex items-center justify-center text-[#B04A4A] cursor-pointer disabled:opacity-60" title="Remove"><Trash2 size={12} /></button>
             </div>
@@ -408,7 +400,7 @@ function LeavePolicyModal({ employees, onClose, onChanged }) {
                     <button type="button" onClick={onClose} className="text-[#777367] cursor-pointer"><X size={16} /></button>
                 </div>
                 <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7]">
-                    Days are for one year (Jan - Dec). The Annual total is added to each employee's account month by month (2 or 3 days a month for 28 days) and unused days carry forward. Unpaid leave is never limited.
+                    Days are for one year (Jan - Dec). The Annual total is added to each employee's account month by month (2 or 3 days a month for 28 days) and unused days are not carried to the next year. Unpaid leave is never limited.
                 </p>
 
                 {loading ? (

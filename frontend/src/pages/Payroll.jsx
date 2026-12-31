@@ -139,14 +139,16 @@ export function Payroll() {
     const errText = (err) => err?.response?.data?.message || err?.message || 'Something went wrong';
 
     const finalizeSlip = async (row) => {
-        if (!window.confirm(`Finalize ${row.employee}'s payslip for ${slipMonth}? It is saved and frozen until you reopen it.`)) return;
+        if (!window.confirm(`Finalize ${row.employee}'s payslip for ${slipMonth}? It is saved and frozen until you reopen it, and the employee sees it in My Payslip.`)) return false;
         setBusySlip(row.id);
         try {
             await salaryService.finalize(row.id, slipMonth);
-            toast.success(`Payslip finalized for ${row.employee}`);
+            toast.success(`Payslip finalized for ${row.employee}. It is now in their My Payslip.`);
             await loadSlips();
+            return true;
         } catch (err) {
             toast.error(errText(err));
+            return false;
         } finally { setBusySlip(null); }
     };
     // Finalize the whole month for everyone paid monthly; people who cannot be finalized are listed with the reason
@@ -207,6 +209,17 @@ export function Payroll() {
             const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
             useFilterStore.getState().setDateRange(`${m}-01`, `${m}-${String(last).padStart(2, '0')}`);
         }
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    // The payroll page starts on this week (Monday to Sunday), not on one day: a weekly timesheet is counted by the week it starts in.
+    // The filter of the other pages is put back when the payroll page is left.
+    useEffect(() => {
+        const filters = useFilterStore.getState();
+        if (searchParams.get('month') || filters.quickFilter !== 'today') return undefined;
+        filters.setQuickFilter('this_week');
+        return () => {
+            const now = useFilterStore.getState();
+            if (now.quickFilter === 'this_week') now.setQuickFilter('today');
+        };
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
     const [searchQuery, setSearchQuery] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
@@ -1062,6 +1075,27 @@ export function Payroll() {
                                     <Download size={13} className="text-[#C9A96E]" />
                                     Download PDF
                                 </button>
+                                {isAdmin && (() => {
+                                    // Finalizing is how a payslip reaches the employee's My Payslip page
+                                    const sent = !!slips[selectedPayslip?.id] || selectedPayslip?.finalized;
+                                    const reason = sent ? '' : (!slipMonth ? 'Choose one full month (for example Last Month) in the date filter.'
+                                        : !monthOver ? `The month ${slipMonth} is not over yet. Available after its last day.`
+                                        : selectedPayslip?.payType !== 'MONTHLY' ? 'Only employees paid by a monthly salary can be sent to My Payslip.' : '');
+                                    return (<>
+                                        {reason && <span className="text-[10px] leading-tight text-amber-700 dark:text-amber-400 max-w-[230px]">{reason}</span>}
+                                        <button
+                                            disabled={sent || !!reason || busySlip === selectedPayslip?.id}
+                                            title={sent ? 'This payslip is already in the employee\'s My Payslip' : reason}
+                                            onClick={async () => {
+                                                if (await finalizeSlip(selectedPayslip)) await openSlip(selectedPayslip);
+                                            }}
+                                            className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                        >
+                                            {busySlip === selectedPayslip?.id ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
+                                            {sent ? 'In My Payslip' : 'Send to My Payslip'}
+                                        </button>
+                                    </>);
+                                })()}
                                 <button
                                     disabled={isSendingSlip}
                                     onClick={async () => {
