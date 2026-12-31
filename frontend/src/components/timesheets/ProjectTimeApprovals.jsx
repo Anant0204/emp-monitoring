@@ -4,7 +4,7 @@ import projectTimeService from '../../services/projectTimeService';
 import { addDaysStr } from '../../services/timesheetService';
 import { toast } from '../../utils/toastManager';
 import { ReasonModal } from './ReasonModal';
-import { hm, dayText } from './projectTimeFormat';
+import { hm, dayText, shortHm } from './projectTimeFormat';
 
 const btn = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50';
 
@@ -47,7 +47,10 @@ export function ProjectTimeApprovals({ weeks, onView, onChanged }) {
                         <tr key={week.key} className="border-b border-[#E5DED2]/60 dark:border-[#384232]/60 last:border-0 text-[#29291F] dark:text-[#F5F1E9]">
                             <td className="px-3.5 py-2.5 font-semibold">{week.employee.fullName}</td>
                             <td className="px-3.5 py-2.5 whitespace-nowrap">{dayText(week.weekStart)} - {dayText(addDaysStr(week.weekStart, 6))}</td>
-                            <td className="px-3.5 py-2.5 text-right font-bold tabular-nums">{hm(week.totalMinutes)}</td>
+                            <td className="px-3.5 py-2.5 text-right font-bold tabular-nums">
+                                {hm(week.totalMinutes)}
+                                {week.idleMinutes > 0 && <div className="mt-0.5 text-[10px] font-medium text-[#777367] dark:text-[#B8B3A7]">{shortHm(week.idleMinutes)} idle deducted</div>}
+                            </td>
                             <td className="px-3.5 py-2.5 text-right tabular-nums">{hm(week.billableMinutes)}</td>
                             <td className="px-3.5 py-2 text-right whitespace-nowrap space-x-2">
                                 {busyKey === week.key && <Loader2 size={14} className="animate-spin text-[#B9955B] inline" />}

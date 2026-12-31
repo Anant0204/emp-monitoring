@@ -70,6 +70,22 @@ const day = (v) => new Date(v).toISOString().slice(0, 10);
     check('timer: idle that never ended lasts until the stop', (await entriesOf({ date: at('2026-03-05T00:00:00') }))[0].duration === 1800);
     await db.projectTimeEntry.deleteMany({ where: { employeeId: 'asha', date: { in: [at('2026-03-03T00:00:00'), at('2026-03-04T00:00:00'), at('2026-03-05T00:00:00')] } } });
 
+    // The row says how its time was made: India is 5:30 ahead of the saved times
+    const rowsOf = async (from, to) => (await call('asha', 'GET', `?from=${from}&to=${to}`)).data.entries;
+    const clockIs = (row, start, end, deductedMinutes) => JSON.stringify(row.clock) === JSON.stringify({ start, end, deductedMinutes });
+    list = await rowsOf('2026-03-02', '2026-03-02');
+    check('row: start, end and the idle time that was taken off', list.length === 1 && list[0].minutes === 105 && clockIs(list[0], '15:30', '17:30', 15), list);
+    await db.projectTimeEntry.createMany({ data: [
+        ['2026-02-02', '06:00:00', '07:00:00', 3600, 'TIMER'], ['2026-02-03', '18:00:00', '18:30:00', 1800, 'TIMER'],
+        ['2026-02-04', '06:00:50', '06:02:10', 80, 'TIMER'], ['2026-02-05', '08:30:00', '09:22:00', 3000, 'AGENT'],
+    ].map(([date, from, to, duration, source]) => ({ organizationId: 'o1', employeeId: 'asha', projectId: 'villa', phaseId: 'schematic', date: at(`${date}T00:00:00`), startTime: at(`${date}T${from}`), endTime: at(`${date}T${to}`), duration, source, status: 'DRAFT', billable: true })) });
+    const rowOf = Object.fromEntries((await rowsOf('2026-02-02', '2026-02-05')).map((e) => [e.date, e]));
+    check('row: no idle time, nothing taken off', clockIs(rowOf['2026-02-02'], '11:30', '12:30', 0), rowOf);
+    check('row: a timer up to midnight', clockIs(rowOf['2026-02-03'], '23:30', '00:00', 0), rowOf);
+    check('row: seconds are shown when the minutes would not add up', rowOf['2026-02-04'].minutes === 1 && clockIs(rowOf['2026-02-04'], '11:30:50', '11:32:10', 0), rowOf);
+    check('row: gap in agent time', rowOf['2026-02-05'].minutes === 50 && clockIs(rowOf['2026-02-05'], '14:00', '14:52', 2), rowOf);
+    await db.projectTimeEntry.deleteMany({ where: { employeeId: 'asha', date: { lt: at('2026-03-01T00:00:00') } } });
+
     // Too short to be work: nothing is saved
     const saved = async (from, to) => { const before = await db.projectTimeEntry.count({}); const seconds = await recordTimer(timer(from), at(to)); return [seconds, (await db.projectTimeEntry.count({})) - before].join(); };
     check('timer of 10 seconds is not saved', (await saved('2026-03-06T06:00:00', '2026-03-06T06:00:10')) === '0,0');
@@ -140,7 +156,7 @@ const day = (v) => new Date(v).toISOString().slice(0, 10);
         check(`only an admin approves (${who} is refused)`, answers.every((a) => a.status === 403), answers.map((a) => a.status));
     }
     r = await call('admin', 'GET', '/approvals');
-    check('the approvals list has the week with its totals', r.data.length === 1 && r.data[0].weekStart === '2026-03-02' && r.data[0].employee.fullName === 'Asha' && r.data[0].totalMinutes === 405 && r.data[0].billableMinutes === 285, r.data);
+    check('the approvals list has the week with its totals', r.data.length === 1 && r.data[0].weekStart === '2026-03-02' && r.data[0].employee.fullName === 'Asha' && r.data[0].idleMinutes === 15 && r.data[0].totalMinutes === 405 && r.data[0].billableMinutes === 285, r.data);
     check('a reject needs a reason', (await call('admin', 'POST', '/review', { ...week, decision: 'REJECTED', minutes: 405 })).status === 400);
     check('a total the admin did not see is refused', (await call('admin', 'POST', '/review', { ...week, decision: 'APPROVED', minutes: 400 })).status === 409);
     r = await call('admin', 'POST', '/review', { ...week, decision: 'REJECTED', reason: 'Wrong phase', minutes: 405 });

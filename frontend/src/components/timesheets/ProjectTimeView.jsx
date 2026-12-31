@@ -9,7 +9,7 @@ import { WeekCalendarPicker, formatWeekRange } from '../attendance/ShiftRosterVi
 import { ProjectTimeFormModal } from './ProjectTimeFormModal';
 import { ProjectTimeApprovals } from './ProjectTimeApprovals';
 import { ReasonModal } from './ReasonModal';
-import { hm, dayText } from './projectTimeFormat';
+import { hm, dayText, clockText } from './projectTimeFormat';
 
 const SOURCE = { TIMER: 'Timer', AGENT: 'Agent', MANUAL: 'Manual' };
 const STATUS = {
@@ -273,7 +273,10 @@ export function ProjectTimeView({ employees = [] }) {
                                     {e.task && <div className="text-[11px] text-[#777367] dark:text-[#B8B3A7]">{e.task.name}</div>}
                                 </td>
                                 <td className="px-3.5 py-2.5 max-w-[260px] whitespace-pre-wrap break-words">{e.description || '-'}</td>
-                                <td className="px-3.5 py-2.5 text-right font-bold tabular-nums whitespace-nowrap">{hm(e.minutes)}</td>
+                                <td className="px-3.5 py-2.5 text-right font-bold tabular-nums whitespace-nowrap">
+                                    {hm(e.minutes)}
+                                    {e.clock && <div className="mt-0.5 text-[10px] font-medium text-[#777367] dark:text-[#B8B3A7]">{clockText(e)}</div>}
+                                </td>
                                 <td className="px-3.5 py-2.5">{e.billable ? 'Yes' : 'No'}</td>
                                 <td className="px-3.5 py-2.5 text-[#777367] dark:text-[#B8B3A7]">{SOURCE[e.source]}</td>
                                 <td className="px-3.5 py-2.5">

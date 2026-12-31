@@ -57,7 +57,7 @@ const dayFromNow = (n) => new Date(Date.now() + n * 86400000).toISOString().slic
     r = await call('asha', 'POST', '', base);
     const first = r.data;
     check('an employee adds time to their project', r.status === 201 && first.minutes === 90 && first.date === today && first.phase.id === 'concept', r);
-    check('new time is manual and billable', first.source === 'MANUAL' && first.billable === true && first.employee.id === 'asha', first);
+    check('new time is manual and billable, without a start and end', first.clock === null && first.source === 'MANUAL' && first.billable === true && first.employee.id === 'asha', first);
     r = await call('asha', 'POST', '', { ...base, minutes: 30, billable: false, phaseId: null, taskId: 'plan' });
     check('a task gives its phase; non-billable is kept', r.status === 201 && r.data.phase.id === 'schematic' && r.data.billable === false, r);
     r = await call('asha', 'POST', '', { ...base, projectId: 'plain', phaseId: '', minutes: 15 });
