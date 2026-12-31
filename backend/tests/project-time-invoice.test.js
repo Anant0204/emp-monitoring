@@ -70,18 +70,29 @@ const day = (v) => new Date(v).toISOString().slice(0, 10);
     check('timer: idle that never ended lasts until the stop', (await entriesOf({ date: at('2026-03-05T00:00:00') }))[0].duration === 1800);
     await db.projectTimeEntry.deleteMany({ where: { employeeId: 'asha', date: { in: [at('2026-03-03T00:00:00'), at('2026-03-04T00:00:00'), at('2026-03-05T00:00:00')] } } });
 
+    // Too short to be work: nothing is saved
+    const saved = async (from, to) => { const before = await db.projectTimeEntry.count({}); const seconds = await recordTimer(timer(from), at(to)); return [seconds, (await db.projectTimeEntry.count({})) - before].join(); };
+    check('timer of 10 seconds is not saved', (await saved('2026-03-06T06:00:00', '2026-03-06T06:00:10')) === '0,0');
+    check('timer of 59 seconds is not saved', (await saved('2026-03-06T06:00:00', '2026-03-06T06:00:59')) === '0,0');
+    check('timer of 1 minute is saved', (await saved('2026-03-06T06:00:00', '2026-03-06T06:01:00')) === '60,1');
+    await idle('2026-03-06T07:00:20', '2026-03-06T08:00:00');
+    check('a long timer that was idle almost all the time is not saved', (await saved('2026-03-06T07:00:00', '2026-03-06T08:00:00')) === '0,0');
+    check('a few seconds after midnight make no row of 0 minutes', (await saved('2026-03-06T18:00:00', '2026-03-06T18:30:10')) === '1800,1');
+    await db.projectTimeEntry.deleteMany({ where: { employeeId: 'asha', date: at('2026-03-06T00:00:00') } });
+
     // The real start / stop, also twice at the same moment
     await add('attendance', [{ employeeId: 'asha', organizationId: 'o1', date: new Date(), clockIn: new Date(), clockOut: null }]);
     const started = await tasks.startTimer('plan', 'asha', 'o1');
-    await db.taskTimeLog.update({ where: { id: started.id }, data: { startTime: new Date(Date.now() - 5000) } });
+    await db.taskTimeLog.update({ where: { id: started.id }, data: { startTime: new Date(Date.now() - 90000) } });
     const beforeStop = await db.projectTimeEntry.count({});
     const stops = await Promise.allSettled([tasks.stopTimer(null, 'asha', 'o1'), tasks.stopActiveTimerForEmployee('asha')]);
     check('stopping twice saves the time once', (await db.projectTimeEntry.count({})) - beforeStop === 1 && !(await db.taskTimeLog.count({ where: { isRunning: true } })), stops);
     await tasks.startTimer('plan', 'asha', 'o1');
-    await db.taskTimeLog.updateMany({ where: { isRunning: true }, data: { startTime: new Date(Date.now() - 5000) } });
+    await db.taskTimeLog.updateMany({ where: { isRunning: true }, data: { startTime: new Date(Date.now() - 90000) } });
     await tasks.startTimer('plan', 'asha', 'o1');
     check('starting another timer saves the first one', (await db.projectTimeEntry.count({})) - beforeStop === 2);
-    await tasks.stopActiveTimerForEmployee('asha');
+    const mistake = await tasks.stopTimer(null, 'asha', 'o1');
+    check('a timer stopped at once saves nothing and says so', mistake.savedSeconds === 0 && mistake.isRunning === false && (await db.projectTimeEntry.count({})) - beforeStop === 2, mistake);
     await db.projectTimeEntry.deleteMany({ where: { date: { gte: at('2026-04-01T00:00:00') } } });
 
     // ---- Agent ----

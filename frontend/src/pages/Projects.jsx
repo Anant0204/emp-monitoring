@@ -16,6 +16,7 @@ import {
 import { ProjectInsights } from '../components/projects/ProjectInsights';
 import { TimeCost } from './TimeCost';
 import { ProjectTimeView } from '../components/timesheets/ProjectTimeView';
+import { PhaseTemplatesModal } from '../components/phases/PhaseTemplatesModal';
 import { NewProjectModal } from '../components/NewProjectModal';
 import { ProjectDetailModal } from '../components/ProjectDetailModal';
 import { hours, usedTone } from '../components/projects/projectTimeStats';
@@ -44,6 +45,7 @@ export function Projects() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [projectSearch, setProjectSearch] = useState('');
     const [openAssignId, setOpenAssignId] = useState(null);
+    const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
     // Time & Cost tab is for admins only; the old /time-cost link opens it through ?view=time-cost
     const [searchParams] = useSearchParams();
     const [view, setView] = useState(() => (searchParams.get('view') === 'time-cost' && role === 'ADMIN' ? 'timecost' : 'projects')); // projects | enterprise | projecttime | timecost
@@ -94,6 +96,14 @@ export function Projects() {
                     {isEmployee && <p className="text-xs font-medium text-[#777367] dark:text-[#B8B3A7] mt-0.5">Your projects and your own time on each phase</p>}
                 </div>
                 <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                    {role === 'ADMIN' && (
+                        <button
+                            onClick={() => setIsTemplatesOpen(true)}
+                            className="flex-1 md:flex-none flex items-center justify-center gap-1.5 h-9 border border-[#D6CDBC] dark:border-[#384232] text-[#29291F] dark:text-[#F5F1E9] hover:bg-[#EEE8DD] dark:hover:bg-[#30382B] px-3.5 rounded-xl text-[11px] font-semibold transition-all uppercase tracking-wider active:scale-95 cursor-pointer"
+                        >
+                            <span>Phase Templates</span>
+                        </button>
+                    )}
                     {(role === 'ADMIN' || role === 'MANAGER') && (
                         <button
                             onClick={() => setIsModalOpen(true)}
@@ -407,6 +417,8 @@ export function Projects() {
             {view === 'enterprise' && <ProjectInsights />}
             {view === 'projecttime' && <ProjectTimeView employees={employees} />}
             {view === 'timecost' && role === 'ADMIN' && <TimeCost embedded />}
+
+            <PhaseTemplatesModal isOpen={isTemplatesOpen} onClose={() => setIsTemplatesOpen(false)} />
 
             <NewProjectModal
                 isOpen={isModalOpen}
