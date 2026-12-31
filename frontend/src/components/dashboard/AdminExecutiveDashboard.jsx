@@ -463,7 +463,8 @@ export function AdminExecutiveDashboard({
     }, [allEmployees, dashboardData?.topUnproductive]);
 
     // Org Productivity Score (real value, 0 when no data)
-    const orgProductivityScore = Number(stats?.summary?.utilization) || 0;
+    // null: no computer data yet
+    const orgProductivityScore = stats?.summary?.utilization ?? null;
     const totalWorkHours = Number(stats?.summary?.totalWorkHours) || 0;
 
     return (
@@ -559,7 +560,7 @@ export function AdminExecutiveDashboard({
                     <div className="my-1">
                         <div className="flex items-baseline gap-1.5">
                             <span className="text-2xl font-bold font-sans text-[#29291F] dark:text-[#F5F1E9] tabular-nums">
-                                {orgProductivityScore}%
+                                {orgProductivityScore === null ? '-' : `${orgProductivityScore}%`}
                             </span>
                         </div>
                         <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] font-medium mt-0.5">
@@ -569,7 +570,7 @@ export function AdminExecutiveDashboard({
                     <div className="pt-2 border-t border-[#D6CDBC]/60 dark:border-[#384232] text-[10px] text-[#777367] dark:text-[#B8B3A7] flex items-center justify-between">
                         <span>Target: 80%</span>
                         <span className="font-semibold text-[#5E7D64]">
-                            {orgProductivityScore >= 80 ? 'On Track' : 'Needs Focus'}
+                            {orgProductivityScore === null ? 'No data' : orgProductivityScore >= 80 ? 'On Track' : 'Needs Focus'}
                         </span>
                     </div>
                 </div>

@@ -159,13 +159,7 @@ export function RealTimeInsights() {
     const handleDownload = () => {
         const headers = ['Employee Name', 'Total Work Hours', 'Manual Hours', 'Activity Hours', 'Team', 'Status', 'Total Break Time', 'Productivity Score', 'Utilization Score'];
         const rows = filtered.map(e => {
-            const breaks = Array.isArray(e.breaks) ? e.breaks : [];
-            const totalBreakSecs = breaks.reduce((acc, b) => {
-                if (b.startTime && b.endTime) {
-                    return acc + Math.floor((new Date(b.endTime) - new Date(b.startTime)) / 1000);
-                }
-                return acc;
-            }, 0);
+            const totalBreakSecs = Math.round((e.breakHours || 0) * 3600);
             const formatH = (hrs) => {
                 const h = Math.floor(hrs);
                 const m = Math.round((hrs - h) * 60);
@@ -180,7 +174,7 @@ export function RealTimeInsights() {
                 e.status,
                 formatSecs(totalBreakSecs),
                 e.productivityScore || e.productivity || 0,
-                e.utilizationScore || e.utilization || 0
+                e.utilizationScore ?? '-'
             ];
         });
         const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
@@ -313,13 +307,7 @@ export function RealTimeInsights() {
                                                 <td colSpan="10" className="py-12 text-center text-[#777367] font-medium">No employees match your filter.</td>
                                             </tr>
                                         ) : filtered.map((emp) => {
-                                            const breaks = Array.isArray(emp.breaks) ? emp.breaks : [];
-                                            const totalBreakSecs = breaks.reduce((acc, b) => {
-                                                if (b.startTime && b.endTime) {
-                                                    return acc + Math.floor((new Date(b.endTime) - new Date(b.startTime)) / 1000);
-                                                }
-                                                return acc;
-                                            }, 0);
+                                            const totalBreakSecs = Math.round((emp.breakHours || 0) * 3600);
                                             const isOnline = emp.status === 'online';
 
                                             return (
@@ -363,7 +351,7 @@ export function RealTimeInsights() {
                                                         <span className="font-bold text-[#B9955B]">{emp.productivityScore || emp.productivity || 0}%</span>
                                                     </td>
                                                     <td className="px-6 py-4 text-center">
-                                                        <span className="font-bold text-[#5E7D64]">{emp.utilizationScore || emp.utilization || 0}%</span>
+                                                        <span className="font-bold text-[#5E7D64]">{emp.utilizationScore == null ? '-' : `${emp.utilizationScore}%`}</span>
                                                     </td>
                                                     <td className="px-6 py-4 text-right">
                                                         <button
@@ -450,10 +438,10 @@ export function RealTimeInsights() {
                                         </div>
                                         <div>
                                             <div className="flex justify-between text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] mb-0.5">
-                                                <span>Utilization</span><span className="text-[#5E7D64] font-bold">{emp.utilizationScore || emp.utilization || 0}%</span>
+                                                <span>Utilization</span><span className="text-[#5E7D64] font-bold">{emp.utilizationScore == null ? '-' : `${emp.utilizationScore}%`}</span>
                                             </div>
                                             <div className="h-1.5 bg-[#EEE8DD] dark:bg-[#1E2419] rounded-full overflow-hidden">
-                                                <div className="h-full bg-[#5E7D64] rounded-full transition-all" style={{ width: `${Math.min(100, emp.utilizationScore || emp.utilization || 0)}%` }} />
+                                                <div className="h-full bg-[#5E7D64] rounded-full transition-all" style={{ width: `${Math.min(100, emp.utilizationScore || 0)}%` }} />
                                             </div>
                                         </div>
                                     </div>

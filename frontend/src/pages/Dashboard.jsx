@@ -320,12 +320,10 @@ export function Dashboard() {
     }));
 
     const liveScore = useMemo(() => {
-        const rawUtil = Number(stats.summary?.utilization);
-        if (!isNaN(rawUtil) && rawUtil > 0) return rawUtil;
-        const rawProd = Number(stats.summary?.productivity);
-        if (!isNaN(rawProd) && rawProd > 0) return rawProd;
-        return 0;
-    }, [stats.summary?.utilization, stats.summary?.productivity]);
+        // No computer data: nothing to measure
+        const util = stats.summary?.utilization;
+        return util === null || util === undefined ? '-' : `${util}%`;
+    }, [stats.summary?.utilization]);
 
     const handleDownload = useCallback((format = 'csv') => {
         try {
@@ -355,7 +353,7 @@ export function Dashboard() {
                     { metric: 'Productive Time', value: formatSecondsToHMS(sec.productiveTime), period: 'Productive Duration', details: 'Approved productive applications' },
                     { metric: 'Unproductive Time', value: stats?.summary?.unproductiveTime || '00h 00m 00s', period: 'Unproductive Duration', details: 'Non-work related applications' },
                     { metric: 'Neutral Time', value: stats?.summary?.neutralTime || '00h 00m 00s', period: 'Neutral Duration', details: 'Uncategorized apps & websites' },
-                    { metric: 'Productivity Score', value: `${liveScore}%`, period: 'Performance Score', details: 'Overall productive efficiency' },
+                    { metric: 'Utilization', value: liveScore, period: 'Performance Score', details: 'Active time out of active and idle time' },
                     { metric: 'Attendance Status', value: isClockedIn ? (isOnBreak ? 'ON BREAK' : 'CLOCKED IN') : 'CLOCKED OUT', period: 'Session Status', details: isClockedIn ? 'Active shift in progress' : 'Shift closed' }
                 ];
 
@@ -405,7 +403,7 @@ export function Dashboard() {
                         productive: e.productive || (e.productiveHours ? `${Number(e.productiveHours).toFixed(1)}h` : '00:00'),
                         unproductive: e.unproductive || (e.unproductiveHours ? `${Number(e.unproductiveHours).toFixed(1)}h` : '00:00'),
                         productivity: `${e.productivity || e.productivityScore || 0}%`,
-                        utilization: `${e.utilization || e.utilizationScore || 0}%`
+                        utilization: (e.utilization ?? e.utilizationScore) == null ? '-' : `${e.utilization ?? e.utilizationScore}%`
                     }));
                 } else {
                     managerData = [
@@ -419,8 +417,8 @@ export function Dashboard() {
                             idleHours: stats?.summary?.idleTime || '00:00:00',
                             productive: stats?.summary?.productiveTime || '00:00:00',
                             unproductive: stats?.summary?.unproductiveTime || '00:00:00',
-                            productivity: `${stats?.summary?.productivity || 0}%`,
-                            utilization: `${stats?.summary?.utilization || 0}%`
+                            productivity: liveScore,
+                            utilization: liveScore
                         }
                     ];
                 }
