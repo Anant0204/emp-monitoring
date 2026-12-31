@@ -183,8 +183,9 @@ export const useTaskStore = create(
 
                 let failed = false;
                 try {
-                    await taskService.stopTimer();
-                    toast.success(`Stopped tracking "${stoppedTask?.title || 'Task'}" (${formatDuration(finalSeconds)})`);
+                    const response = await taskService.stopTimer();
+                    if (response.data?.savedSeconds === 0) toast.warning('Timer stopped. Less than 1 minute of work, so no time was saved.');
+                    else toast.success(`Stopped tracking "${stoppedTask?.title || 'Task'}" (${formatDuration(finalSeconds)})`);
                 } catch (err) {
                     failed = true;
                     console.warn('[TaskTimer] Could not stop timer:', err.message);

@@ -119,6 +119,19 @@ const dayFromNow = (n) => new Date(Date.now() + n * 86400000).toISOString().slic
     check('timer time: the phase must be of the same project', (await call('asha', 'PUT', `/${timer.id}`, { phaseId: 'officePhase', description: 'Drawing', billable: true })).status === 400);
     check('timer time cannot be deleted', (await call('asha', 'DELETE', `/${timer.id}`)).status === 400);
 
+    // Old timer rows of 0 minutes can go
+    const zero = (extra = {}) => db.projectTimeEntry.create({ data: { organizationId: 'o1', employeeId: 'asha', projectId: 'villa', phaseId: 'concept', date: new Date(`${dayFromNow(-1)}T00:00:00Z`), duration: 10, source: 'TIMER', billable: true, status: 'DRAFT', ...extra } });
+    const zeroRow = await zero();
+    const shown = (await call('asha', 'GET', week)).data.entries;
+    check('the delete button is there for a 0 minute timer row only', shown.find((e) => e.id === zeroRow.id).canDelete === true && shown.find((e) => e.id === timer.id).canDelete === false, shown);
+    check('someone else cannot delete it', (await call('ravi', 'DELETE', `/${zeroRow.id}`)).status === 403);
+    check('its owner deletes it', (await call('asha', 'DELETE', `/${zeroRow.id}`)).status === 200 && (await db.projectTimeEntry.count({ where: { id: zeroRow.id } })) === 0);
+    check('an admin deletes a submitted one', (await call('admin', 'DELETE', `/${(await zero({ status: 'SUBMITTED' })).id}`)).status === 200);
+    const locked = await zero({ status: 'APPROVED' });
+    check('an approved one stays locked', (await call('admin', 'DELETE', `/${locked.id}`)).status === 400);
+    await db.projectTimeEntry.delete({ where: { id: locked.id } });
+    check('30 seconds shows as 1 minute and stays', (await call('asha', 'DELETE', `/${(await zero({ duration: 30 })).id}`)).status === 400);
+
     // Recorded time protects its project, phase and task
     const message = (promise) => promise.then(() => 'deleted', (e) => e.message);
     const phases = require(root + 'modules/phases/phases.service');

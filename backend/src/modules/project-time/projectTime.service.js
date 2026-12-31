@@ -42,6 +42,9 @@ const isOpen = (user, row) => canChange(user, row.employeeId)
 const minutesOf = (row) => Math.round(row.duration / 60);
 const sumMinutes = (rows) => rows.reduce((total, row) => total + minutesOf(row), 0);
 
+/** Timer and agent time is a record of real work and stays; a row of 0 minutes is not work and may go */
+const isRemovable = (row) => row.source === 'MANUAL' || minutesOf(row) === 0;
+
 const present = (row, user) => ({
     id: row.id,
     date: keyOf(row.date),
@@ -59,7 +62,7 @@ const present = (row, user) => ({
     phase: row.phase,
     task: row.task,
     canEdit: isOpen(user, row),
-    canDelete: row.source === 'MANUAL' && isOpen(user, row),
+    canDelete: isRemovable(row) && isOpen(user, row),
 });
 
 const canChange = (user, employeeId) => user.role === 'ADMIN' || (Boolean(user.employeeId) && user.employeeId === employeeId);
@@ -251,8 +254,8 @@ const update = async (organizationId, user, id, parse, ipAddress) => {
 
 const remove = async (organizationId, user, id, ipAddress) => {
     const entry = await loadEntry(organizationId, user, id);
-    if (entry.source !== 'MANUAL') throw fail('Timer and agent time cannot be deleted');
-    await whileUnchanged(entry, (where) => prisma.projectTimeEntry.delete({ where }));
+    if (!isRemovable(entry)) throw fail('Timer and agent time cannot be deleted');
+    await whileUnchanged(entry, (where) => prisma.projectTimeEntry.delete({ where: { ...where, duration: entry.duration } })); // agent time may have grown
     await audit(organizationId, user, 'Project time deleted', entry, ipAddress);
     return { id };
 };
