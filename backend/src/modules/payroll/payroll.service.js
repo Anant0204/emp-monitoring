@@ -247,7 +247,7 @@ const getPayrollSummary = async (organizationId, params = {}, requester = { role
         ? employees.reduce((acc, e) => {
             const structure = (e.payRateType === 'MONTHLY') ? (e.salaryStructures || [])[0] : null;
             if (!structure) return acc + dayRateOf(e, org && org.payrollSetting);
-            const days = workingDaysInMonth(dayKey(end).slice(0, 7), org && org.workDays) || 1;
+            const days = workingDaysInMonth(dayKey(end).slice(0, 7), org && org.workDays, offBy.get(e.id)) || 1;
             return acc + monthlyGrossOf(structure) / days;
         }, 0) / employees.length
         : 0;

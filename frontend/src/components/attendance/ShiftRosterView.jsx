@@ -423,6 +423,18 @@ export function ShiftRosterView() {
         return { shiftCount, names: Array.from(names.entries()), offDays, leaveDays };
     }, [roster?.days, shiftMap, templateByTime, leaveMap]);
 
+    // The week offs the "fill whole week" panel starts with. A person who already has shifts this week keeps the days
+    // that have none; a person with no roster yet starts with the organization's week offs (change them for this person if needed)
+    const defaultFillOffDays = useCallback((empId) => {
+        const weekDays = roster?.days || [];
+        const rostered = weekDays.some((day) => shiftMap.get(`${empId}:${day.date}`));
+        return weekDays
+            .filter((day) => !day.holiday && (rostered
+                ? !shiftMap.get(`${empId}:${day.date}`) && !leaveMap.get(`${empId}:${day.date}`)
+                : day.isWeeklyOff))
+            .map((day) => day.date);
+    }, [roster?.days, shiftMap, leaveMap]);
+
     const filteredEmployees = useMemo(() => {
         const list = roster?.employees || [];
         const q = search.trim().toLowerCase();
@@ -960,7 +972,7 @@ export function ShiftRosterView() {
                                                 type="button"
                                                 onClick={(e) => {
                                                     const rect = e.currentTarget.getBoundingClientRect();
-                                                    setFillOffDays([]);
+                                                    setFillOffDays(defaultFillOffDays(emp.id));
                                                     setFillTarget({ employeeId: emp.id, employeeName: emp.fullName, rect });
                                                 }}
                                                 className="h-6 w-6 shrink-0 rounded-lg border border-[#E5DED2] dark:border-[#384232] flex items-center justify-center text-[#B9955B] hover:border-[#B9955B] cursor-pointer"
@@ -1296,7 +1308,7 @@ export function ShiftRosterView() {
                                 })}
                             </div>
                             <div className="text-[10px] text-[#777367] dark:text-[#B8B3A7] mt-1.5">
-                                Selected days stay off. Holidays & approved leave are skipped.
+                                Company week off is already selected; change it for this person if needed. For a rostered week only this roster decides the off days (the company week off is not added on top). Holidays & approved leave are skipped.
                             </div>
                         </div>
 

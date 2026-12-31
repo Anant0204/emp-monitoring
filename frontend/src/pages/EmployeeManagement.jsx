@@ -42,6 +42,7 @@ import { QuickAddDepartment } from '../components/QuickAddDepartment';
 import { ClockTimePicker, addMinutes24 } from '../components/attendance/ClockTimePicker';
 import { useToast } from '../context/ToastContext';
 import salaryService from '../services/salaryService';
+import { ratesFromMonthly } from '../utils/payRates';
 import { subscribeStaffStatus } from '../utils/staffSync';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -316,6 +317,10 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
     const { role, user } = useAuthStore();
     const isAdmin = (role || user?.role || '').toUpperCase() === 'ADMIN'; // pay and team are changed by an admin only
     const { offices, fetchOffices } = useOrganizationStore();
+    const orgWorkDays = useOrganizationStore((s) => s.organization?.workDays);
+    // A monthly-paid person: the rate comes from the salary, so it is shown (read-only) and not typed here
+    const isMonthlyPaid = employee?.payRateType === 'MONTHLY';
+    const [monthlyRate, setMonthlyRate] = useState(null);
     const [showPassword, setShowPassword] = useState(false);
     const [showQuickAddTeam, setShowQuickAddTeam] = useState(false);
     const [formData, setFormData] = useState({
@@ -382,11 +387,17 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
             initialHourly.current = hourlyOf(employee, 8);
             if (isAdmin) {
                 let alive = true;
-                salaryService.getRules().then((rules) => {
+                setMonthlyRate(null);
+                Promise.all([
+                    salaryService.getRules(),
+                    employee.payRateType === 'MONTHLY' ? salaryService.getEmployeeSalary(employee.id).catch(() => null) : Promise.resolve(null),
+                ]).then(([rules, salary]) => {
                     if (!alive) return;
-                    const hourly = hourlyOf(employee, (Number(rules?.fullDayMinutes) || 480) / 60);
+                    const fullDayMinutes = Number(rules?.fullDayMinutes) || 480;
+                    const hourly = hourlyOf(employee, fullDayMinutes / 60);
                     initialHourly.current = hourly;
                     setFormData((current) => ({ ...current, hourlyRate: hourly }));
+                    if (salary?.current) setMonthlyRate(salary.currentRate && salary.currentRate.workingDays ? salary.currentRate : ratesFromMonthly(salary.current.monthlyGross, { workDays: orgWorkDays, fullDayMinutes }));
                 }).catch(() => {});
                 return () => { alive = false; };
             }
@@ -558,8 +569,20 @@ const EditEmployeeModal = ({ isOpen, onClose, employee, onUpdate }) => {
                     )}
                 </div>}
                 <div className="grid grid-cols-2 gap-4">
-                    {isAdmin && <div className="space-y-1.5">
-                        <label className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider px-1">Hourly Rate ({currencySymbol()}/hour){employee?.payRateType === 'MONTHLY' ? ' - monthly salary is used' : ''}</label>
+                    {isAdmin && isMonthlyPaid && <div className="space-y-1.5">
+                        <label className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider px-1">
+                            Hourly Rate ({currencySymbol()}/hour)
+                            <span className="ml-1.5 px-1.5 py-px rounded bg-[#B9955B]/20 text-[#8A6B33] dark:text-[#D3B98D] text-[9px] font-extrabold tracking-wider">AUTO</span>
+                        </label>
+                        <div className="w-full h-11 px-4 rounded-xl border border-[#E5DED2] dark:border-[#384232] bg-[#EEE8DD] dark:bg-[#252B20] flex items-center text-xs font-extrabold text-[#29291F] dark:text-[#F5F1E9]">
+                            {monthlyRate ? `${currencySymbol()}${monthlyRate.perHour.toFixed(2)} / hour` : 'Loading...'}
+                        </div>
+                        <p className="text-[10px] text-[#777367] dark:text-[#B8B3A7] px-1 leading-tight">
+                            From the monthly salary{monthlyRate ? ` (${currencySymbol()}${monthlyRate.perDay.toFixed(2)}/day, ${monthlyRate.days} working days this month)` : ''}. To change it, revise the salary in the employee profile (Monthly Salary).
+                        </p>
+                    </div>}
+                    {isAdmin && !isMonthlyPaid && <div className="space-y-1.5">
+                        <label className="text-[10px] font-bold text-[#777367] dark:text-[#B8B3A7] uppercase tracking-wider px-1">Hourly Rate ({currencySymbol()}/hour)</label>
                         <input
                             type="number"
                             step="0.01"

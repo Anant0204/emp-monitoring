@@ -17,6 +17,7 @@ const { tzOffsetMinutes } = require('../../utils/orgTime');
 const { cleanRules, dayRateOf } = require('../../utils/dayPay');
 const { effectiveStructure } = require('../../utils/monthlyPay');
 const { workingDaysInMonth, monthlyGrossOf } = require('../../utils/salaryCalc');
+const { loadRosterOffDays } = require('../../utils/rosterOff');
 
 const fail = (message, statusCode = 400) => Object.assign(new Error(message), { statusCode });
 const keyOf = (value) => new Date(value).toISOString().slice(0, 10);
@@ -74,6 +75,14 @@ const load = async (organizationId, range, projectId) => {
     const personOf = new Map(people.map((p) => [p.id, p]));
     const fullDayHours = cleanRules(org.payrollSetting).fullDayMinutes / 60;
 
+    // Weekly offs from the roster of everyone with time, from their first time entry to the end date
+    let offBy = new Map();
+    if (people.length) {
+        const first = rows.reduce((min, r) => { const k = keyOf(r.date); return !min || k < min ? k : min; }, null);
+        const lastDay = new Date(Date.UTC(Number(to.slice(0, 4)), Number(to.slice(5, 7)), 0)).getUTCDate();
+        offBy = await loadRosterOffDays(organizationId, people.map((p) => p.id), `${first.slice(0, 7)}-01`, `${to.slice(0, 7)}-${String(lastDay).padStart(2, '0')}`);
+    }
+
     // Hourly cost of a person in a month (cached)
     const costCache = new Map();
     const hourlyCost = (person, month) => {
@@ -83,7 +92,8 @@ const load = async (organizationId, range, projectId) => {
         if (person.payRateType === 'MONTHLY') {
             const structure = effectiveStructure(person.salaryStructures || [], lastDayOf(month));
             if (structure) {
-                const days = workingDaysInMonth(month, org.workDays);
+                // The weekly offs of this person: the roster decides a rostered week, the organization the other weeks (as in payroll)
+                const days = workingDaysInMonth(month, org.workDays, offBy.get(person.id));
                 perDay = days > 0 ? monthlyGrossOf(structure) / days : 0;
             }
         }

@@ -57,24 +57,29 @@ export const estimate = (form, rules) => {
     const esic = p.esicAuto ? (esicApplies ? gross * r.esicEmployeeRate / 100 : 0) : p.esicEmployee;
     const other = p.professionalTax + p.tds + p.customDeductions.reduce((s, i) => s + i.amount, 0);
     const deductions = pf + esic + other;
-    return { gross, pf, esic, deductions, net: Math.max(0, gross - deductions), esicApplies };
+    return { gross, pf, esic, deductions, net: Math.max(0, gross - deductions), esicApplies, rules: r };
 };
 
 const inputCls = 'w-full h-8 px-2.5 rounded-lg border border-[#C8BFB0] dark:border-[#444F3C] bg-white dark:bg-[#141912] text-xs font-semibold text-[#1F1F17] dark:text-[#F5F1E9] placeholder:text-[#8E897C] outline-none focus:border-[#B9955B] focus:ring-2 focus:ring-[#B9955B]/20 transition-all';
 const labelCls = 'text-[10px] font-bold uppercase tracking-wider text-[#3A372E] dark:text-[#D5D0C5] px-0.5 block mb-0.5';
 
-function Money({ label, hint, sym, value, onChange, disabled, placeholder = '0' }) {
+// auto: the amount is worked out by the system. It is shown as a real (read-only) number with an Auto tag and how it is made.
+function Money({ label, hint, sym, value, onChange, disabled, placeholder = '0', auto = false, autoValue = 0, note = '' }) {
+    const shown = auto ? String(Math.round((Number(autoValue) || 0) * 100) / 100) : value;
     return (
         <div>
             <label className={labelCls}>
                 {label}
                 {hint && <span className="font-medium normal-case text-[#6B665A] dark:text-[#9E988A] ml-1">({hint})</span>}
+                {auto && <span className="ml-1.5 px-1.5 py-px rounded bg-[#B9955B]/20 text-[#8A6B33] dark:text-[#D3B98D] text-[9px] font-extrabold tracking-wider">AUTO</span>}
             </label>
             <div className="relative">
                 <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[#6B665A] dark:text-[#9E988A] pointer-events-none">{sym}</span>
-                <input type="number" min="0" step="0.01" disabled={disabled} placeholder={placeholder} value={value}
-                    onChange={(e) => onChange(e.target.value)} className={`${inputCls} pl-6 ${disabled ? 'opacity-60 bg-[#F1EDE4] dark:bg-[#1B2117]' : ''}`} />
+                <input type="number" min="0" step="0.01" disabled={disabled || auto} placeholder={placeholder} value={shown}
+                    onChange={(e) => onChange(e.target.value)}
+                    className={`${inputCls} pl-6 ${auto ? 'bg-[#EDE6D8] dark:bg-[#22291E] font-extrabold' : disabled ? 'opacity-60 bg-[#F1EDE4] dark:bg-[#1B2117]' : ''}`} />
             </div>
+            {auto && note && <p className="text-[9px] leading-tight text-[#6B665A] dark:text-[#9E988A] mt-0.5 px-0.5">{note}</p>}
         </div>
     );
 }
@@ -158,15 +163,17 @@ export default function SalaryStructureEditor({ value, onChange, rules, showDate
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     <div>
-                        <Money sym={sym} label="PF" hint="Provident fund" value={value.pfAuto ? '' : value.pfEmployee} disabled={value.pfAuto}
-                            placeholder={value.pfAuto ? `Auto (${formatMoney(est.pf)})` : '0'} onChange={(v) => set({ pfEmployee: v })} />
+                        <Money sym={sym} label="PF" hint="Provident fund" value={value.pfEmployee} auto={value.pfAuto} autoValue={est.pf}
+                            note={`${est.rules.pfEmployeeRate}% of basic${est.rules.pfCeilingOn ? `, up to ${formatMoney(est.rules.pfWageCeiling)}` : ''}. Full month; the payslip prorates it.`}
+                            onChange={(v) => set({ pfEmployee: v })} />
                         <label className="flex items-center gap-1.5 text-[10px] font-bold text-[#3A372E] dark:text-[#D5D0C5] mt-1 px-0.5 cursor-pointer">
                             <input type="checkbox" checked={value.pfAuto} onChange={(e) => set({ pfAuto: e.target.checked })} className="accent-[#B9955B]" /> Auto-calculate
                         </label>
                     </div>
                     <div>
-                        <Money sym={sym} label="ESIC" hint="State ins." value={value.esicAuto ? '' : value.esicEmployee} disabled={value.esicAuto}
-                            placeholder={value.esicAuto ? (est.esicApplies ? `Auto (${formatMoney(est.esic)})` : 'N/A (>21k)') : '0'} onChange={(v) => set({ esicEmployee: v })} />
+                        <Money sym={sym} label="ESIC" hint="State ins." value={value.esicEmployee} auto={value.esicAuto} autoValue={est.esic}
+                            note={est.esicApplies ? `${est.rules.esicEmployeeRate}% of gross (gross up to ${formatMoney(est.rules.esicGrossLimit)}). Full month.` : `Not applicable: gross is above ${formatMoney(est.rules.esicGrossLimit)} (or not entered yet).`}
+                            onChange={(v) => set({ esicEmployee: v })} />
                         <label className="flex items-center gap-1.5 text-[10px] font-bold text-[#3A372E] dark:text-[#D5D0C5] mt-1 px-0.5 cursor-pointer">
                             <input type="checkbox" checked={value.esicAuto} onChange={(e) => set({ esicAuto: e.target.checked })} className="accent-[#B9955B]" /> Auto-calculate
                         </label>

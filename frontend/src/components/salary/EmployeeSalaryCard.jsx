@@ -56,7 +56,10 @@ export default function EmployeeSalaryCard({ employeeId, role }) {
 
     const current = data?.current;
     const est = current ? estimate(fromStructure(current), rules) : null;
-    const rate = ratesFromMonthly(current?.monthlyGross, { workDays: workDaysOfOrg, fullDayMinutes: rules?.fullDayMinutes });
+    // The server knows this person's roster offs; fall back to the organization's days only when it sends nothing
+    const rate = data?.currentRate && data.currentRate.workingDays
+        ? data.currentRate
+        : ratesFromMonthly(current?.monthlyGross, { workDays: workDaysOfOrg, fullDayMinutes: rules?.fullDayMinutes });
 
     return (
         <div className="bg-[#F5F1E9]/60 dark:bg-[#1E2419] rounded-xl p-3.5 shadow-warm-xs border border-[#D6CDBC] dark:border-[#384232]">

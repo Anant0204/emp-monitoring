@@ -94,6 +94,35 @@ const FULL_MONTH_WEEKS = ['2025-12-29', '2026-01-05', '2026-01-12', '2026-01-19'
     check('without the roster offs the same 22 days would cut the salary (22 of 31 days)', before.gross < 22000, before.gross);
     check('a person with no roster keeps the old working days', calculateSalary && workingDaysInMonth('2026-01', 'Monday,Tuesday,Wednesday,Thursday,Friday') === 22);
 
+    // ---- one source per week: a rostered week is decided by the roster alone ----
+    const MON_SAT = 'Monday,Tuesday,Wednesday,Thursday,Friday,Saturday'; // the organization's week off is Sunday
+    const shiftOn = (...days) => days.map((n) => ({ employeeId: 'EM', date: d(`2026-01-${n}`) }));
+    // Week of Jan 5: the off day was moved from Sunday to Wednesday (shifts Mon, Tue, Thu, Fri, Sat, Sun)
+    const moved = computeRosterOffDays({ shifts: shiftOn('05', '06', '08', '09', '10', '11'), employeeIds: ['EM'], startKey: '2026-01-01', endKey: '2026-01-31' }).get('EM');
+    check('moved week off: only the roster off (Wed 7) is off in that week', [...moved].join() === '2026-01-07');
+    const movedFlags = buildDayFlags({ startKey: '2026-01-05', endKey: '2026-01-11', workDays: MON_SAT, offDays: moved });
+    check('the organization Sunday is NOT counted again in a rostered week (Sun 11 works, Wed 7 is the off)', movedFlags.get('2026-01-07').working === false && !movedFlags.has('2026-01-11'));
+    const orgOnly = buildDayFlags({ startKey: '2026-01-05', endKey: '2026-01-11', workDays: MON_SAT });
+    check('a week with no roster still uses the organization off (Sunday)', orgOnly.get('2026-01-11').working === false && !orgOnly.has('2026-01-07'));
+    check('January with one moved week: still 27 working days, not 26 (one off in that week, not two)', workingDaysInMonth('2026-01', MON_SAT, moved) === 27 && workingDaysInMonth('2026-01', MON_SAT) === 27);
+
+    // A rostered week with no off day at all (7 shifts): the organization Sunday is not an off there
+    const sevenShifts = computeRosterOffDays({ shifts: shiftOn('05', '06', '07', '08', '09', '10', '11'), employeeIds: ['EM'], startKey: '2026-01-01', endKey: '2026-01-31' }).get('EM');
+    check('a rostered week with 7 shifts is listed, with no off day', sevenShifts && sevenShifts.size === 0 && sevenShifts.rostered.size === 7);
+    check('that week has 7 working days (the organization Sunday does not apply)', workingDaysInMonth('2026-01', MON_SAT, sevenShifts) === 28);
+    check('a plain Set of off days still works as before (no roster information)', workingDaysInMonth('2026-01', MON_SAT, new Set(['2026-01-07'])) === 26);
+
+    // The same rule for an organization that has all 7 days as working days (roster gives the offs)
+    check('all 7 organization days, week with a roster: the roster off is the only off', workingDaysInMonth('2026-01', ALL_DAYS, moved) === 30);
+
+    // Monthly salary: the pay of a full month does not change with where the off day is; only the day rate does
+    const sal = (offDays, payable) => monthlyPayForRange({
+        employee: { id: 'EM', payRateType: 'MONTHLY', dailyRate: 0 }, structures: [S], workDays: MON_SAT, offDays,
+        startKey: '2026-01-01', endKey: '2026-01-31', dayPayFor: () => ({ payableDays: payable, fullDays: payable, halfDays: 0, leaveDays: 0, unpaidLeaveDays: 0, holidayDays: 0, overtimeMinutes: 0, totalPay: 0, dailyRate: 0 })
+    });
+    check('moved off day: all 27 working days worked = the full salary', sal(moved, 27).gross === 22000, sal(moved, 27).gross);
+    check('moved off day: one absent day cuts one day of 27 (22000 x 26 / 27 = 21185.19), not 26', sal(moved, 26).gross === 21185.19, sal(moved, 26).gross);
+
     // ---- loading from the database ----
     shifts = weekdaysOf('EM', FULL_MONTH_WEEKS); holidays = []; leaves = [];
     let map = await loadRosterOffDays('o1', ['EM', 'RI'], '2026-01-01', '2026-01-31');

@@ -30,6 +30,7 @@ import { projectStatusLabel } from '../utils/projectStatus';
 import { subscribeStaffStatus } from '../utils/staffSync';
 import { io } from 'socket.io-client';
 import { getSharedSocket } from './useSocket';
+import { useCurrencyStore } from '../store/currencyStore';
 
 const SOCKET_URL = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:5000';
 
@@ -565,6 +566,19 @@ export function RealTimeProvider({ children }) {
             console.error('Failed to sync alerts:', err);
         }
     }, [isAuthenticated]);
+
+    // The organization currency changed: the amounts kept here (employee rates, project bill rate and budget) were converted
+    // on the server, so load them again now instead of waiting for the next poll
+    const orgCurrency = useCurrencyStore((st) => st.currency);
+    const lastCurrencyRef = useRef(orgCurrency);
+    useEffect(() => {
+        if (lastCurrencyRef.current === orgCurrency) return;
+        lastCurrencyRef.current = orgCurrency;
+        if (isLoading || !isAuthenticated) return;
+        syncEmployees();
+        syncProjects();
+        syncTasks();
+    }, [orgCurrency, isLoading, isAuthenticated, syncEmployees, syncProjects, syncTasks]);
 
     // ─── POLLING INTERVALS ──────────────────────────────────────────────────
     useEffect(() => {

@@ -238,7 +238,7 @@ const check = (name, ok, extra) => {
 
     // Sunday 2026-02-08 is weekly off
     r = await call('setCell', 'A', { body: { employeeId: 'E1', date: '2026-02-08', templateId: morningTpl.id } });
-    check('weekly-off warning returned without blocking', r.code === 200 && r.data.warnings.includes('weekly-off'), r);
+    check('a shift on an organization off day is allowed with no weekly-off warning', r.code === 200 && !r.data.warnings.includes('weekly-off'), r);
 
     // 7. Template delete keeps assigned shifts
     r = await call('deleteTemplate', 'A', { params: { id: morningTpl.id } });

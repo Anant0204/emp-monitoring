@@ -8,6 +8,7 @@ const { createAuditLog } = require('../../utils/audit.util');
 const { getOrgCurrency } = require('../../utils/orgCurrency');
 const { cleanRules, parseList, monthlyGrossOf, DEFAULT_RULES } = require('../../utils/salaryCalc');
 const payrollService = require('../payroll/payroll.service');
+const { rateOf } = require('../../utils/hourlyCost');
 
 const fail = (message, statusCode) => {
     const err = new Error(message);
@@ -112,6 +113,8 @@ const salaryService = {
             dailyRate: person.dailyRate,
             hourlyRate: person.hourlyRate,
             currency: await getOrgCurrency(organizationId),
+            // The pay of one day and one hour this month (the roster decides a rostered week, the organization the other weeks)
+            currentRate: await rateOf(organizationId, employeeId, today),
             current,
             upcoming: history.filter(h => h.effectiveFrom > today),
             history

@@ -86,6 +86,7 @@ stub('config/db', {
             if (where.__managerOf) return db.employees.find(e => e.id === where.id && e.organizationId === where.organizationId && (e.id === where.__managerOf || (e.teamId === 't1' && e.role === 'EMPLOYEE'))) || null;
             return db.employees.find(e => matches(e, where)) || null;
         },
+        findUnique: async ({ where }) => db.employees.find(e => e.id === where.id) || null,
         update: async ({ where, data }) => Object.assign(db.employees.find(e => e.id === where.id), data)
     },
     salaryStructure: {
@@ -155,6 +156,7 @@ const body = { effectiveFrom: '2026-01-01', basic: 20000, hra: 8000, conveyance:
     const view = await service.getEmployeeSalary('o1', 'e1');
     check('history lists newest first', view.history[0].effectiveFrom === '2026-04-01' && view.history.length === 2);
     check('current is the latest started structure', view.current.effectiveFrom === '2026-04-01');
+    check('the view carries the per-day and per-hour rate of this month', view.currentRate && typeof view.currentRate.perHour === 'number' && view.currentRate.perDay >= view.currentRate.perHour);
 
     let err;
     try { await service.getEmployeeSalary('o1', 'x1'); } catch (e) { err = e; }

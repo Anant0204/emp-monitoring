@@ -167,6 +167,16 @@ const workingWeekdays = (workDays) => new Set(
 
 const isWorkingDay = (key, working) => working.has(WEEKDAY_NAMES[new Date(key + 'T00:00:00Z').getUTCDay()]);
 
+/**
+ * Is this day a working day of ONE person? Only one source decides each week:
+ *   a day in a rostered week (offDays.rostered, from utils/rosterOff): working unless the roster left it without a shift
+ *   any other day: the organization's working weekdays (and a plain Set of off days still counts as off)
+ */
+const isWorkingFor = (key, working, offDays) => {
+    if (offDays && offDays.rostered && offDays.rostered.has(key)) return !offDays.has(key);
+    return isWorkingDay(key, working) && !(offDays && offDays.has(key));
+};
+
 const keyOf = (value) => new Date(value).toISOString().slice(0, 10);
 
 /**
@@ -198,7 +208,7 @@ const leaveDateKeys = (leaves = [], startKey, endKey, workDays) => {
  */
 const buildDayFlags = ({ leaves = [], holidays = [], startKey, endKey, workDays, offDays }) => {
     const working = workingWeekdays(workDays);
-    const isWorking = (key) => isWorkingDay(key, working) && !(offDays && offDays.has(key));
+    const isWorking = (key) => isWorkingFor(key, working, offDays);
     const flags = new Map();
     const at = (key) => {
         if (!flags.has(key)) flags.set(key, {});
@@ -232,4 +242,4 @@ const buildDayFlags = ({ leaves = [], holidays = [], startKey, endKey, workDays,
     return flags;
 };
 
-module.exports = { DEFAULT_RULES, cleanRules, dayRateOf, dayValue, resolveDay, calculateDayPay, dailyMinutesInRange, leaveDateKeys, buildDayFlags, workingWeekdays, isWorkingDay };
+module.exports = { DEFAULT_RULES, cleanRules, dayRateOf, dayValue, resolveDay, calculateDayPay, dailyMinutesInRange, leaveDateKeys, buildDayFlags, workingWeekdays, isWorkingDay, isWorkingFor };
