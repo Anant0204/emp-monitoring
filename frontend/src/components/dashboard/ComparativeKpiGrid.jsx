@@ -372,6 +372,9 @@ export function ComparativeKpiGrid({
                 if (!matchesEmp) return;
             }
 
+            // The agent can report "active" without a clock in, and that time does not count
+            if (Array.isArray(e.attendance) && !e.attendance.some(a => a.clockIn && !a.clockOut)) return;
+
             const id = String(e.id || e.employeeId || e.userId);
             const live = liveStaffMap[id] || (e.email ? Object.values(liveStaffMap).find(lm => lm.email && lm.email.toLowerCase() === e.email.toLowerCase()) : null);
             const resolved = resolveStaffLiveStatus(e, live);

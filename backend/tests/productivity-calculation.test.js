@@ -101,7 +101,7 @@ const same = (m, active, idle, rest, manualTime, work, utilization) => {
     reset();
     db.logs = [log('ACTIVE', 'NEUTRAL', '10:00', HOUR), log('IDLE', 'UNPRODUCTIVE', '11:00', HOUR)];
     m = await run();
-    check('without a login the computer reports count', same(m, HOUR, HOUR, 0, 0, 2 * HOUR, 50));
+    check('without a login the computer reports do not count', same(m, 0, 0, 0, 0, 0, null));
 
     reset();
     db.attendance = [login('09:00', '10:00')];
