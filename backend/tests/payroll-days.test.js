@@ -19,8 +19,8 @@ const reset = () => {
     employees = [{
         id: 'e1', fullName: 'Asha Rao', email: 'asha@example.com', role: 'EMPLOYEE', organizationId: 'o1', teamId: null,
         hourlyRate: 500, dailyRate: 1000, team: { id: null, name: 'Ops' },
-        // Mon 8h, Tue 5h, Wed 2h  -> 1 full + 1 half = 1.5 days
-        attendance: [session(5, 9, 17), session(6, 9, 14), session(7, 9, 11)],
+        // Mon 8h, Tue 4h, Wed nothing  -> 1 full + half a day (4 of 8 hours) = 1.5 days
+        attendance: [session(5, 9, 17), session(6, 9, 13)],
         manualTimeEntries: [], activityLogs: [], timesheets: []
     }];
     timesheets = [];
@@ -63,13 +63,18 @@ const check = (name, ok) => { ok ? pass++ : fail++; console.log(ok ? 'PASS' : 'F
     reset();
     let [row] = await payroll.getPayrollRecords('o1', start, end);
     check('payroll gross is days times daily rate', row.grossPay === 1500 && row.payableDays === 1.5 && row.fullDays === 1 && row.halfDays === 1);
-    check('payroll shows the daily rate, not an hourly rate or overtime', row.dailyRate === 1000 && !('hourlyRate' in row) && !('overTime' in row));
+    check('payroll shows the daily rate and the hourly rate (day rate / 8 hours)', row.dailyRate === 1000 && row.hourlyRate === 125 && !('overTime' in row));
     check('no automatic tax: a daily-rate person gets the full day pay', row.deductions === 0 && row.netPay === 1500);
-    check('hours are still shown for information', row.totalHours === 15);
+    check('hours are still shown for information', row.totalHours === 12);
 
-    reset(); employees[0].dailyRate = 0;
+    reset(); employees[0].dailyRate = 0; employees[0].hourlyRate = 0;
     [row] = await payroll.getPayrollRecords('o1', start, end);
-    check('no daily rate means no pay', row.grossPay === 0 && row.netPay === 0);
+    check('no rate means no pay', row.grossPay === 0 && row.netPay === 0);
+
+    // Only an hourly rate: 125/hour x 8 hours = 1000 a day, so the same 1.5 days pay 1500
+    reset(); employees[0].dailyRate = 0; employees[0].hourlyRate = 125;
+    [row] = await payroll.getPayrollRecords('o1', start, end);
+    check('an hourly rate alone pays hours x rate (1.5 days of 8h = 1500)', row.grossPay === 1500 && row.dailyRate === 1000 && row.hourlyRate === 125);
 
     reset(); employees[0].attendance = [session(5, 9, 22)];
     [row] = await payroll.getPayrollRecords('o1', start, end);
@@ -83,7 +88,7 @@ const check = (name, ok) => { ok ? pass++ : fail++; console.log(ok ? 'PASS' : 'F
     const early = () => [{ id: 'n1', clockIn: new Date(Date.UTC(2026, 0, 6, 22, 30)), clockOut: new Date(Date.UTC(2026, 0, 7, 7, 30)), date: at(7, 0), duration: 9 * 3600 }];
     reset(); orgTz = 'UTC'; employees[0].attendance = early();
     [row] = await payroll.getPayrollRecords('o1', start, end);
-    check('UTC org splits the early shift into a half day', row.grossPay === 500);
+    check('UTC org splits the early shift over two days: 1.5h + 7.5h = 9h of 8h days', row.grossPay === 1125);
     reset(); orgTz = 'UTC+5:30 (IST)'; employees[0].attendance = early();
     [row] = await payroll.getPayrollRecords('o1', start, end);
     check('IST org (as saved in settings) pays the early shift as one full day plus 1h overtime', row.payableDays === 1 && row.grossPay === 1187.5);
@@ -91,7 +96,7 @@ const check = (name, ok) => { ok ? pass++ : fail++; console.log(ok ? 'PASS' : 'F
 
     reset();
     const summary = await payroll.getPayrollSummary('o1', { startDate: '2026-01-05', endDate: '2026-01-11' });
-    check('summary total uses day pay', summary.totalPayroll === 1500 && summary.avgDailyRate === 1000 && !('avgHourlyRate' in summary));
+    check('summary total uses day pay', summary.totalPayroll === 1500 && summary.avgDailyRate === 1000 && summary.avgHourlyRate === 125);
 
     // Leave: approved leave on a working day is a paid day, pending or rejected is not
     reset(); employees[0].timeOffs = [leave(8, 9)]; // Thu-Fri, nothing worked
@@ -118,6 +123,11 @@ const check = (name, ok) => { ok ? pass++ : fail++; console.log(ok ? 'PASS' : 'F
     check('a holiday and a leave on the same day pay one day, not two', row.grossPay === 2500);
     const holidaySheet = (reset(), holidayRows = [{ date: new Date(Date.UTC(2026, 0, 8)), isPaid: true }], await timesheetsService.getWeeklyTimesheet('o1', 'e1', '2026-01-05'));
     check('weekly timesheet pays the holiday and names the day', holidaySheet.totalPay === 2500 && holidaySheet.holidayDays === 1 && holidaySheet.days[3].status === 'HOLIDAY');
+    // A person paid only by the hour (125/hour): the week of 8h + 4h pays 12 hours x 125, and a short day pays its hours
+    const hourlySheet = (reset(), employees[0].dailyRate = 0, employees[0].hourlyRate = 125, await timesheetsService.getWeeklyTimesheet('o1', 'e1', '2026-01-05'));
+    check('weekly timesheet of an hourly-only person pays hours x rate (12h x 125 = 1500)', hourlySheet.totalPay === 1500 && hourlySheet.payableDays === 1.5 && hourlySheet.days[1].dayValue === 0.5, JSON.stringify([hourlySheet.totalPay, hourlySheet.payableDays]));
+    const shortSheet = (reset(), employees[0].attendance = [session(5, 9, 14)], await timesheetsService.getWeeklyTimesheet('o1', 'e1', '2026-01-05'));
+    check('a 5 hour day is paid 5/8 of a day, not a half day', shortSheet.totalPay === 625 && shortSheet.days[0].dayValue === 0.625, JSON.stringify([shortSheet.totalPay, shortSheet.days[0].dayValue]));
     reset(); employees[0].timeOffs = [leave(10, 11)]; // Saturday and Sunday
     [row] = await payroll.getPayrollRecords('o1', start, end);
     check('leave on a weekly off is not paid', row.leaveDays === 0 && row.grossPay === 1500);
@@ -167,7 +177,7 @@ const check = (name, ok) => { ok ? pass++ : fail++; console.log(ok ? 'PASS' : 'F
     check('payslip email is in rupees', !/\$/.test(sentMail.text));
     let noDates; try { await payroll.emailPayslip('o1', { employeeId: 'e1' }); } catch (e) { noDates = e; }
     check('payslip email needs a period', noDates && noDates.statusCode === 400);
-    check('payslip email shows the daily rate and days', /Daily Rate:<\/strong> ₹1,000\/day/.test(sentMail.html) && /Paid Days: 1\.5/.test(sentMail.text) && !/Hourly|Overtime/.test(sentMail.text));
+    check('payslip email shows the daily rate, the hourly rate and days', /Rate:<\/strong> ₹1,000\/day &middot; ₹125\/hour/.test(sentMail.html) && /Paid Days: 1\.5/.test(sentMail.text) && !/Hourly|Overtime/.test(sentMail.text));
     check('payslip notification is in rupees', /₹1,500/.test(notices[0].description));
 
     console.log(`${pass} passed, ${fail} failed`);

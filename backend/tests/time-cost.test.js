@@ -128,6 +128,19 @@ const range = { from: '2026-03-01', to: '2026-03-31' };
     const routes = router.stack.filter(l => l.route);
     check('summary, project and export routes sit behind the admin check', routes.length === 3 && routes.every(l => router.stack.indexOf(l) > guardIndex));
 
+    // A person paid only by the hour: cost = hours x the hourly rate (no day rate needed), and a 9 hour full day does not change it
+    db.employee.push({ id: 'e4', organizationId: 'o1', fullName: 'Hari', dailyRate: 0, hourlyRate: 100, payRateType: 'DAILY', salaryStructures: [] });
+    db.project.push({ id: 'p3', organizationId: 'o1', name: 'Hourly job', billableRate: 400, budget: 0, status: 'ACTIVE' });
+    db.projectTimeEntry.push(entry({ employeeId: 'e4', projectId: 'p3', date: '2026-03-04', hours: 2 }));
+    let h = await service.summary('o1', range);
+    let p3 = h.projects.find(p => p.projectId === 'p3');
+    check('hourly-only person: labour cost = hours x hourly rate (2 x 100)', p3 && p3.labourCost === 200 && p3.billableValue === 800 && p3.grossProfit === 600, JSON.stringify(p3));
+    check('hourly-only person is not listed as having no rate', !h.peopleWithoutRate.includes('Hari'));
+    db.organization[0].payrollSetting = { fullDayMinutes: 540 };
+    h = await service.summary('o1', range);
+    p3 = h.projects.find(p => p.projectId === 'p3');
+    check('hourly rate stays the same when the full day is 9 hours', p3.labourCost === 200, p3.labourCost);
+
     console.log(`${pass} passed, ${fail} failed`);
     process.exit(fail ? 1 : 0);
 })();

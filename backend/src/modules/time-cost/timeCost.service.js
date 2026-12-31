@@ -14,7 +14,7 @@
  */
 const prisma = require('../../config/db');
 const { tzOffsetMinutes } = require('../../utils/orgTime');
-const { cleanRules } = require('../../utils/dayPay');
+const { cleanRules, dayRateOf } = require('../../utils/dayPay');
 const { effectiveStructure } = require('../../utils/monthlyPay');
 const { workingDaysInMonth, monthlyGrossOf } = require('../../utils/salaryCalc');
 
@@ -69,7 +69,7 @@ const load = async (organizationId, range, projectId) => {
     const personIds = [...new Set(rows.map((r) => r.employeeId))];
     const people = personIds.length ? await prisma.employee.findMany({
         where: { organizationId, id: { in: personIds } },
-        select: { id: true, fullName: true, dailyRate: true, payRateType: true, salaryStructures: true },
+        select: { id: true, fullName: true, dailyRate: true, hourlyRate: true, payRateType: true, salaryStructures: true },
     }) : [];
     const personOf = new Map(people.map((p) => [p.id, p]));
     const fullDayHours = cleanRules(org.payrollSetting).fullDayMinutes / 60;
@@ -79,7 +79,7 @@ const load = async (organizationId, range, projectId) => {
     const hourlyCost = (person, month) => {
         const cacheKey = `${person.id}|${month}`;
         if (costCache.has(cacheKey)) return costCache.get(cacheKey);
-        let perDay = Number(person.dailyRate) || 0;
+        let perDay = dayRateOf(person, org.payrollSetting);
         if (person.payRateType === 'MONTHLY') {
             const structure = effectiveStructure(person.salaryStructures || [], lastDayOf(month));
             if (structure) {

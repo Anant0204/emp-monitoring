@@ -149,7 +149,7 @@ export function TimeCost({ embedded = false }) {
                     )}
                     {data.peopleWithoutRate.length > 0 && (
                         <p className="text-[11px] font-semibold text-[#B04A4A]">
-                            No daily rate or salary is set for {data.peopleWithoutRate.join(', ')}: their labour cost counts as 0.
+                            No hourly rate or salary is set for {data.peopleWithoutRate.join(', ')}: their labour cost counts as 0.
                         </p>
                     )}
 

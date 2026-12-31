@@ -672,46 +672,8 @@ export function RealTimeProvider({ children }) {
             useEmployeeStore.getState().updateEmployeeStatus(employeeId, isOff ? 'OFFLINE' : raw);
         };
 
-        const handleAdminIdleAlert = (data) => {
-            console.log('RealTimeContext: Admin Inactivity Alert:', data);
-            // Ignore idle alerts for admin or manager accounts
-            const name = (data.employeeName || '').toLowerCase();
-            const alertRole = (data.employeeRole || data.role || '').toUpperCase();
-            if (alertRole === 'ADMIN' || alertRole === 'MANAGER' || name.includes('admin')) {
-                return;
-            }
-
-            // Debounce: ensure at least 60s between duplicate alerts for same employee
-            const empKey = String(data.employeeId || name);
-            const now = Date.now();
-            const lastShown = recentAdminAlertsRef.current.get(empKey) || 0;
-            if (now - lastShown < 60000) {
-                return;
-            }
-            recentAdminAlertsRef.current.set(empKey, now);
-
-            const idleSec = Number(data.idleDuration || data.idleTime || 0);
-            const idleMinutes = idleSec > 0 ? Math.max(1, Math.round(idleSec / 60)) : 3;
-            const idleMessage = data.message || `Employee ${data.employeeName || 'Employee'} has been inactive for ${idleMinutes} ${idleMinutes === 1 ? 'minute' : 'minutes'}.`;
-
-            playAlertChime();
-            toast.warning(`Inactivity Alert: ${idleMessage}`);
-            setState(prev => ({
-                ...prev,
-                alerts: [
-                    {
-                        id: `alert-idle-${Date.now()}`,
-                        employeeId: data.employeeId,
-                        employeeName: data.employeeName,
-                        title: 'Employee Inactivity Alert',
-                        message: idleMessage,
-                        severity: 'warning',
-                        createdAt: new Date().toISOString()
-                    },
-                    ...prev.alerts
-                ].slice(0, 50)
-            }));
-        };
+        // Inactivity is only for the idle employee: no toast, chime or bell entry for admin/manager
+        const handleAdminIdleAlert = () => {};
 
         const handleEmployeeIdleResumed = (data) => {
             console.log('RealTimeContext: Employee resumed activity:', data);
@@ -1957,6 +1919,17 @@ export function RealTimeProvider({ children }) {
                 seenNotif.add(dedupeKey);
                 mergedNotifications.push(n);
             }
+        }
+
+        // Inactivity notices are only for the idle employee: admin and manager never see them in the bell
+        // (they stay on the Alerts page). Newest first, so new events are not buried under old alerts.
+        if (currentRole !== 'EMPLOYEE') {
+            const isIdleNotice = (n) => /inactivity|inactive for|idle alert|continuous idle/i.test(`${n.title || ''} ${n.description || ''}`);
+            const kept = mergedNotifications.filter(n => !isIdleNotice(n));
+            const stamp = (n) => Date.parse(n.createdAt) || Date.now();
+            kept.sort((x, y) => stamp(y) - stamp(x));
+            mergedNotifications.length = 0;
+            mergedNotifications.push(...kept);
         }
 
         // 4. Role-specific notification filtering

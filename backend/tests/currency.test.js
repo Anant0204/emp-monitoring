@@ -72,14 +72,14 @@ stub('config/db', {
 });
 stub('socket/server', { getIO: () => null });
 
-let rates, fetchCalls, fetchHook;
+let rates, fetchCalls, fetchHook, apiBase = null;
 globalThis.fetch = async (url) => {
     fetchCalls.push(url);
     if (fetchHook) await fetchHook();
     if (rates === null) return { ok: false, json: async () => ({}) };
-    return { ok: true, json: async () => ({ result: 'success', rates }) };
+    return { ok: true, json: async () => ({ result: 'success', rates, ...(apiBase ? { base_code: apiBase } : {}) }) };
 };
-const reset = () => { db = fresh(); failOn = null; fetchCalls = []; fetchHook = null; rates = { INR: 1, USD: 0.012, EUR: 0.011, GBP: 0.0095, AED: 0.044, SGD: 0.016 }; service.clearRateCache(); };
+const reset = () => { apiBase = null; db = fresh(); failOn = null; fetchCalls = []; fetchHook = null; rates = { INR: 1, USD: 0.012, EUR: 0.011, GBP: 0.0095, AED: 0.044, SGD: 0.016 }; service.clearRateCache(); };
 
 process.env.EXCHANGE_RATE_API_URL = 'https://rates.example/latest/{BASE}';
 const service = require(path.join(root, 'modules/currency/currency.service'));
@@ -137,6 +137,26 @@ const check = (name, ok, extra) => { ok ? pass++ : fail++; console.log(ok ? 'PAS
     r = await call('preview', 'ADMIN', { query: { to: 'INR' } });
     check('switching to the current currency is refused', r.code === 409, r);
     check('preview changes nothing', db.org.currency === 'INR' && db.employees[0].dailyRate === 1000 && db.changes.length === 0);
+
+    // --- the service answers for a fixed base (URL without {BASE}): rates are worked out from the answer ---
+    reset(); apiBase = 'USD'; rates = { USD: 1, INR: 90, EUR: 0.92 };
+    r = await call('preview', 'ADMIN', { query: { to: 'usd' } });
+    check('INR to USD is 1/90 even when the service answers in USD (was 1 to 1)', r.code === 200 && Math.abs(r.data.rate - 1 / 90) < 1e-9 && r.data.example.to === 11.11, r);
+    reset(); rates = { USD: 1, INR: 90, EUR: 0.92 };
+    r = await call('preview', 'ADMIN', { query: { to: 'usd' } });
+    check('same when the answer does not say its base', r.code === 200 && Math.abs(r.data.rate - 1 / 90) < 1e-9, r);
+    reset(); apiBase = 'USD'; rates = { USD: 1, INR: 90, EUR: 0.92 }; db.org.currency = 'USD';
+    r = await call('preview', 'ADMIN', { query: { to: 'inr' } });
+    check('USD to INR is 90', r.code === 200 && r.data.rate === 90, r);
+    reset(); apiBase = 'USD'; rates = { USD: 1, INR: 90 };
+    await call('switchCurrency', 'ADMIN', { body: { to: 'USD', confirm: true } });
+    check('Emily-style round trip: 2000 INR -> USD is about 22 (not 2000)', Math.abs(db.employees[0].dailyRate - 1000 / 90) < 0.01, db.employees[0]);
+    reset(); rates = { INR: 1, USD: 1 };
+    r = await call('preview', 'ADMIN', { query: { to: 'usd' } });
+    check('a 1 to 1 rate between two different currencies is refused', r.code === 503, r);
+    reset(); db.employees[0].hourlyRate = 500;
+    await call('switchCurrency', 'ADMIN', { body: { to: 'USD', confirm: true, expectedRate: 0.012 } });
+    check('employee hourly rate is converted too', db.employees[0].hourlyRate === 6, db.employees[0]);
 
     // --- the switch ---
     reset();

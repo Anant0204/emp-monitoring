@@ -66,8 +66,8 @@ const d = (key) => new Date(key + 'T00:00:00Z');
 (async () => {
     // ---- one day, every rule ----
     check('plain full day', one({ minutes: 480 }).value === 1 && one({ minutes: 480 }).status === 'FULL');
-    check('plain half day', one({ minutes: 300 }).value === 0.5 && one({ minutes: 300 }).status === 'HALF');
-    check('less than 4 hours is absent and pays nothing', one({ minutes: 200 }).value === 0 && one({ minutes: 200 }).status === 'ABSENT');
+    check('part of a day pays the part: 5h is 0.625', one({ minutes: 300 }).value === 0.625 && one({ minutes: 300 }).status === 'HALF');
+    check('no time is absent and pays nothing; a few hours still pay their part', one({ minutes: 0 }).value === 0 && one({ minutes: 0 }).status === 'ABSENT' && Math.abs(one({ minutes: 200 }).value - 200 / 480) < 1e-9);
     check('paid leave pays one day', one({ minutes: 0, leave: true }).value === 1 && one({ leave: true }).status === 'LEAVE_PAID');
     check('unpaid leave pays nothing', one({ minutes: 0, unpaidLeave: true }).value === 0 && one({ unpaidLeave: true }).status === 'LEAVE_UNPAID');
     check('unpaid leave but worked: the work is paid', one({ minutes: 480, unpaidLeave: true }).value === 1);
@@ -106,7 +106,7 @@ const d = (key) => new Date(key + 'T00:00:00Z');
         { date: '2025-01-13', minutes: 240, halfLeave: 'PAID' },
         { date: '2025-01-14', minutes: 0, halfLeave: 'UNPAID' }
     ], 1000);
-    check('mixed week: payable days add up', mix.payableDays === 1 + 0.5 + 1 + 0 + 1 + 0 + 1 + 0 && mix.totalPay === 4500);
+    check('mixed week: payable days add up', mix.payableDays === 1 + 0.625 + 1 + 0 + 1 + 0 + 1 + 0 && mix.totalPay === 4625);
     check('mixed week: counts', mix.fullDays === 1 && mix.halfDays === 1 && mix.leaveDays === 1.5 && mix.unpaidLeaveDays === 1.5 && mix.holidayDays === 1);
 
     // ---- which days count: working days of the week ----
@@ -154,7 +154,7 @@ const d = (key) => new Date(key + 'T00:00:00Z');
     check('holiday list comes with the month', data.holidays.length === 1 && data.holidays[0].name === 'Founders day' && data.holidays[0].date === '2025-01-09');
     check('week days of the organization are returned', data.workDays.join() === 'Monday,Tuesday,Wednesday,Thursday,Friday');
     // 23 weekdays, minus the holiday = 22 elapsed working days; attended = 1 + 0.5 + 1 + 1 (half leave + half work) + 2nd full? (Saturday work is extra)
-    check('attendance % counts only working days, not the holiday or weekly offs', asha.summary.workingDays === 22 && asha.summary.attendancePct === Math.round((3.5 / 22) * 1000) / 10);
+    check('attendance % counts only working days, not the holiday or weekly offs', asha.summary.workingDays === 22 && asha.summary.attendancePct === Math.round((3.625 / 22) * 1000) / 10);
     check('a manager appears in the same table with the role', data.employees.some(e => e.id === 'M1' && e.role === 'MANAGER'));
 
     // the admin changes the working week to Monday to Saturday

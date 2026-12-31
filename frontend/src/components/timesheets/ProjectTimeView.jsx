@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Clock, Loader2, Pencil, Plus, Send, Trash2, Unlock } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, Clock, Loader2, Pencil, Plus, Send, Trash2, Unlock } from 'lucide-react';
 import projectTimeService from '../../services/projectTimeService';
 import { mondayOf, addDaysStr } from '../../services/timesheetService';
 import { useAuthStore } from '../../store/authStore';
@@ -18,7 +18,7 @@ const STATUS = {
     APPROVED: ['Approved', 'bg-[#EAEFEA] dark:bg-[#1E2B20] text-[#5E7D64] dark:text-[#8BB394] border-[#C5D7C7] dark:border-[#325238]'],
     REJECTED: ['Rejected', 'bg-[#FAF3F2] dark:bg-[#2E1E1E] text-[#A84B4B] dark:text-[#E07A7A] border-[#F2D6D3] dark:border-[#572E2E]'],
 };
-const EMPTY = { entries: [], totalMinutes: 0, billableMinutes: 0, approvedMinutes: 0 };
+const EMPTY = { entries: [], loginWarnings: [], totalMinutes: 0, billableMinutes: 0, approvedMinutes: 0 };
 const selectCls = 'h-8 px-2.5 rounded-lg bg-[#FDFBF7] dark:bg-[#161C14] border border-[#E5DED2] dark:border-[#384232] text-[11px] font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none focus:border-[#B9955B] max-w-[200px]';
 const iconBtn = 'h-7 w-7 inline-flex items-center justify-center rounded-md text-[#777367] dark:text-[#B8B3A7] hover:bg-[#EEE8DD] dark:hover:bg-[#30382B] cursor-pointer disabled:opacity-40';
 
@@ -225,6 +225,19 @@ export function ProjectTimeView({ employees = [] }) {
                     <span key={label}>{label}: <b className="text-[#29291F] dark:text-[#F5F1E9] tabular-nums">{hm(minutes)}</b></span>
                 ))}
             </div>
+
+            {(data.loginWarnings || []).length > 0 && (
+                <div className="rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/20 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200">
+                    <p className="font-bold flex items-center gap-1.5"><AlertTriangle size={14} /> More project time than login time on {data.loginWarnings.length} day{data.loginWarnings.length > 1 ? 's' : ''}</p>
+                    <p className="mt-0.5 text-[11px]">Pay follows the login hours (clock in to clock out, minus breaks). Project time only says where those hours went, so please check these days.</p>
+                    <ul className="mt-1.5 space-y-0.5 text-[11px] tabular-nums">
+                        {data.loginWarnings.slice(0, 8).map((w) => (
+                            <li key={`${w.employeeId}-${w.date}`}>{w.date}{isStaff && w.employeeName ? ` · ${w.employeeName}` : ''}: project {hm(w.projectMinutes)} · login {hm(w.loginMinutes)}</li>
+                        ))}
+                        {data.loginWarnings.length > 8 && <li>and {data.loginWarnings.length - 8} more</li>}
+                    </ul>
+                </div>
+            )}
 
             <div className="bg-[#FDFBF7] dark:bg-[#161C14] border border-[#E5DED2] dark:border-[#384232] rounded-2xl overflow-x-auto">
                 <table className="w-full text-left text-xs min-w-[960px]">
