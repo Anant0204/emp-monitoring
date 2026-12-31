@@ -5,7 +5,7 @@ import { useRealTime } from '../../hooks/RealTimeContext';
 import { useAuthStore } from '../../store/authStore';
 import { normalizeTaskStatus } from '../../utils/taskStatus';
 import { TaskDetailModal } from '../tasks/TaskDetailModal';
-import { trackedSeconds, phaseTimeText } from '../../utils/phaseTime';
+import { phaseHoursText } from '../../utils/phaseTime';
 import { cn } from '../../utils/cn';
 
 const STATUSES = ['Backlog', 'In Operations', 'Quality Assurance', 'Finalized'];
@@ -97,7 +97,7 @@ export function ProjectPhaseBoard({ onlyProjectId = null, readOnly = false }) {
         );
     };
 
-    const Group = ({ title, sub, groupTasks, projectId, muted, plannedHours }) => {
+    const Group = ({ title, sub, groupTasks, projectId, muted, plannedHours, time, phaseId = null }) => {
         const doneCount = groupTasks.filter((t) => normalizeStatus(t.status) === 'Finalized').length;
         const pct = groupTasks.length ? Math.round((doneCount / groupTasks.length) * 100) : 0;
         return (
@@ -106,7 +106,7 @@ export function ProjectPhaseBoard({ onlyProjectId = null, readOnly = false }) {
                 <Layers size={12} className="text-[#B9955B]" />
                 <span className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">{title}</span>
                 <span className="text-[10px] text-[#8C8270]">{sub}</span>
-                <span className="text-[10px] font-semibold text-[#575043] dark:text-[#C5BEB0] px-1.5 py-0.5 rounded bg-[#E5DED2]/60 dark:bg-[#384232]/60" title="Time tracked on this phase">⏱ {phaseTimeText(trackedSeconds(groupTasks), plannedHours)}</span>
+                <span className="text-[10px] font-semibold text-[#575043] dark:text-[#C5BEB0] px-1.5 py-0.5 rounded bg-[#E5DED2]/60 dark:bg-[#384232]/60" title="Approved and pending time of this phase (same as the Time tab)">⏱ {phaseHoursText(time, phaseId, plannedHours)}</span>
                 {readOnly && (
                     <div className="ml-auto flex items-center gap-2 w-44">
                         <div className="h-1.5 flex-1 rounded-full bg-[#E5DED2] dark:bg-[#384232] overflow-hidden"><div className="h-full bg-[#5E7D64]" style={{ width: `${pct}%` }} /></div>
@@ -155,10 +155,10 @@ export function ProjectPhaseBoard({ onlyProjectId = null, readOnly = false }) {
                                 <p className="text-[11px] text-[#8C8270]">No phases yet. Add phases from the Projects page (project details &rarr; Phases).</p>
                             )}
                             {phases.map(({ phase, tasks: list }) => (
-                                <Group key={phase.id} title={phase.name} sub={`${list.filter((t) => normalizeStatus(t.status) === 'Finalized').length}/${list.length} done`} groupTasks={list} projectId={project.id} plannedHours={phase.plannedHours} />
+                                <Group key={phase.id} title={phase.name} sub={`${list.filter((t) => normalizeStatus(t.status) === 'Finalized').length}/${list.length} done`} groupTasks={list} projectId={project.id} plannedHours={phase.plannedHours} time={project.time} phaseId={phase.id} />
                             ))}
                             {(loose.length > 0 || (phases.length === 0 && canManage)) && (
-                                <Group title="No phase" sub={`${loose.length} tasks`} groupTasks={loose} projectId={project.id} muted />
+                                <Group title="No phase" sub={`${loose.length} tasks`} groupTasks={loose} projectId={project.id} muted time={project.time} />
                             )}
                         </div>
                     )}

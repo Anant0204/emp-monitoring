@@ -147,6 +147,11 @@ export function TimeCost({ embedded = false }) {
                             {hours(data.waitingApprovalHours)} of project time in these dates is still waiting for approval and is not counted here.
                         </p>
                     )}
+                    {data.draftHours > 0 && (
+                        <p className="text-[11px] font-semibold text-[#777367] dark:text-[#B8B3A7]">
+                            {hours(data.draftHours)} of project time in these dates is still a draft (not submitted yet), so it is not counted here. Submit it from Projects, Project Time.
+                        </p>
+                    )}
                     {data.peopleWithoutRate.length > 0 && (
                         <p className="text-[11px] font-semibold text-[#B04A4A]">
                             No hourly rate or salary is set for {data.peopleWithoutRate.join(', ')}: their labour cost counts as 0.

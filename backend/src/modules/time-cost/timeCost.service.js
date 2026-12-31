@@ -61,10 +61,10 @@ const load = async (organizationId, range, projectId) => {
     });
     const waiting = await prisma.projectTimeEntry.findMany({
         where: {
-            organizationId, status: 'SUBMITTED', projectId: projectId || { not: null },
+            organizationId, status: { in: ['SUBMITTED', 'DRAFT'] }, projectId: projectId || { not: null },
             date: { gte: new Date(`${from}T00:00:00Z`), lte: new Date(`${to}T00:00:00Z`) },
         },
-        select: { duration: true },
+        select: { duration: true, status: true },
     });
 
     const personIds = [...new Set(rows.map((r) => r.employeeId))];
@@ -114,8 +114,10 @@ const load = async (organizationId, range, projectId) => {
             minutes, billable: !!row.billable, cost: (minutes / 60) * perHour, inRange: date >= from,
         };
     });
-    const waitingMinutes = waiting.reduce((sum, r) => sum + minutesOf(r.duration), 0);
-    return { org, entries, personOf, noRate: [...noRate.values()].sort(), waitingMinutes };
+    // Time not yet counted: submitted (waits for approval) and draft (not even submitted)
+    const waitingMinutes = waiting.filter((r) => r.status === 'SUBMITTED').reduce((sum, r) => sum + minutesOf(r.duration), 0);
+    const draftMinutes = waiting.filter((r) => r.status === 'DRAFT').reduce((sum, r) => sum + minutesOf(r.duration), 0);
+    return { org, entries, personOf, noRate: [...noRate.values()].sort(), waitingMinutes, draftMinutes };
 };
 
 const emptyTotals = () => ({ trackedMinutes: 0, billableMinutes: 0, billableValue: 0, labourCost: 0 });
@@ -144,7 +146,7 @@ const pct = (part, whole) => (whole > 0 ? Math.round((part / whole) * 1000) / 10
 /** Every project with approved time in the dates, and the totals */
 const summary = async (organizationId, query = {}) => {
     const range = await rangeOf(organizationId, query);
-    const { org, entries, noRate, waitingMinutes } = await load(organizationId, range);
+    const { org, entries, noRate, waitingMinutes, draftMinutes } = await load(organizationId, range);
     const projectIds = [...new Set(entries.map((e) => e.projectId))];
     const projects = projectIds.length ? await prisma.project.findMany({
         where: { organizationId, id: { in: projectIds } },
@@ -180,6 +182,7 @@ const summary = async (organizationId, query = {}) => {
         from: range.from, to: range.to, currency: org.currency || 'INR',
         totals: finish(total), projects: rows,
         waitingApprovalHours: hoursOf(waitingMinutes),
+        draftHours: hoursOf(draftMinutes),
         peopleWithoutRate: noRate,
     };
 };
@@ -193,7 +196,7 @@ const project = async (organizationId, projectId, query = {}) => {
         select: { id: true, name: true, billableRate: true, budget: true },
     });
     if (!found) throw fail('Project not found', 404);
-    const { org, entries, personOf, noRate, waitingMinutes } = await load(organizationId, range, projectId);
+    const { org, entries, personOf, noRate, waitingMinutes, draftMinutes } = await load(organizationId, range, projectId);
     const phases = await prisma.phase.findMany({
         where: { organizationId, projectId },
         select: { id: true, name: true, plannedHours: true, sortOrder: true },
@@ -233,7 +236,7 @@ const project = async (organizationId, projectId, query = {}) => {
         from: range.from, to: range.to, currency: org.currency || 'INR',
         project: { id: found.id, name: found.name, billRate: rate, costBudget: found.budget || 0, budgetUsedPct: pct(allCost, found.budget || 0) },
         totals: finish(all), phases: phaseRows, people: peopleRows,
-        waitingApprovalHours: hoursOf(waitingMinutes), peopleWithoutRate: noRate,
+        waitingApprovalHours: hoursOf(waitingMinutes), draftHours: hoursOf(draftMinutes), peopleWithoutRate: noRate,
     };
 };
 

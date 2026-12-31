@@ -12,6 +12,17 @@ export const formatTracked = (seconds) => {
     return s ? `${s}s` : '0h';
 };
 
+/**
+ * "Approved 0h · Pending 3h · Planned 5h": the same figures as the Time tab (they come from the project's time),
+ * so a phase never shows two different hour counts. `time` is project.time, phaseId null = time without a phase.
+ */
+export const phaseHoursText = (time, phaseId, plannedHours) => {
+    const row = (time?.phases || []).find((p) => (p.id || null) === (phaseId || null));
+    const parts = [`Approved ${formatTracked(row?.approvedSeconds)}`, `Pending ${formatTracked(row?.pendingSeconds)}`];
+    if (Number(plannedHours) > 0) parts.push(`Planned ${plannedHours}h`);
+    return parts.join(' · ');
+};
+
 /** "2h 30m of 12h (21%)" — the % is the phase hours used out of planned hours */
 export const phaseTimeText = (seconds, plannedHours) => {
     const used = formatTracked(seconds);

@@ -80,6 +80,7 @@ const range = { from: '2026-03-01', to: '2026-03-31' };
     check('a project without a rate or budget has no value and no percentage', p2.billableValue === 0 && p2.labourCost === 100 && p2.grossProfit === -100 && p2.budgetUsedPct === null && p2.hoursUsedPct === null);
     check('totals add the projects', s.totals.trackedHours === 8.5 && s.totals.billableValue === 3250 && s.totals.grossProfit === 2356.82, JSON.stringify(s.totals));
     check('time that waits for approval is shown apart', s.waitingApprovalHours === 2, s.waitingApprovalHours);
+    check('draft time (not submitted) is shown apart and not counted', s.draftHours === 9 && s.totals.trackedHours === 8.5, `${s.draftHours} ${s.totals.trackedHours}`);
     check('people without a cost rate are named', s.peopleWithoutRate.length === 1 && s.peopleWithoutRate[0] === 'Nila', s.peopleWithoutRate.join());
     check('the currency of the company is returned', s.currency === 'INR');
 

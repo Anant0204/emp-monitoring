@@ -3,8 +3,7 @@ import { ChevronDown, ChevronRight, ChevronUp, Pencil, Plus, Trash2, Loader2, La
 import phaseService from '../../services/phaseService';
 import taskService from '../../services/taskService';
 import { useProjectStore } from '../../store/projectStore';
-import { useRealTime } from '../../hooks/RealTimeContext';
-import { trackedSeconds, phaseTimeText } from '../../utils/phaseTime';
+import { phaseHoursText } from '../../utils/phaseTime';
 import { toast } from '../../utils/toastManager';
 import { cn } from '../../utils/cn';
 
@@ -145,7 +144,6 @@ const TaskLines = ({ tasks }) => (
  */
 export function ProjectPhases({ project, canManage }) {
     const { fetchProjects } = useProjectStore();
-    const { tasks: liveTasks } = useRealTime();
     const [templates, setTemplates] = useState([]);
     const [templateId, setTemplateId] = useState('');
     const [open, setOpen] = useState({});
@@ -256,7 +254,7 @@ export function ProjectPhases({ project, canManage }) {
                                 </div>
                                 <p className="text-[10px] font-medium text-[#8C8270] dark:text-[#9E9789] mt-0.5">
                                     {list.length} task{list.length === 1 ? '' : 's'}
-                                    {` • ⏱ ${phaseTimeText(trackedSeconds((liveTasks || []).filter((t) => t.phaseId === phase.id)), phase.plannedHours)}`}
+                                    {` • ⏱ ${phaseHoursText(project.time, phase.id, phase.plannedHours)}`}
                                     {phase.startDate || phase.dueDate ? ` • ${dayText(phase.startDate) || '?'} to ${dayText(phase.dueDate) || '?'}` : ''}
                                 </p>
                                 <div className="mt-1.5 flex items-center gap-2">
