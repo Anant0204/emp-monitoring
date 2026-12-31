@@ -146,7 +146,7 @@ const TOOLS = [
                 chart: {
                     title: `Productivity % (${period(range)})`,
                     unit: '%',
-                    items: rows.slice(0, 10).map(r => ({ name: r.name, value: r.productivityPercent }))
+                    items: rows.filter(r => r.productivityPercent !== null).slice(0, 10).map(r => ({ name: r.name, value: r.productivityPercent }))
                 }
             };
         }

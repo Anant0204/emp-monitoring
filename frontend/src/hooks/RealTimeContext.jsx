@@ -1106,14 +1106,10 @@ export function RealTimeProvider({ children }) {
 
         // 1. Calculate empMetrics FIRST (today's logs for each employee)
         const targetDate = selectedDate || TODAY;
-        let todayLogs = activityLogs.filter(l => l.date === targetDate);
-        if (todayLogs.length === 0 && activityLogs.length > 0) {
-            todayLogs = activityLogs;
-        }
 
         const empMetrics = employees.map(emp => {
-            const log = todayLogs.find(l => String(l.employeeId) === String(emp.id)) ||
-                        activityLogs.find(l => String(l.employeeId) === String(emp.id));
+            // Only today's log (hoursDate is today by the organization's clock), never one of an older day
+            const log = activityLogs.find(l => l.date === (emp.hoursDate || targetDate) && String(l.employeeId) === String(emp.id));
             const fullName = emp.fullName || emp.name || 'Unknown User';
 
             // Determine status from live DB/socket status + real-time heartbeat (lastSeen)
@@ -1138,10 +1134,10 @@ export function RealTimeProvider({ children }) {
 
             // Find latest break start time if on break
             let breakStartedAt = log?.breakStartedAt || null;
-            let breakHours = log?.breakHours || 0;
+            let breakHours = log?.breakHours ?? (emp.breakHours || 0);
             const manualHours = log?.manualHours ?? (emp.manualHours || 0);
             const activeHours = log?.activeHours ?? (emp.computerActivityHours || 0);
-            const idleHours = log?.idleHours || 0;
+            const idleHours = log?.idleHours ?? (emp.idleHours || 0);
             const totalWorkHours = log?.workHours ?? (emp.totalWorkHours || (activeHours + idleHours + manualHours));
 
             let productivityScore = 0;
@@ -1151,12 +1147,8 @@ export function RealTimeProvider({ children }) {
                 productivityScore = emp.productivityScore;
             }
 
-            let utilizationScore = 0;
-            if (log && log.utilizationPct !== undefined && log.utilizationPct !== null) {
-                utilizationScore = log.utilizationPct;
-            } else if (emp.utilizationScore !== undefined && emp.utilizationScore !== null) {
-                utilizationScore = emp.utilizationScore;
-            }
+            // null: no computer data, shown as "-"
+            const utilizationScore = (log ? log.utilizationPct : emp.utilizationScore) ?? null;
 
             const activeApp = emp.activeApp || log?.appWebsite || (status === 'online' ? 'Active Session' : 'Offline');
             const activeWindow = emp.activeWindow || (status === 'online' ? 'Waiting for activity...' : 'No recent activity');
@@ -1181,8 +1173,8 @@ export function RealTimeProvider({ children }) {
                 productivity: productivityScore,
                 productivityScore,
                 utilizationScore,
-                productiveHours: log?.productiveHours || (productivityScore * activeHours / 100),
-                unproductiveHours: log?.unproductiveHours || 0,
+                productiveHours: log?.productiveHours ?? (emp.productiveHours || 0),
+                unproductiveHours: log?.unproductiveHours ?? (emp.unproductiveHours || 0),
                 activeApp,
                 activeWindow,
                 location

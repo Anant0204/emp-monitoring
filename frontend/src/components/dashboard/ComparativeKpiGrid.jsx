@@ -426,20 +426,20 @@ export function ComparativeKpiGrid({
     const baseIdle = Number(sec?.idleTime) || 0;
     const baseBreak = Number(sec?.breakTime) || 0;
     const baseProductive = Number(sec?.productiveTime) || 0;
-    const baseUnproductive = Number(sec?.unproductiveTime) || Number(sec?.idleTime) || 0;
+    const baseUnproductive = Number(sec?.unproductiveTime) || 0;
     const baseNeutral = Number(sec?.neutralTime) || 0;
     const baseManual = Number(sec?.manualTime) || 0;
 
     // Unified real-time calculation for Admin, Manager, and Employee:
-    // - Active: ticks Work, Active, Productive
+    // - Active: ticks Work and Active (which app it was is known only after the next refresh)
     // - Idle: ticks Work, Idle, Unproductive
-    // - Break: ONLY ticks Work (overall) and Break; all other clocks stay frozen
+    // - Break: ONLY ticks Break, break is not work time
     // - Clock Out: all counts = 0 -> all clocks stop
-    const curWork = isToday ? baseWork + elapsedActive + elapsedIdle + elapsedBreak : baseWork;
+    const curWork = isToday ? baseWork + elapsedActive + elapsedIdle : baseWork;
     const curActive = isToday ? baseActive + elapsedActive : baseActive;
     const curIdle = isToday ? baseIdle + elapsedIdle : baseIdle;
     const curBreak = isToday ? baseBreak + elapsedBreak : baseBreak;
-    const curProductive = isToday ? baseProductive + elapsedActive : baseProductive;
+    const curProductive = baseProductive;
     const curUnproductive = isToday ? baseUnproductive + elapsedIdle : baseUnproductive;
     const curNeutral = baseNeutral;
     const curManual = baseManual;
@@ -454,15 +454,9 @@ export function ComparativeKpiGrid({
     const effectiveUnproductiveTime = isToday ? formatSecondsToHMS(curUnproductive) : formatToHMHour(stats?.summary?.unproductiveTime || baseUnproductive);
     const effectiveNeutralTime = isToday ? formatSecondsToHMS(curNeutral) : formatToHMHour(stats?.summary?.neutralTime || baseNeutral);
 
-    const effectiveProductivity = useMemo(() => {
-        if (curWork > 0) {
-            const pct = Math.min(100, Math.round((curProductive / curWork) * 100));
-            return `${pct}%`;
-        }
-        if (stats?.summary?.utilization !== undefined) return `${stats.summary.utilization}%`;
-        if (stats?.summary?.productivity !== undefined) return `${stats.summary.productivity}%`;
-        return '0%';
-    }, [curProductive, curWork, stats?.summary]);
+    // Active / (Active + Idle) from the server, "-" when there is no computer data
+    const utilization = stats?.summary?.utilization ?? null;
+    const effectiveUtilization = utilization === null ? '-' : `${utilization}%`;
 
     // Live tick pulsing dot: ONLY on when actual staff members are active or idle!
     // When all employees are on break or offline: ALL TICK INDICATORS ARE OFF (false)!
@@ -495,17 +489,13 @@ export function ComparativeKpiGrid({
         }
     };
 
-    const tickWork = isToday && (staffCounts.activeCount > 0 || staffCounts.idleCount > 0 || staffCounts.breakCount > 0);
+    const tickWork = isToday && (staffCounts.activeCount > 0 || staffCounts.idleCount > 0);
     const tickActive = isToday && staffCounts.activeCount > 0;
     const tickIdle = isToday && staffCounts.idleCount > 0;
     const tickBreak = isToday && staffCounts.breakCount > 0;
-    const tickProductive = isToday && staffCounts.activeCount > 0;
     const tickUnproductive = isToday && staffCounts.idleCount > 0;
 
-    const utilizationNumeric = useMemo(() => {
-        const parsed = parseInt(String(effectiveProductivity).replace('%', ''), 10);
-        return Number.isNaN(parsed) ? 0 : Math.max(0, Math.min(100, parsed));
-    }, [effectiveProductivity]);
+    const utilizationNumeric = utilization ?? 0;
 
     const workSplitData = useMemo(() => {
         const items = [
@@ -547,7 +537,7 @@ export function ComparativeKpiGrid({
         effectiveProductiveTime, effectiveUnproductiveTime, effectiveNeutralTime, d
     ]);
 
-    const metricLabel = role?.toUpperCase() === 'ADMIN' ? 'Utilization' : 'Productivity';
+    const metricLabel = 'Utilization';
 
     return (
         <div className="mb-6 sm:mb-8 space-y-3">
@@ -630,7 +620,6 @@ export function ComparativeKpiGrid({
                         title="Productive Time"
                         displayValue={effectiveProductiveTime}
                         delta={d.productiveTime}
-                        liveTick={tickProductive}
                         icon={TrendingUp}
                     />
                     <KpiCard
@@ -650,7 +639,7 @@ export function ComparativeKpiGrid({
                     />
                     <KpiCard
                         title={metricLabel}
-                        displayValue={effectiveProductivity}
+                        displayValue={effectiveUtilization}
                         delta={d.utilization || d.productivity}
                         icon={role?.toUpperCase() === 'ADMIN' ? Activity : TrendingUp}
                     />
@@ -840,7 +829,7 @@ export function ComparativeKpiGrid({
                             </div>
                             <div className="absolute inset-x-0 bottom-5 flex flex-col items-center justify-center pointer-events-none">
                                 <span className="text-3xl font-bold text-[#29291F] dark:text-[#F5F1E9] tabular-nums leading-none">
-                                    {effectiveProductivity}
+                                    {effectiveUtilization}
                                 </span>
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#777367] dark:text-[#B8B3A7] mt-1">
                                     {utilizationNumeric >= 75
@@ -849,7 +838,7 @@ export function ComparativeKpiGrid({
                                         ? 'Moderate Output'
                                         : utilizationNumeric > 0
                                         ? 'Needs Focus'
-                                        : 'No Productive Time'}
+                                        : (utilization === null ? 'No Computer Data' : 'No Active Time')}
                                 </span>
                             </div>
                         </div>

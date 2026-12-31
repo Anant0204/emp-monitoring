@@ -16,11 +16,13 @@ export function productivityPct(productiveHours, activeHours) {
 }
 
 /**
- * Utilization % = (Active Time / Work Hours) × 100
+ * Utilization % = Active / (Active + Idle) × 100. Break and manual time do not count.
+ * null when there is no computer time.
  */
-export function utilizationPct(activeHours, workHours) {
-    if (!workHours || workHours === 0) return 0;
-    return Math.min(100, Math.round((activeHours / workHours) * 100));
+export function utilizationPct(activeHours, idleHours) {
+    const total = (activeHours || 0) + (idleHours || 0);
+    if (total <= 0) return null;
+    return Math.min(100, Math.round((activeHours / total) * 100));
 }
 
 /**
@@ -156,7 +158,7 @@ export function computeSummaryStats(activityLogs, dateStr) {
         productiveTime: fmt(totals.productiveHours),
         unproductiveTime: fmt(totals.unproductiveHours),
         neutralTime:    fmt(totals.neutralHours),
-        utilization:    utilizationPct(totals.activeHours, totals.workHours),
+        utilization:    utilizationPct(totals.activeHours, totals.idleHours),
         productivity:   productivityPct(totals.productiveHours, totals.activeHours),
     };
 }
@@ -244,11 +246,12 @@ export function weeklyProductivityTrend(activityLogs) {
         const logs = activityLogs.filter(l => l.date === dateStr);
         const totPrd = logs.reduce((s, l) => s + (l.productiveHours || 0), 0);
         const totAct = logs.reduce((s, l) => s + (l.activeHours || 0), 0);
+        const totIdle = logs.reduce((s, l) => s + (l.idleHours || 0), 0);
         const totWork = logs.reduce((s, l) => s + (l.workHours || 0), 0);
         trend.push({
             name: days[d.getDay()],
             productivity: productivityPct(totPrd, totAct),
-            utilization: utilizationPct(totAct, totWork),
+            utilization: utilizationPct(totAct, totIdle) ?? 0,
             hours: Math.round(totWork),
         });
     }
