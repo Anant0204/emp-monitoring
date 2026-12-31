@@ -217,7 +217,7 @@ export function NewProjectModal({ isOpen, onClose, employees = [], teams = [], i
                                 <div className="space-y-1.5">
                                     <div className="flex items-center justify-between">
                                         <label className="text-[11px] font-bold text-[#29291F] dark:text-[#F5F1E9] block">Phases &amp; tasks <span className="font-semibold text-[#777367]">(optional)</span></label>
-                                        {false && templates.length > 0 && (
+                                        {templates.length > 0 && (
                                             <select value="" onChange={(e) => fillFromTemplate(e.target.value)} className="h-7 mx-2 flex-1 max-w-[190px] bg-[#F5F1E9] dark:bg-[#1E2419] border border-[#E5DED2] dark:border-[#384232] rounded-lg px-2 text-[11px] font-semibold text-[#29291F] dark:text-[#F5F1E9] outline-none">
                                                 <option value="">Fill from template...</option>
                                                 {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
