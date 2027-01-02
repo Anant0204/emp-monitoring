@@ -59,7 +59,7 @@ const check = (name, ok, extra) => { if (ok) { passed += 1; } else { failed += 1
     check('no pay: no cost instead of 0', (await hourlyCostOf('o1', 'nopay', '2026-03-08')) === null);
 
     p = await project('admin');
-    check('before approval everything is pending', h(p.time.pendingSeconds) === 29 && p.time.approvedSeconds === 0 && p.labourCost === 0 && p.budgetUsed === 0, p);
+    check('submitted time is pending', h(p.time.pendingSeconds) === 29 && p.time.approvedSeconds === 0 && p.labourCost === 0 && p.budgetUsed === 0, p);
 
     r = await review('asha', 19);
     check('the week is approved', r.status === 200, r);
@@ -89,7 +89,8 @@ const check = (name, ok, extra) => { if (ok) { passed += 1; } else { failed += 1
     // Reopen, missing pay, no budget
     r = await call('admin', 'POST', '/project-time/reopen', { employeeId: 'ravi', weekStart: '2026-03-02', reason: 'Wrong phase' });
     p = await project('admin');
-    check('reopened time is pending again and leaves the cost', r.status === 200 && p.labourCost === 9500 && h(p.time.pendingSeconds) === 10
+    check('reopened time is a draft again, not pending, and leaves the cost', r.status === 200 && p.labourCost === 9500
+        && h(p.time.draftSeconds) === 10 && p.time.pendingSeconds === 0
         && (await db.projectTimeEntry.findMany({ where: { employeeId: 'ravi' } })).every((e) => e.costRate === null), p);
     await add('projectTimeEntry', [entry('nopay', null, 3)]);
     await review('nopay', 3);
@@ -98,6 +99,16 @@ const check = (name, ok, extra) => { if (ok) { passed += 1; } else { failed += 1
     check('time without a phase has its own row', p.time.phases.some((x) => x.id === null && x.name === 'No phase' && h(x.approvedSeconds) === 3), p.time.phases);
     p = await project('admin', 'plain');
     check('no budget and no phases: nothing to show, not 0%', p.budgetUsed === null && p.time.phaseUsed === null && p.time.approvedSeconds === 0, p);
+
+    // Every status has its own figure: 2h draft + 3h submitted + 1h rejected is 3h pending, not 6h
+    await add('projectTimeEntry', [entry('asha', null, 2, { projectId: 'plain', status: 'DRAFT' }), entry('asha', null, 3, { projectId: 'plain' }),
+        entry('asha', null, 1, { projectId: 'plain', status: 'REJECTED' }), entry('asha', null, 4, { projectId: 'plain', status: 'APPROVED' })]);
+    p = await project('admin', 'plain');
+    const split = (t) => [t.approvedSeconds, t.pendingSeconds, t.draftSeconds, t.rejectedSeconds].map(h).join();
+    check('pending is only submitted time, draft and rejected are apart', split(p.time) === '4,3,2,1', p.time);
+    check('the phase row and the person row have the same split', split(p.time.phases.find((x) => x.id === null)) === '4,3,2,1'
+        && split(p.time.lines[0]) === '4,3,2,1', p.time);
+
     r = await call('admin', 'PUT', '/projects/villa', { name: 'Villa 2', budget: 9500 });
     check('an edited project comes back with its figures', r.status === 200 && r.data.budgetUsed === 100 && h(r.data.time.approvedSeconds) === 22, r);
 

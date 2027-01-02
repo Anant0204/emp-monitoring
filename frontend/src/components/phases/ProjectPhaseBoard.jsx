@@ -106,7 +106,7 @@ export function ProjectPhaseBoard({ onlyProjectId = null, readOnly = false }) {
                 <Layers size={12} className="text-[#B9955B]" />
                 <span className="text-xs font-bold text-[#29291F] dark:text-[#F5F1E9]">{title}</span>
                 <span className="text-[10px] text-[#8C8270]">{sub}</span>
-                <span className="text-[10px] font-semibold text-[#575043] dark:text-[#C5BEB0] px-1.5 py-0.5 rounded bg-[#E5DED2]/60 dark:bg-[#384232]/60" title="Approved and pending time of this phase (same as the Time tab)">⏱ {phaseHoursText(time, phaseId, plannedHours)}</span>
+                <span className="text-[10px] font-semibold text-[#575043] dark:text-[#C5BEB0] px-1.5 py-0.5 rounded bg-[#E5DED2]/60 dark:bg-[#384232]/60" title="Approved, pending (waiting for approval), draft and rejected time of this phase (same as the Time tab)">⏱ {phaseHoursText(time, phaseId, plannedHours)}</span>
                 {readOnly && (
                     <div className="ml-auto flex items-center gap-2 w-44">
                         <div className="h-1.5 flex-1 rounded-full bg-[#E5DED2] dark:bg-[#384232] overflow-hidden"><div className="h-full bg-[#5E7D64]" style={{ width: `${pct}%` }} /></div>

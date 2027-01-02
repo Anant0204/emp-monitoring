@@ -39,6 +39,10 @@ function getHeatmapCellStyle(cell) {
     if (!cell || cell.totalHours <= 0) {
         return 'bg-[#E5DDCF]/60 dark:bg-[#1E2419] border-[#D6CDBC]/50 dark:border-[#384232]/60';
     }
+    // Clocked in, but the computer sent no data
+    if (cell.productivityPct === null) {
+        return 'bg-[#D6CDBC] dark:bg-[#384232] border-[#B9955B]/40 text-[#29291F] dark:text-[#F5F1E9]';
+    }
     if (cell.productivityPct >= 75) {
         return 'bg-[#5E7D64] border-[#4B6650] text-white';
     }
@@ -88,7 +92,7 @@ function AppBreakdownDonutCard({ appBreakdown }) {
                         <span>App &amp; Website Productivity</span>
                     </h3>
                     <p className="text-[11px] text-[#777367] dark:text-[#B8B3A7] mt-0.5">
-                        Real-time split of tracked applications &amp; URLs
+                        App time only: time in tracked apps &amp; websites, not total work time
                     </p>
                 </div>
                 <div className="flex items-center p-0.5 bg-[#E2DBD0] dark:bg-[#1A2016] rounded-lg border border-[#D6CDBC]/80 dark:border-[#384232]">
@@ -278,10 +282,10 @@ function FocusHeatmapCard({ hourlyHeatmap }) {
                                         onMouseEnter={() => setHoveredCell({ ...cell, dayLabel: row.dayLabel, date: row.date })}
                                         onFocus={() => setHoveredCell({ ...cell, dayLabel: row.dayLabel, date: row.date })}
                                         onClick={() => setHoveredCell({ ...cell, dayLabel: row.dayLabel, date: row.date })}
-                                        title={`${row.date} ${cell.hourLabel} — ${cell.totalHours}h logged (${cell.productivityPct}% productive)`}
+                                        title={`${row.date} ${cell.hourLabel} — ${cell.totalHours}h logged (${cell.productivityPct === null ? 'no computer data' : `${cell.productivityPct}% productive`})`}
                                         className={`h-6 rounded-md border text-[9px] font-bold transition-transform hover:scale-110 cursor-pointer flex items-center justify-center ${getHeatmapCellStyle(cell)}`}
                                     >
-                                        {cell.totalHours > 0 ? `${cell.productivityPct}` : ''}
+                                        {cell.totalHours > 0 ? `${cell.productivityPct ?? '-'}` : ''}
                                     </button>
                                 ))}
                             </div>
@@ -297,7 +301,7 @@ function FocusHeatmapCard({ hourlyHeatmap }) {
                         <span>
                             <strong>{hoveredCell.dayLabel} · {hoveredCell.hourLabel}:</strong>{' '}
                             {hoveredCell.totalHours}h total ({hoveredCell.productiveHours}h prod, {hoveredCell.idleHours}h idle ·{' '}
-                            <span className="font-bold text-[#5E7D64]">{hoveredCell.productivityPct}%</span>)
+                            <span className="font-bold text-[#5E7D64]">{hoveredCell.productivityPct === null ? 'no computer data' : `${hoveredCell.productivityPct}%`}</span>)
                         </span>
                     ) : (
                         <span className="text-[#777367] dark:text-[#B8B3A7]">
@@ -379,8 +383,9 @@ function DepartmentComparisonCard({ departmentComparison = [], onSelectTeam }) {
                                             <div className="text-[#A4C2A8]">Productive: <strong>{d.productiveHours}h</strong></div>
                                             <div className="text-[#D5CDBC]">Neutral: <strong>{d.neutralHours}h</strong></div>
                                             <div className="text-[#E8A5A5]">Unproductive: <strong>{d.unproductiveHours}h</strong></div>
+                                            {d.manualHours > 0 && <div>Manual: <strong>{d.manualHours}h</strong></div>}
                                             <div className="pt-1 border-t border-[#384232] font-bold">
-                                                Total: {d.totalHours}h · {d.productivityPct}% Productive
+                                                Total: {d.totalHours}h · {d.productivityPct === null ? 'No computer data' : `${d.productivityPct}% Productive`}
                                             </div>
                                         </div>
                                     );

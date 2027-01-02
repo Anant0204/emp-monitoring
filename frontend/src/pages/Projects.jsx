@@ -69,11 +69,11 @@ export function Projects() {
 
     const handleDownload = () => {
         const rows = [
-            ['Project Name', 'Client', 'Status', 'Deadline', 'Manager', 'Assignees', 'Tasks', 'Tracked Hours', 'Billable Hours', 'Pending Hours', 'Phase', 'Phase Used (%)', ...(showMoney ? [`Bill Rate (${currencySymbol()}/hour)`, `Budget (${currencySymbol()})`, `Labour Cost (${currencySymbol()})`, 'Budget Used (%)'] : [])],
+            ['Project Name', 'Client', 'Status', 'Deadline', 'Manager', 'Assignees', 'Tasks', 'Tracked Hours', 'Billable Hours', 'Pending Hours', 'Draft Hours', 'Rejected Hours', 'Phase', 'Phase Used (%)', ...(showMoney ? [`Bill Rate (${currencySymbol()}/hour)`, `Budget (${currencySymbol()})`, `Labour Cost (${currencySymbol()})`, 'Budget Used (%)'] : [])],
             ...projects.map(p => [
                 p.projectName, p.clientName || '', projectStatusLabel(p.status), p.dueDate ? String(p.dueDate).slice(0, 10) : '',
                 p.managerName || '', p.assignees, p.tasks,
-                ...['approvedSeconds', 'billableSeconds', 'pendingSeconds'].map(key => ((p.time?.[key] || 0) / 3600).toFixed(2)),
+                ...['approvedSeconds', 'billableSeconds', 'pendingSeconds', 'draftSeconds', 'rejectedSeconds'].map(key => ((p.time?.[key] || 0) / 3600).toFixed(2)),
                 p.time?.phaseUsed?.name || '', p.time?.phaseUsed?.percent ?? '',
                 ...(showMoney ? [formatMoneyPlain(p.billRate || 0), formatMoneyPlain(Number(p.totalCosts) || 0), formatMoneyPlain(p.labourCost || 0), p.budgetUsed ?? ''] : [])
             ])
@@ -297,7 +297,11 @@ export function Projects() {
                                         </td>
                                         {isEmployee ? (<>
                                             <td className="px-3 py-2 text-center text-xs font-bold tabular-nums text-[#29291F] dark:text-[#F5F1E9]">{hours(project.time?.approvedSeconds)}</td>
-                                            <td className="px-3 py-2 text-center text-xs font-bold tabular-nums text-[#C98A3C] dark:text-[#E5B56D]">{hours(project.time?.pendingSeconds)}</td>
+                                            <td className="px-3 py-2 text-center text-xs font-bold tabular-nums text-[#C98A3C] dark:text-[#E5B56D]">
+                                                {hours(project.time?.pendingSeconds)}
+                                                {project.time?.draftSeconds > 0 && <div className="text-[10px] font-semibold text-[#777367] dark:text-[#B8B3A7]" title="Not submitted yet">{hours(project.time.draftSeconds)} draft</div>}
+                                                {project.time?.rejectedSeconds > 0 && <div className="text-[10px] font-semibold text-[#A84B4B] dark:text-[#E8A5A5]" title="Rejected, not submitted again">{hours(project.time.rejectedSeconds)} rejected</div>}
+                                            </td>
                                         </>) : (<>
                                             <td className="px-3 py-2 text-center text-xs font-bold tabular-nums">
                                                 <button
@@ -309,6 +313,8 @@ export function Projects() {
                                                     {hours(project.time?.approvedSeconds)}
                                                 </button>
                                                 {project.time?.pendingSeconds > 0 && <div className="text-[10px] font-semibold text-[#C98A3C] dark:text-[#E5B56D]">+{hours(project.time.pendingSeconds)} pending</div>}
+                                                {project.time?.draftSeconds > 0 && <div className="text-[10px] font-semibold text-[#777367] dark:text-[#B8B3A7]" title="Not submitted yet">{hours(project.time.draftSeconds)} draft</div>}
+                                                {project.time?.rejectedSeconds > 0 && <div className="text-[10px] font-semibold text-[#A84B4B] dark:text-[#E8A5A5]" title="Rejected, not submitted again">{hours(project.time.rejectedSeconds)} rejected</div>}
                                             </td>
                                             <td className="px-3 py-2 text-center text-xs font-bold tabular-nums text-[#29291F] dark:text-[#F5F1E9]">{hours(project.time?.billableSeconds)}</td>
                                             <td className="px-3 py-2 text-center text-xs font-bold tabular-nums">
